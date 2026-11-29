@@ -129,7 +129,7 @@ public final class SetupPanel extends JPanel {
         for (int i = 0; i < 4; i++) {
             names[i] = new JTextField("Player " + (i + 1), 14);
             names[i].setFont(Theme.BODY);
-            names[i].setBackground(new Color(0xFFFDF8));
+            names[i].setBackground(Theme.PANEL);
             names[i].setForeground(Theme.TEXT);
             names[i].setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),
                     BorderFactory.createEmptyBorder(3, 8, 3, 8)));
@@ -145,7 +145,7 @@ public final class SetupPanel extends JPanel {
             computer[i].setFont(Theme.SMALL);
             computer[i].setOpaque(false);
             rows[i] = row(names[i], cb, computer[i]);
-            rows[i].setBackground(i % 2 == 0 ? new Color(0xF5F0E5) : new Color(0xFBF8F1));
+            rows[i].setBackground(i % 2 == 0 ? Theme.PANEL : Theme.SETUP_ALTERNATE);
             rows[i].setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.color(all[i])),
                     BorderFactory.createEmptyBorder(4, 8, 4, 4)));

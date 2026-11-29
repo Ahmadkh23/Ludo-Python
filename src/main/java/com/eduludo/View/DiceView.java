@@ -7,10 +7,9 @@ import javax.swing.Timer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.FontMetrics;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
@@ -45,8 +44,8 @@ public final class DiceView extends JComponent {
     private transient DiceRoll target;
 
     public DiceView() {
-        setPreferredSize(new Dimension(260, 112));
-        setMinimumSize(new Dimension(220, 100));
+        setPreferredSize(new Dimension(260, 74));
+        setMinimumSize(new Dimension(220, 68));
         rollTimer = new Timer(55, e -> {
             if (rollingFrames-- > 0) {
                 normal = random.nextInt(6) + 1;
@@ -70,8 +69,8 @@ public final class DiceView extends JComponent {
         this.levelMultiplierFaces = multiplierFaces;
         this.multiplierName = multiplierName;
         this.multiplierFaces = multiplierFaces;
-        this.multiplierFace = 0; // "?" until the first roll
-        this.normal = 0;
+        this.multiplierFace = multiplierFaces > 0 ? 1 : 0;
+        this.normal = 1;
         this.target = null;
         repaint();
     }
@@ -105,12 +104,12 @@ public final class DiceView extends JComponent {
         boolean showMult = multiplierFaces > 0;
         int total = showMult ? size * 2 + 22 : size;
         int x0 = (getWidth() - total) / 2;
-        drawDie(g, x0, 4, size, normal, new Color(0xFFFDF8), accent);
+        drawDie(g, x0, 4, size, normal, Theme.PANEL, accent);
         label(g, "Normal", x0 + size / 2, size + 20);
         if (showMult) {
             int mx = x0 + size + 22;
-            Color fill = "UltraBoost".equals(multiplierName) ? Theme.PRIMARY_DARK : new Color(0xD6B66D);
-            Color pips = "UltraBoost".equals(multiplierName) ? new Color(0xF5E9C9) : Theme.PRIMARY_DARK;
+            Color fill = "UltraBoost".equals(multiplierName) ? Theme.PRIMARY_DARK : Theme.SURPRISE;
+            Color pips = Theme.PANEL;
             drawDie(g, mx, 4, size, multiplierFace, fill, pips);
             String name = multiplierName == null ? "Boost" : multiplierName;
             label(g, multiplierFace > 0 ? name + "  x" + (multiplierFace - 1) : name, mx + size / 2, size + 20);
@@ -126,13 +125,13 @@ public final class DiceView extends JComponent {
     }
 
     private void drawDie(Graphics2D g, int x, int y, int size, int value, Color fill, Color pip) {
-        g.setColor(new Color(20, 32, 24, 55));
+        g.setColor(Theme.DICE_SHADOW);
         g.fill(new RoundRectangle2D.Double(x + 3, y + 5, size, size, size * 0.23, size * 0.23));
-        g.setColor(new Color(0xB99B5E));
+        g.setColor(Theme.BORDER);
         g.fill(new RoundRectangle2D.Double(x - 1, y - 1, size + 2, size + 2, size * 0.24, size * 0.24));
         g.setColor(fill);
         g.fill(new RoundRectangle2D.Double(x + 2, y + 2, size - 4, size - 4, size * 0.20, size * 0.20));
-        g.setColor(new Color(255, 255, 255, 115));
+        g.setColor(Theme.DICE_EDGE);
         g.setStroke(new BasicStroke(1f));
         g.draw(new RoundRectangle2D.Double(x + 5, y + 5, size - 10, size - 10, size * 0.16, size * 0.16));
         g.setColor(pip);
@@ -144,11 +143,6 @@ public final class DiceView extends JComponent {
                 double cy = y + cell * p[0] + cell / 2;
                 g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
             }
-        } else {
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, size / 2));
-            FontMetrics fm = g.getFontMetrics();
-            String s = value <= 0 ? "?" : Integer.toString(value);
-            g.drawString(s, x + (size - fm.stringWidth(s)) / 2, y + (size - fm.getHeight()) / 2 + fm.getAscent());
         }
     }
 }

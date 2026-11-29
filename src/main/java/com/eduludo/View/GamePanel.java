@@ -10,15 +10,18 @@ import com.eduludo.Model.Question;
 import com.eduludo.Model.dice.DiceRoll;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextPane;
+import javax.swing.JToggleButton;
 import javax.swing.Timer;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
+import javax.swing.text.Element;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -27,6 +30,10 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 
 /**
@@ -56,65 +63,113 @@ public final class GamePanel extends JPanel {
     private final JLabel levelLabel = Theme.label(" ", Theme.BODY_BOLD, Theme.MUTED);
     private final JLabel rollLabel = Theme.centered(" ", Theme.BODY_BOLD, Theme.TEXT);
     private final RoundButton rollButton = RoundButton.primary("Roll dice");
-    private final JPanel playersPanel = new JPanel(new GridLayout(0, 1, 0, 6));
+    private final JToggleButton darkModeToggle = new JToggleButton();
+    private final BorderLayout sidebarLayout = new BorderLayout(0, Theme.SPACE_12);
+    private final Theme.CardPanel sidebar = new Theme.CardPanel(sidebarLayout);
+    private final JPanel controls;
+    private final JPanel playersPanel = new JPanel(new GridLayout(0, 1, 0, Theme.SPACE_12));
+    private final Theme.CardPanel turnCard = new Theme.CardPanel(new BorderLayout(12, 0));
+    private final Theme.CardPanel diceCard = new Theme.CardPanel(new BorderLayout());
+    private final Theme.CardPanel logCard = new Theme.CardPanel(new BorderLayout());
+    private final JPanel turnAccent = new JPanel();
     private final JTextPane log = new JTextPane();
     private final Timer clock;
     private transient Game game;
     private transient Actions actions;
     private boolean rollAllowed;
+    private boolean noLegalMove;
+    private boolean rollAwaitingResolution;
+    private final Timer noMovesStatusTimer;
 
     public GamePanel() {
-        super(new BorderLayout());
+        super(new GridBagLayout());
         setOpaque(false);
-        add(board, BorderLayout.CENTER);
 
-        // Sidebar: fixed-height controls on top, the game log takes the remaining height, buttons at the bottom.
-        JPanel sidebar = new JPanel(new BorderLayout(0, 10));
-        sidebar.setBackground(Theme.PANEL);
-        sidebar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 5, 0, 0, Theme.PRIMARY),
-                BorderFactory.createEmptyBorder(18, 20, 18, 20)));
-        sidebar.setPreferredSize(new Dimension(340, 10));
+        // The sidebar uses a fixed compact stack; only the game log scrolls internally.
+        sidebar.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_12, Theme.SPACE_12,
+                Theme.SPACE_12, Theme.SPACE_12));
+        sidebar.setPreferredSize(new Dimension(Theme.SIDEBAR_WIDTH, 10));
         JPanel side = new JPanel(new GridBagLayout());
         side.setOpaque(false);
+        controls = side;
 
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(levelLabel, BorderLayout.WEST);
         top.add(timerLabel, BorderLayout.EAST);
         addRow(side, top, 0);
-        addRow(side, Theme.label("Turn", Theme.SMALL, Theme.MUTED), 10);
-        addRow(side, turnLabel, 0);
-        addRow(side, hintLabel, 0);
-        addRow(side, dice, 12);
-        addRow(side, rollLabel, 0);
+        addRow(side, Theme.label("Turn", Theme.SMALL, Theme.MUTED), Theme.SPACE_12);
+        turnAccent.setPreferredSize(new Dimension(Theme.ACTIVE_ACCENT_WIDTH, 1));
+        JPanel turnText = new JPanel(new GridLayout(0, 1, 0, 3));
+        turnText.setOpaque(false);
+        turnText.add(turnLabel);
+        turnText.add(hintLabel);
+        turnCard.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_16,
+                Theme.SPACE_8, Theme.SPACE_16));
+        turnCard.add(turnAccent, BorderLayout.WEST);
+        turnCard.add(turnText, BorderLayout.CENTER);
+        addRow(side, turnCard, Theme.SPACE_12);
+        diceCard.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_12,
+                Theme.SPACE_8, Theme.SPACE_12));
+        diceCard.add(dice, BorderLayout.CENTER);
+        diceCard.add(rollLabel, BorderLayout.SOUTH);
+        addRow(side, diceCard, Theme.SPACE_12);
         rollButton.setFont(Theme.SUBHEADING);
-        rollButton.setIcon(Theme.assetIcon("dice", 20));
+        rollButton.setPreferredSize(new Dimension(0, 44));
         rollButton.addActionListener(e -> {
             if (actions != null && rollAllowed) {
                 actions.roll();
             }
         });
-        addRow(side, rollButton, 8);
-        addRow(side, Theme.label("Players", Theme.SMALL, Theme.MUTED), 14);
+        addRow(side, rollButton, Theme.SPACE_12);
+        addRow(side, Theme.label("Players", Theme.SMALL, Theme.MUTED), Theme.SPACE_12);
         playersPanel.setOpaque(false);
-        addRow(side, playersPanel, 4);
-        addRow(side, Theme.label("Game log", Theme.SMALL, Theme.MUTED), 12);
+        addRow(side, playersPanel, Theme.SPACE_12);
+        addRow(side, Theme.label("Game log", Theme.SMALL, Theme.MUTED), Theme.SPACE_12);
         log.setEditable(false);
         log.setFont(Theme.SMALL);
-        log.setBackground(new Color(0xFBF8F1));
+        log.setBackground(Theme.PANEL);
         log.setForeground(Theme.TEXT);
+        log.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_12, Theme.SPACE_8,
+                Theme.SPACE_8, Theme.SPACE_8));
         JScrollPane logScroll = new JScrollPane(log);
         logScroll.setBackground(Theme.PANEL);
-        logScroll.getViewport().setBackground(new Color(0xFBF8F1));
-        logScroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
-        logScroll.setPreferredSize(new Dimension(300, 120));
+        logScroll.getViewport().setBackground(Theme.PANEL);
+        logScroll.setBorder(null);
+        logScroll.setViewportBorder(null);
+        logScroll.setPreferredSize(new Dimension(300, 110));
+        logScroll.setMinimumSize(new Dimension(120, 100));
 
-        JPanel bottom = new JPanel(new GridLayout(1, 2, 8, 0));
+        logCard.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_12,
+                Theme.SPACE_8, Theme.SPACE_12));
+        logCard.setPreferredSize(new Dimension(300, 126));
+        logCard.setMinimumSize(new Dimension(180, 116));
+        logCard.add(logScroll, BorderLayout.CENTER);
+
+        darkModeToggle.putClientProperty("eduLudo.darkModeToggle", Boolean.TRUE);
+        darkModeToggle.setSelected(Theme.isDarkMode());
+        darkModeToggle.setText("Dark mode");
+        darkModeToggle.setIcon(new Theme.ModeIcon());
+        darkModeToggle.setFont(Theme.BODY_BOLD);
+        darkModeToggle.setBackground(Theme.isDarkMode() ? Theme.PRIMARY : Theme.SECONDARY_BUTTON);
+        darkModeToggle.setForeground(Theme.isDarkMode() ? Theme.WHITE : Theme.TEXT);
+        darkModeToggle.setOpaque(true);
+        darkModeToggle.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.BORDER, 1, true),
+                BorderFactory.createEmptyBorder(Theme.SPACE_4, Theme.SPACE_8, Theme.SPACE_4, Theme.SPACE_8)));
+        darkModeToggle.setToolTipText("Switch the application appearance (Ctrl+D)");
+        darkModeToggle.getAccessibleContext().setAccessibleName("Dark mode");
+        darkModeToggle.getAccessibleContext().setAccessibleDescription("Activate to switch the application theme");
+        darkModeToggle.addActionListener(e -> Theme.setDarkMode(darkModeToggle.isSelected()));
+        JPanel bottom = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
         bottom.setOpaque(false);
+        darkModeToggle.setPreferredSize(new Dimension(132, 44));
+        JPanel buttonRow = new JPanel(new GridLayout(1, 2, Theme.SPACE_8, 0));
+        buttonRow.setOpaque(false);
         RoundButton rules = RoundButton.secondary("Rules");
         RoundButton quit = RoundButton.danger("Quit game");
-        rules.setIcon(Theme.assetIcon("rules"));
-        quit.setIcon(Theme.assetIcon("exit"));
+        rules.setPreferredSize(new Dimension(0, 44));
+        quit.setPreferredSize(new Dimension(0, 44));
         rules.addActionListener(e -> {
             if (actions != null) {
                 actions.showRules();
@@ -125,12 +180,30 @@ public final class GamePanel extends JPanel {
                 actions.quit();
             }
         });
-        bottom.add(rules);
-        bottom.add(quit);
+        buttonRow.add(rules);
+        buttonRow.add(quit);
+        bottom.add(darkModeToggle, BorderLayout.WEST);
+        bottom.add(buttonRow, BorderLayout.CENTER);
         sidebar.add(side, BorderLayout.NORTH);
-        sidebar.add(logScroll, BorderLayout.CENTER);
+        JPanel logSlot = new JPanel(new BorderLayout());
+        logSlot.setOpaque(false);
+        logSlot.add(logCard, BorderLayout.NORTH);
+        sidebar.add(logSlot, BorderLayout.CENTER);
         sidebar.add(bottom, BorderLayout.SOUTH);
-        add(sidebar, BorderLayout.EAST);
+        GridBagConstraints boardConstraints = new GridBagConstraints();
+        boardConstraints.gridx = 0;
+        boardConstraints.gridy = 0;
+        boardConstraints.anchor = GridBagConstraints.CENTER;
+        boardConstraints.insets = new Insets(Theme.SPACE_16, Theme.SPACE_16, Theme.SPACE_16, Theme.SPACE_8);
+        add(board, boardConstraints);
+        GridBagConstraints sidebarConstraints = new GridBagConstraints();
+        sidebarConstraints.gridx = 1;
+        sidebarConstraints.gridy = 0;
+        sidebarConstraints.weighty = 1;
+        sidebarConstraints.fill = GridBagConstraints.VERTICAL;
+        sidebarConstraints.anchor = GridBagConstraints.CENTER;
+        sidebarConstraints.insets = new Insets(Theme.SPACE_16, Theme.SPACE_8, Theme.SPACE_16, Theme.SPACE_16);
+        add(sidebar, sidebarConstraints);
 
         board.setOnPieceClicked(p -> {
             if (actions != null) {
@@ -142,6 +215,42 @@ public final class GamePanel extends JPanel {
                 timerLabel.setText(GameRecord.formatSeconds(game.elapsedSeconds()));
             }
         });
+        noMovesStatusTimer = new Timer(1500, e -> {
+            noLegalMove = false;
+            refresh();
+        });
+        noMovesStatusTimer.setRepeats(false);
+    }
+
+    @Override
+    public void doLayout() {
+        int availableWidth = getWidth() - Theme.SIDEBAR_WIDTH - Theme.SPACE_16 * 3;
+        int availableHeight = getHeight() - Theme.SPACE_16 * 2;
+        int boardSide = Math.max(1, Math.min(availableWidth, availableHeight));
+        board.setPreferredSize(new Dimension(boardSide, boardSide));
+        int gap = getHeight() < 680 ? Theme.SPACE_4 : getHeight() < 790 ? Theme.SPACE_8 : Theme.SPACE_12;
+        int cardInset = getHeight() < 680 ? Theme.SPACE_4 : Theme.SPACE_8;
+        sidebarLayout.setVgap(gap);
+        sidebar.setBorder(BorderFactory.createEmptyBorder(gap, gap, gap, gap));
+        playersPanel.setLayout(new GridLayout(0, 1, 0, gap));
+        turnCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_16, cardInset, Theme.SPACE_16));
+        diceCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));
+        logCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));
+        for (Component component : playersPanel.getComponents()) {
+            if (component instanceof Theme.CardPanel row) {
+                row.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));
+            }
+        }
+        GridBagLayout sideLayout = (GridBagLayout) controls.getLayout();
+        for (Component component : controls.getComponents()) {
+            GridBagConstraints constraints = sideLayout.getConstraints(component);
+            if (constraints.insets.top > 0) {
+                constraints.insets.top = gap;
+                sideLayout.setConstraints(component, constraints);
+            }
+        }
+        controls.invalidate();
+        super.doLayout();
     }
 
     /** Adds a full-width row below the previous one, with some space above it. */
@@ -175,6 +284,9 @@ public final class GamePanel extends JPanel {
             dice.configure(null, 0);
         }
         log.setText("");
+        noLegalMove = false;
+        rollAwaitingResolution = false;
+        noMovesStatusTimer.stop();
         rollLabel.setText(" ");
         clock.start();
         refresh();
@@ -182,6 +294,7 @@ public final class GamePanel extends JPanel {
 
     public void unbind() {
         clock.stop();
+        noMovesStatusTimer.stop();
         board.setGame(null);
         game = null;
         actions = null;
@@ -193,7 +306,7 @@ public final class GamePanel extends JPanel {
 
     public void setRollAllowed(boolean allowed) {
         this.rollAllowed = allowed;
-        rollButton.setEnabled(allowed);
+        syncRollEnabled();
     }
 
     /** Redraws everything from the current model state. */
@@ -202,17 +315,39 @@ public final class GamePanel extends JPanel {
             return;
         }
         Player current = game.currentPlayer();
-        Color c = Theme.color(current.color());
+        Color c = Theme.playerAccent(current.color());
         turnLabel.setText(current.name() + (current.isComputer() ? "  (computer)" : ""));
-        turnLabel.setForeground(Theme.dark(current.color()));
+        turnLabel.setForeground(Theme.playerAccent(current.color()));
+        turnLabel.setFont(Theme.HEADING);
+        turnAccent.setBackground(Theme.playerAccent(current.color()));
         dice.setAccent(c);
-        rollButton.setBase(c);
-        rollButton.setTextColor(current.color() == com.eduludo.Model.PlayerColor.YELLOW ? Theme.TEXT : Color.WHITE);
-        rollButton.setIcon(Theme.assetIcon("dice", 20,
-                current.color() == com.eduludo.Model.PlayerColor.YELLOW ? Theme.TEXT : Color.WHITE));
+        rollButton.setBase(Theme.dark(current.color()));
+        rollButton.setTextColor(Theme.WHITE);
+        syncRollEnabled();
         hintLabel.setText(hint());
         rebuildPlayers();
         board.repaint();
+    }
+
+    /** Repaints view-only widgets after a live palette change. */
+    void refreshTheme() {
+        darkModeToggle.setSelected(Theme.isDarkMode());
+        darkModeToggle.setText("Dark mode");
+        if (game == null) return;
+        refresh();
+        StyledDocument doc = log.getStyledDocument();
+        for (int i = 0; i < doc.getLength();) {
+            Element element = doc.getCharacterElement(i);
+            Color before = StyleConstants.getForeground(element.getAttributes());
+            Color after = Theme.remapColor(before);
+            if (before != after) {
+                SimpleAttributeSet attributes = new SimpleAttributeSet();
+                StyleConstants.setForeground(attributes, after);
+                doc.setCharacterAttributes(i, Math.max(1, element.getEndOffset() - i), attributes, false);
+            }
+            i = Math.max(i + 1, element.getEndOffset());
+        }
+        repaint();
     }
 
     private String hint() {
@@ -221,35 +356,59 @@ public final class GamePanel extends JPanel {
             return "The computer is playing...";
         }
         return switch (game.phase()) {
-            case WAITING_FOR_ROLL -> game.isBonusRollActive() ? "Bonus roll with the UltraBoost die!" : "Roll the dice.";
-            case CHOOSING_MOVE -> "Click a highlighted piece to move it.";
+            case WAITING_FOR_ROLL -> noLegalMove ? "No legal move - passing"
+                    : rollAwaitingResolution ? "Choose a piece to move"
+                    : game.isBonusRollActive() ? "Bonus roll with the UltraBoost die!" : "Roll the dice.";
+            case CHOOSING_MOVE -> "Choose a piece to move";
             case ANSWERING_QUESTION -> "Answer the question.";
             case CHOOSING_OPPONENT -> "Choose an opponent piece.";
             case GAME_OVER -> "Game over.";
         };
     }
 
+    private void syncRollEnabled() {
+        boolean waitingForRoll = game != null && game.phase() == Phase.WAITING_FOR_ROLL
+                && !game.currentPlayer().isComputer();
+        rollButton.setEnabled(rollAllowed && waitingForRoll);
+    }
+
     private void rebuildPlayers() {
         playersPanel.removeAll();
         for (Player p : game.players()) {
-            JPanel row = new JPanel(new BorderLayout(8, 0));
             boolean current = p == game.currentPlayer() && !game.isOver();
-            row.setBackground(current ? Theme.light(p.color()) : Theme.PANEL);
-            row.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 6, 0, 0, Theme.color(p.color())),
-                    BorderFactory.createEmptyBorder(6, 10, 6, 14)));
+            Theme.CardPanel row = new Theme.CardPanel(new BorderLayout(Theme.SPACE_8, 0),
+                    current ? Theme.playerRow(p.color()) : Theme.PANEL);
+            row.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_12,
+                    Theme.SPACE_8, Theme.SPACE_12));
+            JPanel strip = new JPanel();
+            strip.setBackground(Theme.playerAccent(p.color()));
+            strip.setPreferredSize(new Dimension(Theme.ACTIVE_ACCENT_WIDTH, 1));
             String name = p.name() + (p.isComputer() ? " (computer)" : "");
             JLabel player = Theme.label(name, current ? Theme.BODY_BOLD : Theme.BODY, Theme.TEXT);
-            player.setIcon(Theme.assetIcon("pawn", 19, Theme.color(p.color())));
-            row.add(player, BorderLayout.CENTER);
-            String status;
-            int place = game.finishOrder().indexOf(p);
-            if (place >= 0 && p.hasFinished()) {
-                status = "Place " + (place + 1);
-            } else {
-                status = p.finishedPieces() + "/4 home" + (p.isSkipNextTurn() ? " - skips next turn" : "");
+            player.setFont(current ? Theme.BODY_BOLD : Theme.BODY);
+            row.add(strip, BorderLayout.WEST);
+            JPanel details = new JPanel(new BorderLayout(0, Theme.SPACE_8));
+            details.setOpaque(false);
+            JPanel labels = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
+            labels.setOpaque(false);
+            JPanel identity = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
+            identity.setOpaque(false);
+            JLabel pawn = new JLabel(new javax.swing.ImageIcon(PiecePainter.image(p.color(), 24)));
+            pawn.setPreferredSize(new Dimension(24, 24));
+            identity.add(pawn, BorderLayout.WEST);
+            identity.add(player, BorderLayout.CENTER);
+            labels.add(identity, BorderLayout.WEST);
+            JLabel home = Theme.label(p.finishedPieces() + "/4 home", Theme.BODY_BOLD, Theme.MUTED);
+            labels.add(home, BorderLayout.EAST);
+            JPanel progress = new JPanel(new GridLayout(1, Player.PIECES_PER_PLAYER, Theme.SPACE_4, 0));
+            progress.setOpaque(false);
+            for (int piece = 0; piece < Player.PIECES_PER_PLAYER; piece++) {
+                progress.add(new ProgressSegment(Theme.playerAccent(p.color()), piece < p.finishedPieces()));
             }
-            row.add(Theme.label(status, Theme.SMALL, Theme.MUTED), BorderLayout.EAST);
+            progress.setPreferredSize(new Dimension(Theme.PLAYER_PROGRESS_WIDTH, Theme.PLAYER_PROGRESS_HEIGHT));
+            details.add(labels, BorderLayout.CENTER);
+            details.add(progress, BorderLayout.SOUTH);
+            row.add(details, BorderLayout.CENTER);
             playersPanel.add(row);
         }
         playersPanel.revalidate();
@@ -263,13 +422,27 @@ public final class GamePanel extends JPanel {
 
     /** Adds a line to the game log, coloured by the kind of event. */
     public void log(GameEvent event) {
+        if (event.type() == GameEvent.Type.NO_MOVES) {
+            noLegalMove = true;
+            rollAwaitingResolution = false;
+            noMovesStatusTimer.restart();
+        } else if (event.type() == GameEvent.Type.ROLLED) {
+            noLegalMove = false;
+            rollAwaitingResolution = true;
+            noMovesStatusTimer.stop();
+        } else if (rollAwaitingResolution) {
+            switch (event.type()) {
+                case THIRD_SIX, ENTERED, MOVED, TURN_CHANGED, GAME_OVER -> rollAwaitingResolution = false;
+                default -> { }
+            }
+        }
         StyledDocument doc = log.getStyledDocument();
         SimpleAttributeSet attrs = new SimpleAttributeSet();
         Color color = switch (event.type()) {
             case CAPTURED, THIRD_SIX -> Theme.DANGER;
             case PLAYER_FINISHED, GAME_OVER, PIECE_FINISHED -> Theme.SUCCESS;
             case SURPRISE, BONUS_ROLL, OPPONENT_MOVED -> Theme.SURPRISE;
-            case QUESTION_ASKED, QUESTION_ANSWERED -> new Color(0xE67700);
+            case QUESTION_ASKED, QUESTION_ANSWERED -> Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM);
             case TURN_CHANGED, GAME_STARTED -> Theme.PRIMARY_DARK;
             default -> Theme.TEXT;
         };
@@ -284,7 +457,7 @@ public final class GamePanel extends JPanel {
     }
 
     public int askQuestion(Question q, Player player) {
-        return QuestionDialog.ask(this, q, player.name(), Theme.dark(player.color()));
+        return QuestionDialog.ask(this, q, player.name(), player.color());
     }
 
     public int chooseOpponentPiece(List<Piece> candidates) {
@@ -296,6 +469,31 @@ public final class GamePanel extends JPanel {
         timerLabel.setText(record.formattedDuration());
         refresh();
         return Dialogs.gameOver(this, record);
+    }
+
+    /** One rounded home-progress segment, drawn consistently across Swing look and feels. */
+    private static final class ProgressSegment extends JComponent {
+        private static final long serialVersionUID = 1L;
+        private final Color playerColor;
+        private final boolean filled;
+
+        private ProgressSegment(Color playerColor, boolean filled) {
+            this.playerColor = playerColor;
+            this.filled = filled;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            double h = Math.min(Theme.PLAYER_PROGRESS_HEIGHT, getHeight());
+            double arc = h;
+            RoundRectangle2D segment = new RoundRectangle2D.Double(0, 0, getWidth(), h, arc, arc);
+            g.setColor(filled ? playerColor : Theme.PROGRESS_TRACK);
+            g.fill(segment);
+            g.dispose();
+        }
     }
 }
 

@@ -8,9 +8,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
@@ -29,16 +29,57 @@ public final class Dialogs {
     }
 
     public static void error(Component parent, String message) {
-        JOptionPane.showMessageDialog(parent, message, "EduLudo", JOptionPane.ERROR_MESSAGE);
+        message(parent, "EduLudo", message, false);
     }
 
     public static void info(Component parent, String title, String message) {
-        JOptionPane.showMessageDialog(parent, message, title, JOptionPane.INFORMATION_MESSAGE);
+        message(parent, title, message, false);
     }
 
     public static boolean confirm(Component parent, String title, String message) {
-        return JOptionPane.showConfirmDialog(parent, message, title, JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+        return message(parent, title, message, true);
+    }
+
+    /** A custom themed message/confirmation window avoids platform-native white-on-white buttons. */
+    private static boolean message(Component parent, String title, String text, boolean confirmation) {
+        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        JDialog dialog = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));
+        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
+        JTextArea body = new JTextArea(text);
+        body.setEditable(false);
+        body.setFocusable(false);
+        body.setLineWrap(true);
+        body.setWrapStyleWord(true);
+        body.setOpaque(false);
+        body.setFont(Theme.BODY);
+        body.setForeground(Theme.TEXT);
+        int lines = Math.max(2, Math.min(8, text.split("\\R", -1).length + 1));
+        body.setRows(lines);
+        root.add(body, BorderLayout.CENTER);
+
+        boolean[] accepted = {false};
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));
+        actions.setOpaque(false);
+        RoundButton primary = RoundButton.primary(confirmation ? "Yes" : "OK");
+        primary.addActionListener(e -> {
+            accepted[0] = true;
+            dialog.dispose();
+        });
+        if (confirmation) {
+            RoundButton cancel = RoundButton.secondary("No");
+            cancel.addActionListener(e -> dialog.dispose());
+            actions.add(cancel);
+            dialog.getRootPane().setDefaultButton(cancel);
+        }
+        actions.add(primary);
+        root.add(actions, BorderLayout.SOUTH);
+        dialog.setContentPane(root);
+        dialog.setSize(460, Math.min(360, 150 + lines * 24));
+        dialog.setLocationRelativeTo(owner);
+        Theme.showDimmed(owner, dialog);
+        return accepted[0];
     }
 
     /** Surprise "sabotage": the player picks which opponent piece moves back. Returns the index in the list. */
@@ -47,8 +88,7 @@ public final class Dialogs {
         JDialog d = new JDialog(owner, "Surprise - choose an opponent piece", JDialog.ModalityType.APPLICATION_MODAL);
         d.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         int[] chosen = {0};
-        JPanel root = new JPanel(new BorderLayout(0, 12));
-        root.setBackground(Theme.PANEL);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 12));
         root.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
         root.add(Theme.label("<html>Choose an opponent's piece.<br>A normal die is rolled and that piece moves back "
                 + "half of the result.</html>", Theme.BODY, Theme.TEXT), BorderLayout.NORTH);
@@ -58,10 +98,8 @@ public final class Dialogs {
             Piece p = candidates.get(i);
             int idx = i;
             RoundButton b = new RoundButton(p.owner().name() + " - piece " + p.number() + "  (square " + (p.position() + 1)
-                    + " of " + (finishIndex + 1) + ")", Theme.color(p.owner().color()));
-            if (p.owner().color() == com.eduludo.Model.PlayerColor.YELLOW) {
-                b.setTextColor(Theme.TEXT);
-            }
+                    + " of " + (finishIndex + 1) + ")", Theme.color(p.owner().color()),
+                    Theme.contrastText(Theme.color(p.owner().color())));
             b.addActionListener(e -> {
                 chosen[0] = idx;
                 d.dispose();
@@ -79,7 +117,7 @@ public final class Dialogs {
         d.setContentPane(root);
         d.setSize(460, Math.min(520, 150 + candidates.size() * 48));
         d.setLocationRelativeTo(owner);
-        d.setVisible(true);
+        Theme.showDimmed(owner, d);
         return chosen[0];
     }
 
@@ -88,22 +126,25 @@ public final class Dialogs {
         Window owner = SwingUtilities.getWindowAncestor(parent);
         JDialog d = new JDialog(owner, "Game over", JDialog.ModalityType.APPLICATION_MODAL);
         boolean[] again = {false};
-        JPanel root = new JPanel(new BorderLayout(0, 14));
-        root.setBackground(Theme.PANEL);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));
         root.setBorder(BorderFactory.createEmptyBorder(20, 26, 18, 26));
         JLabel title = Theme.centered(record.winnerName() + " wins!", Theme.HEADING, Theme.TEXT);
-        title.setIcon(Theme.assetIcon("crown"));
         root.add(title, BorderLayout.NORTH);
         JPanel rows = new JPanel(new GridLayout(0, 1, 0, 6));
         rows.setOpaque(false);
         String[] medals = {"1st", "2nd", "3rd", "4th"};
         for (GameRecord.RankedPlayer p : record.ranking()) {
             JPanel row = new JPanel(new BorderLayout(10, 0));
-            row.setBackground(Theme.light(p.color()));
+            row.setBackground(Theme.playerRow(p.color()));
+            row.putClientProperty("eduLudo.playerRow", p.color());
             row.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-            row.add(Theme.label(medals[p.place() - 1], Theme.BODY_BOLD, Theme.dark(p.color())), BorderLayout.WEST);
+            JLabel place = Theme.label(medals[p.place() - 1], Theme.BODY_BOLD, Theme.playerAccent(p.color()));
+            place.putClientProperty("eduLudo.playerAccent", p.color());
+            row.add(place, BorderLayout.WEST);
             row.add(Theme.label(p.name() + (p.computer() ? "  (computer)" : ""), Theme.BODY_BOLD, Theme.TEXT), BorderLayout.CENTER);
-            row.add(Theme.label(p.color().displayName(), Theme.SMALL, Theme.dark(p.color())), BorderLayout.EAST);
+            JLabel colorName = Theme.label(p.color().displayName(), Theme.SMALL, Theme.playerAccent(p.color()));
+            colorName.putClientProperty("eduLudo.playerAccent", p.color());
+            row.add(colorName, BorderLayout.EAST);
             rows.add(row);
         }
         JPanel center = new JPanel(new BorderLayout(0, 10));
@@ -127,7 +168,7 @@ public final class Dialogs {
         d.setContentPane(root);
         d.setSize(460, 250 + record.ranking().size() * 46);
         d.setLocationRelativeTo(owner);
-        d.setVisible(true);
+        Theme.showDimmed(owner, d);
         return again[0];
     }
 
@@ -136,12 +177,17 @@ public final class Dialogs {
         Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
         JDialog d = new JDialog(owner, "How to play", JDialog.ModalityType.APPLICATION_MODAL);
         JEditorPane html = new JEditorPane("text/html", rulesHtml());
+        html.putClientProperty("eduLudo.rulesHtml", Boolean.TRUE);
         html.setEditable(false);
         html.setCaretPosition(0);
+        html.setBackground(Theme.PANEL);
+        html.setForeground(Theme.TEXT);
         html.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
         JScrollPane scroll = new JScrollPane(html);
+        scroll.setBackground(Theme.PANEL);
+        scroll.getViewport().setBackground(Theme.PANEL);
         scroll.setBorder(null);
-        JPanel root = new JPanel(new BorderLayout());
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout());
         root.add(scroll, BorderLayout.CENTER);
         JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         RoundButton close = RoundButton.primary("Close");
@@ -151,7 +197,7 @@ public final class Dialogs {
         d.setContentPane(root);
         d.setSize(new Dimension(720, 640));
         d.setLocationRelativeTo(owner);
-        d.setVisible(true);
+        Theme.showDimmed(owner, d);
     }
 
     private static String hex(Color c) {
@@ -159,7 +205,8 @@ public final class Dialogs {
     }
 
     static String rulesHtml() {
-        return "<html><body style='font-family:sans-serif;font-size:11px'>"
+        return "<html><body style='font-family:sans-serif;font-size:11px;color:" + hex(Theme.TEXT)
+                + ";background-color:" + hex(Theme.PANEL) + "'>"
                 + "<h2>EduLudo - learn while you play</h2>"
                 + "<p>2 to 4 players, 4 pieces each. Bring all four pieces from your castle around the board and into the "
                 + "finish in the centre. The game ends when all players except one have finished; the finishing order is saved.</p>"
@@ -181,7 +228,7 @@ public final class Dialogs {
                 + "<b style='color:" + hex(Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM)) + "'>?</b> medium, "
                 + "<b style='color:" + hex(Theme.color(com.eduludo.Model.QuestionLevel.HARD)) + "'>?</b> hard question: "
                 + "right answer +1 / +2 / +3 squares, wrong answer -1 / -2 / -3. Not protected.</li>"
-                + "<li><b style='color:" + hex(Theme.SURPRISE) + "'>!</b> - surprise (protected): 10% rocket to the finish, "
+                + "<li><b style='color:" + hex(Theme.SURPRISE) + "'>&#9670;</b> - surprise (protected): 10% rocket to the finish, "
                 + "10% push an opponent piece back half a die roll, 10% back to the castle, 30% back 3 squares, "
                 + "30% lose your next turn, 10% bonus roll with the UltraBoost die.</li></ul>"
                 + "<h3>Levels</h3><ul>"
