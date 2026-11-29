@@ -63,6 +63,14 @@ public final class BoardCanvas extends JComponent {
     private final transient List<Hit> hits = new ArrayList<>();
     private final Timer animator;
     private int pulse;
+    private long ticks;
+    private final transient List<Speech> speeches = new ArrayList<>();
+    private final transient Set<Piece> cheered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    private final transient java.util.Random chatter = new java.util.Random();
+    private long nextChat;
+    private boolean choosing;
+    private final transient Map<Piece, Long> dizzyUntil = new IdentityHashMap<>();
+    private final transient Map<Piece, Long> punchUntil = new IdentityHashMap<>();
     private double cs;
     private double ox;
     private double oy;
@@ -70,11 +78,37 @@ public final class BoardCanvas extends JComponent {
     private record Hit(Ellipse2D shape, Piece piece) {
     }
 
-    private record Motion(Point2D from, Point2D to, int frame) {
+    /** Frames (50 ms each) a captured piece reels from the hit before it flies. */
+    private static final int KO_IMPACT = 6;
+    /** Frames of the whole knockout, from the hit to landing in the castle. */
+    private static final int KO_LENGTH = 28;
+    /** Frames a piece stays dizzy after landing. */
+    private static final int DIZZY_TICKS = 50;
+    /** Frames the attacker holds its punch. */
+    private static final int PUNCH_TICKS = 14;
+    private static final String[] KO_WORDS = {"POW!", "BAM!", "K.O.!", "BONK!", "WHAM!", "BOOM!"};
+
+    /**
+     * A captured piece being knocked back to its castle: it reels from the hit at its square, then flies
+     * home in a high arc while tumbling, and lands with a bounce.
+     */
+    private record Motion(Point2D from, Point2D to, int frame, String word) {
         Point2D location() {
-            double t = Math.min(1, frame / 4.0);
-            return new Point2D.Double(from.getX() + (to.getX() - from.getX()) * t,
-                    from.getY() + (to.getY() - from.getY()) * t);
+            if (frame < KO_IMPACT) {
+                double shake = Math.sin(frame * 2.6) * 0.08 * (1 - frame / (double) KO_IMPACT);
+                return new Point2D.Double(from.getX() + shake, from.getY());
+            }
+            double t = Math.min(1, (frame - KO_IMPACT) / (double) (KO_LENGTH - KO_IMPACT));
+            double ease = t * t * (3 - 2 * t);
+            // A high arc, but never so high that the piece leaves the top of the board.
+            double peak = Math.min(1.5 + 0.18 * from.distance(to), Math.max(0.6, Math.min(from.getY(), to.getY()) - 0.4));
+            double arc = Math.sin(t * Math.PI) * peak;
+            return new Point2D.Double(from.getX() + (to.getX() - from.getX()) * ease,
+                    from.getY() + (to.getY() - from.getY()) * ease - arc);
+        }
+
+        Motion next() {
+            return new Motion(from, to, frame + 1, word);
         }
     }
 
@@ -104,10 +138,18 @@ public final class BoardCanvas extends JComponent {
         this.game = game;
         shown.clear();
         motions.clear();
+        speeches.clear();
+        cheered.clear();
+        dizzyUntil.clear();
+        punchUntil.clear();
+        nextChat = ticks + 40;
         if (game != null) {
             for (Player p : game.players()) {
                 for (Piece piece : p.pieces()) {
                     shown.put(piece, piece.position());
+                    if (piece.isFinished()) {
+                        cheered.add(piece);
+                    }
                 }
             }
             animator.start();
@@ -148,6 +190,7 @@ public final class BoardCanvas extends JComponent {
 
     private void tick() {
         pulse = (pulse + 1) % 30;
+        ticks++;
         if (game == null) {
             return;
         }
@@ -159,27 +202,44 @@ public final class BoardCanvas extends JComponent {
                 continue;
             }
             if (actual == Piece.IN_CASTLE && s != Piece.IN_CASTLE) {
-                Motion motion = motions.get(e.getKey());
+                Piece victim = e.getKey();
+                Motion motion = motions.get(victim);
                 if (motion == null) {
-                    List<Cell> path = game.board().path(e.getKey().owner().color());
+                    List<Cell> path = game.board().path(victim.owner().color());
                     Cell cell = path.get(s);
-                    double[] castle = game.board().castleCenter(e.getKey().owner().color());
-                    double[] slot = CASTLE_SLOTS[e.getKey().number() - 1];
+                    Piece attacker = attackerOn(victim, cell);
+                    if (attacker != null && shown.get(attacker) != attacker.position()) {
+                        continue; // stand still until the attacker has walked up to us
+                    }
+                    double[] castle = game.board().castleCenter(victim.owner().color());
+                    double[] slot = CASTLE_SLOTS[victim.number() - 1];
                     motion = new Motion(new Point2D.Double(cell.col() + 0.5, cell.row() + 0.5),
-                            new Point2D.Double(castle[1] + slot[1], castle[0] + slot[0]), 0);
+                            new Point2D.Double(castle[1] + slot[1], castle[0] + slot[0]), 0, pick(KO_WORDS));
+                    if (attacker != null) {
+                        punchUntil.put(attacker, ticks + PUNCH_TICKS);
+                    }
+                    reactToCapture(victim, attacker);
                 }
-                if (motion.frame() >= 3) {
+                if (motion.frame() >= KO_LENGTH) {
                     e.setValue(actual);
-                    motions.remove(e.getKey());
+                    motions.remove(victim);
+                    dizzyUntil.put(victim, ticks + DIZZY_TICKS);
                 } else {
-                    motions.put(e.getKey(), new Motion(motion.from(), motion.to(), motion.frame() + 1));
+                    motions.put(victim, motion.next());
                 }
             } else if (s == Piece.IN_CASTLE || actual == Piece.IN_CASTLE) {
+                if (s == Piece.IN_CASTLE) {
+                    say(e.getKey(), pick(ENTERED), 0);
+                }
                 e.setValue(actual); // entering or being captured: jump
             } else {
                 e.setValue(s + Integer.signum(actual - s));
             }
+            if (e.getKey().isFinished() && e.getValue() == actual && cheered.add(e.getKey())) {
+                say(e.getKey(), pick(FINISHED), 0);
+            }
         }
+        chat();
         repaint();
     }
 
@@ -481,7 +541,9 @@ public final class BoardCanvas extends JComponent {
                 Motion motion = motions.get(piece);
                 if (motion != null) {
                     positions.put(piece, motion.location());
-                    radius.put(piece, 0.36);
+                    // It grows a little at the top of its flight, as if it came closer to the camera.
+                    double t = Math.max(0, motion.frame() - KO_IMPACT) / (double) (KO_LENGTH - KO_IMPACT);
+                    radius.put(piece, 0.36 * (1 + 0.45 * Math.sin(Math.min(1, t) * Math.PI)));
                     continue;
                 }
                 int idx = shown.getOrDefault(piece, piece.position());
@@ -513,7 +575,10 @@ public final class BoardCanvas extends JComponent {
         // draw in a stable order so the movable pieces are on top
         List<Piece> order = new ArrayList<>(positions.keySet());
         order.sort((a, b) -> Boolean.compare(movable.contains(a), movable.contains(b)));
+        order.sort((a, b) -> Boolean.compare(motions.containsKey(a), motions.containsKey(b))); // flying on top
         double glow = 0.5 + 0.5 * Math.sin(pulse / 30.0 * 2 * Math.PI);
+        Map<Piece, Point2D> heads = new IdentityHashMap<>();
+        drawImpactBursts(g);
         for (Piece piece : order) {
             Point2D pos = positions.get(piece);
             double r = radius.getOrDefault(piece, 0.42) * cs;
@@ -534,11 +599,508 @@ public final class BoardCanvas extends JComponent {
             if (!movable.contains(piece) && game.phase() == Phase.CHOOSING_MOVE && interactive.getAsBoolean()) {
                 g.setComposite(AlphaComposite.SrcOver.derive(Theme.BOARD_DIM_ALPHA));
             }
-            PiecePainter.draw(g, piece.owner().color(), px, py, r * 2.0);
+            PiecePainter.Pose pose = pose(piece, movable.contains(piece));
+            if (speaking(piece) != null) {
+                // The mouth opens and closes while the piece talks.
+                pose = pose.withMouthOpen((ticks / 3) % 2 == 0);
+            }
+            PiecePainter.draw(g, piece.owner().color(), piece.number(), px, py, r * 2.3, pose);
             g.setComposite(oldComposite);
             hits.add(new Hit(new Ellipse2D.Double(px - r * 1.2, py - r * 1.2, r * 2.4, r * 2.4), piece));
+            heads.put(piece, new Point2D.Double(px, py - r * 2.3 * 0.47 + pose.bob() * r * 2.3 * 0.94 / 32));
+        }
+        drawDizzyStars(g, heads);
+        drawSpeech(g, heads);
+    }
+
+    /** The comic burst where a piece was hit; drawn behind the pieces so the fighters stand in front of it. */
+    private void drawImpactBursts(Graphics2D g) {
+        for (Motion m : motions.values()) {
+            int f = m.frame();
+            if (f > 14) {
+                continue;
+            }
+            double grow = f < 3 ? 0.5 + f / 6.0 : 1 + (f - 3) * 0.02;
+            float alpha = (float) Math.max(0, Math.min(1, (15 - f) / 5.0));
+            double cx = x(m.from().getX());
+            double cy = y(m.from().getY()) - cs * 0.3;
+            double outer = cs * 0.95 * grow;
+            Graphics2D b = (Graphics2D) g.create();
+            b.setComposite(AlphaComposite.SrcOver.derive(alpha));
+            b.rotate(f * 0.03, cx, cy);
+            Path2D burst = new Path2D.Double();
+            for (int i = 0; i < 24; i++) {
+                double r = i % 2 == 0 ? outer : outer * 0.62;
+                double a = i * Math.PI / 12;
+                double px = cx + r * Math.cos(a) * 1.25;
+                double py = cy + r * Math.sin(a);
+                if (i == 0) {
+                    burst.moveTo(px, py);
+                } else {
+                    burst.lineTo(px, py);
+                }
+            }
+            burst.closePath();
+            b.setColor(new Color(0xFFD23F));
+            b.fill(burst);
+            b.setColor(new Color(0xE63946));
+            b.setStroke(new BasicStroke((float) Math.max(2, cs * 0.07), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            b.draw(burst);
+            Font font = Theme.BODY_BOLD.deriveFont((float) Math.max(12, cs * 0.5 * grow));
+            GlyphVector word = font.createGlyphVector(b.getFontRenderContext(), m.word());
+            java.awt.geom.Rectangle2D wb = word.getVisualBounds();
+            Shape text = word.getOutline((float) (cx - wb.getCenterX()), (float) (cy - wb.getCenterY()));
+            b.setColor(new Color(0x7A1020));
+            b.setStroke(new BasicStroke((float) Math.max(2, cs * 0.08), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            b.draw(text);
+            b.setColor(Color.WHITE);
+            b.fill(text);
+            b.dispose();
         }
     }
 
-}
+    /** Stars circling over the heads of pieces that were just knocked out. */
+    private void drawDizzyStars(Graphics2D g, Map<Piece, Point2D> heads) {
+        for (Map.Entry<Piece, Long> e : dizzyUntil.entrySet()) {
+            long left = e.getValue() - ticks;
+            Point2D head = heads.get(e.getKey());
+            if (left <= 0 || head == null) {
+                continue;
+            }
+            Graphics2D b = (Graphics2D) g.create();
+            b.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, left / 8.0)));
+            double t = ticks * 0.25;
+            for (int i = 0; i < 3; i++) {
+                double a = t + i * 2 * Math.PI / 3;
+                double sx = head.getX() + Math.cos(a) * cs * 0.32;
+                double sy = head.getY() - cs * 0.06 + Math.sin(a) * cs * 0.09;
+                b.setColor(new Color(0xFFD23F));
+                b.fill(star(sx, sy, cs * 0.12, cs * 0.05));
+                b.setColor(new Color(0xB8860B));
+                b.setStroke(new BasicStroke(1f));
+                b.draw(star(sx, sy, cs * 0.12, cs * 0.05));
+            }
+            b.dispose();
+        }
+    }
 
+    // ------------------------------------------------------------------ speech bubbles
+
+    /** One line a piece says, shown in a bubble above its head between two animation ticks. */
+    private record Speech(Piece piece, String text, long start, long end) {
+    }
+
+    /** How long a line stays on screen, in animation ticks (50 ms each). */
+    private static final int SPEECH_TICKS = 60;
+    private static final int MAX_BUBBLES = 3;
+
+    /**
+     * Short jokes. The first piece says the first line, a piece of another team answers, and when there is
+     * a third line the first piece gets the last word.
+     */
+    private static final String[][] CONVERSATIONS = {
+        {"Is it my turn yet?", "Nope. Never."},
+        {"Who keeps rolling 1s?", "Not me... maybe me."},
+        {"I'm not scared of you!", "You should be.", "...okay, a little scared."},
+        {"Nice shirt!", "It's the team colour, genius."},
+        {"Roll a 6, please!", "I'm a piece, not a dice."},
+        {"I studied Scrum for this!", "Then sprint to the finish!"},
+        {"Is MVC a dance move?", "Model, View, Cha-cha-cha!"},
+        {"My legs are so tired.", "We moved 3 squares.", "3 BIG squares."},
+        {"Watch out, I'm coming!", "Slowly. Very slowly."},
+        {"Why am I in a castle?", "Waiting for a 6. Like all of us."},
+        {"I want a Double Block!", "With extra cheese?"},
+        {"git push me forward!", "Merge conflict!", "git push --force!"},
+        {"Did you get that question?", "I guessed C. Always C."},
+        {"I see a ? square...", "Hope you did your homework!", "The dog ate it."},
+        {"Is this square safe?", "Nothing is safe here."},
+        {"Let's be friends!", "Until I capture you.", "Fair enough."},
+        {"Hello, World!", "Wrong language, buddy."},
+        {"I'm the fastest piece!", "Says the one in the castle."},
+        {"Is there a bug on the board?", "It's a feature!"},
+        {"Who designed this board?", "A team of 4 tired students."},
+        {"Did you write the tests?", "143 of them. All green!"},
+        {"I'm going home first!", "In your dreams."},
+        {"Can we skip the questions?", "Not in this class!"},
+        {"Agile means I move fast!", "Agile means you change plans."},
+        {"Knock knock.", "Who's there?", "A 6. Just kidding, it's a 2."},
+        {"What's your favourite pattern?", "Singleton. I work alone.", "That explains a lot."},
+        {"Do you believe in luck?", "I believe in Ultra Boost dice."},
+        {"I think I'm lost.", "We walk in a square. In circles."},
+        {"Why so blocky?", "I was made in a sprint review."},
+        {"Can I copy your answers?", "That's not Pair Programming!"},
+        {"Did you see that roll?!", "My grandma rolls better."},
+        {"Teach me how to win!", "Step 1: don't get captured.", "Wow. Genius."},
+        {"Can we be a Double Block?", "Only if you stop dancing."},
+        {"I'm the Observer pattern.", "So you just watch us play?", "Exactly. And judge."},
+        {"Is that a surprise square?", "Surprise! It's homework!"},
+        {"Why do you keep jumping?", "Too much coffee.", "Same."},
+        {"My code compiles!", "First try? Suspicious."},
+        {"I'll capture you next turn!", "Write it in the backlog."},
+        {"Did you push your code?", "Define 'push'.", "Oh no."},
+        {"Hey, stop looking at me!", "I'm looking at the dice."},
+        {"How's the sprint going?", "We're in the Daily Stand-up.", "We're always standing!"},
+        {"I need a vacation.", "You were in the castle all game!"},
+        {"What's 6 + 6?", "Two extra turns!", "And the third 6 is cancelled."},
+        {"Want to hear a joke?", "Is it about my last roll?", "...yes."},
+        {"I have a plan!", "Is it 'roll the dice'?", "...it's a good plan."},
+        {"QA says I'm buggy.", "QA says that about everyone."},
+        {"Race you home!", "You have 0 pieces out.", "Details!"},
+        {"Who ate my snacks?", "The Factory made new ones."},
+    };
+    private static final String[] SOLO = {
+        "Hmm...", "Zzz...", "Beep boop.", "I love this game!", "Who's hungry?", "Are we there yet?",
+        "I'm so ready!", "Feeling lucky!", "Do a little dance!", "Nobody touch me.", "*whistles*",
+        "I forgot why I'm here.", "Is it Friday yet?", "I could use a snack.", "Must... reach... home.",
+        "Don't roll a 1. Don't roll a 1.", "I'm not lazy, I'm resting.", "Is anyone else dizzy?",
+        "Ctrl+Z my last move, please.", "Note to self: avoid red.", "I should have studied QA.",
+        "Wheee!", "Today is my lucky day!", "Did someone say pizza?", "I'm a 10x piece.",
+    };
+    private static final String[] PICK_ME = {
+        "Pick me! Pick me!", "Me! Choose me!", "I'm the one!", "Ooh, me please!", "Send me in, coach!",
+        "I'm ready, boss!", "Not them, ME!",
+    };
+    private static final String[] CAPTURED = {
+        "Nooo! Not again!", "I'll be back!", "Unfair!!", "Ouch!", "Back to the castle...", "Revenge is coming!",
+        "I was SO close!", "Ugh, rage quit!", "That was a bug!", "Tell my team I tried.",
+    };
+    /** What a piece shouts the moment it is hit. */
+    private static final String[] OUCH = {
+        "OOF!", "OUCH!", "AAAH!", "NOOO!", "WAAA!", "Mommy!", "Not the face!",
+    };
+    /** Trash talk after a capture: the attacker, the knocked-out piece answers, the attacker finishes it. */
+    private static final String[][] TRASH_TALK = {
+        {"Sit down!", "I tripped!", "Sure you did."},
+        {"Back to the castle, rookie!", "Lucky roll!", "Skill, baby. Skill."},
+        {"Who's next?", "You'll pay for this!", "Put it in the backlog."},
+        {"That's what you get!", "I wasn't ready!", "Nobody is ever ready."},
+        {"Too slow, turtle!", "I was resting!", "Rest in the castle then."},
+        {"Ctrl+Alt+DELETE!", "Ctrl+Z! Ctrl+Z!", "There's no undo in Ludo."},
+        {"Knock knock!", "Who's there?", "Not you anymore!"},
+        {"Found the bug: it was you!", "Rude!!", "QA approved it."},
+        {"Thanks for the free square!", "It wasn't free!", "Looked free to me."},
+        {"You call that defence?", "I call it a nap.", "Enjoy your long nap."},
+        {"Should've rolled a 6!", "I'll be back!", "I'll be waiting."},
+        {"This is MY square now!", "We share the board!", "Not anymore."},
+        {"Free flying lessons today!", "AAAAAH!", "You're welcome."},
+        {"Garbage collected!", "I'm not garbage!", "The JVM disagrees."},
+        {"404: defence not found.", "That's not funny!", "It's a little funny."},
+        {"Merge conflict resolved!", "By deleting me?!", "Cleanest fix ever."},
+        {"Get out of my lane!", "There are no lanes!", "There are now."},
+        {"Have a nice trip!", "See you next fall?", "...okay, that was good."},
+        {"And STAY down!", "I'm in a castle!", "Then stay in the castle!"},
+        {"Did that hurt?", "Only my pride.", "Good. Pride is heavy."},
+        {"Sorry, not sorry!", "You're not sorry at all!", "That's what I said."},
+        {"Bye bye, sweetie!", "This means war!", "War? You lost the battle."},
+    };
+    private static final String[] COMFORT = {
+        "We'll avenge you!", "Noooo, buddy!", "Rest well, friend.", "I'll get them for you!", "F in the chat.",
+    };
+    private static final String[] ENTERED = {
+        "Freedom!", "I'm out!", "Here I come!", "Finally a 6!", "Let's goooo!", "Fresh air at last!",
+        "Watch and learn!", "The legend arrives.",
+    };
+    private static final String[] FINISHED = {
+        "I made it home!", "Victory dance!", "Bye bye, slowpokes!", "Champion!", "Home sweet home!",
+        "Mom, I did it!", "Easy. Too easy.",
+    };
+
+    private String pick(String[] lines) {
+        return lines[chatter.nextInt(lines.length)];
+    }
+
+    /** Makes a piece say a line after {@code delay} ticks, replacing whatever it would say at the same time. */
+    private void say(Piece piece, String text, int delay) {
+        say(piece, text, delay, SPEECH_TICKS);
+    }
+
+    private void say(Piece piece, String text, int delay, int length) {
+        long start = ticks + delay;
+        long end = start + length;
+        speeches.removeIf(s -> s.piece() == piece && s.start() < end && start < s.end());
+        speeches.add(new Speech(piece, text, start, end));
+    }
+
+    /** The line a piece is saying right now, or null. */
+    private Speech speaking(Piece piece) {
+        for (Speech s : speeches) {
+            if (s.piece() == piece && s.start() <= ticks && ticks < s.end()) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** The opponent piece standing on {@code cell} now, which is the one that captured {@code victim}; or null. */
+    private Piece attackerOn(Piece victim, Cell cell) {
+        for (Player player : game.players()) {
+            if (player == victim.owner()) {
+                continue;
+            }
+            for (Piece other : player.pieces()) {
+                int at = other.position();
+                if (at >= 0 && !other.isFinished() && game.board().path(player.color()).get(at).equals(cell)) {
+                    return other;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A piece is being knocked back to its castle. It yells when hit; if another piece did it, the two
+     * trade some trash talk once it has landed. A teammate then cheers it up.
+     */
+    private void reactToCapture(Piece victim, Piece attacker) {
+        if (attacker == null) {
+            say(victim, pick(CAPTURED), 0);
+        } else {
+            say(victim, pick(OUCH), 0, KO_LENGTH - 2);
+            String[] talk = TRASH_TALK[chatter.nextInt(TRASH_TALK.length)];
+            say(attacker, talk[0], 3);
+            say(victim, talk[1], KO_LENGTH + 4);
+            say(attacker, talk[2], KO_LENGTH + 4 + SPEECH_TICKS * 2 / 3);
+        }
+        List<Piece> team = new ArrayList<>(victim.owner().pieces());
+        team.remove(victim);
+        if (!team.isEmpty()) {
+            say(team.get(chatter.nextInt(team.size())), pick(COMFORT), KO_LENGTH + 4 + SPEECH_TICKS * 4 / 3);
+        }
+        nextChat = Math.max(nextChat, ticks + KO_LENGTH + SPEECH_TICKS * 3);
+    }
+
+    /** Every few seconds two pieces have a little chat, or one piece mumbles to itself. */
+    private void chat() {
+        speeches.removeIf(s -> s.end() <= ticks);
+        Set<Piece> movable = movablePieces();
+        if (!movable.isEmpty() && !choosing && chatter.nextInt(3) > 0) {
+            List<Piece> list = new ArrayList<>(movable);
+            say(list.get(chatter.nextInt(list.size())), pick(PICK_ME), 0);
+        }
+        choosing = !movable.isEmpty();
+        if (ticks < nextChat || speeches.size() >= MAX_BUBBLES || game.phase() == Phase.GAME_OVER) {
+            return;
+        }
+        nextChat = ticks + 90 + chatter.nextInt(80);
+        List<Piece> all = new ArrayList<>(shown.keySet());
+        if (all.isEmpty()) {
+            return;
+        }
+        Piece first = all.get(chatter.nextInt(all.size()));
+        List<Piece> others = new ArrayList<>(all);
+        others.removeIf(p -> p == first || p.owner() == first.owner());
+        if (others.isEmpty() || chatter.nextInt(4) == 0) {
+            say(first, pick(SOLO), 0);
+            return;
+        }
+        String[] joke = CONVERSATIONS[chatter.nextInt(CONVERSATIONS.length)];
+        Piece second = others.get(chatter.nextInt(others.size()));
+        for (int i = 0; i < joke.length; i++) {
+            say(i % 2 == 0 ? first : second, joke[i], i * SPEECH_TICKS * 2 / 3);
+        }
+        nextChat += (joke.length - 2) * SPEECH_TICKS;
+    }
+
+    private void drawSpeech(Graphics2D g, Map<Piece, Point2D> heads) {
+        float size = (float) Math.max(11, Math.min(17, cs * 0.36));
+        Font font = Theme.BODY_BOLD.deriveFont(size);
+        java.awt.FontMetrics fm = g.getFontMetrics(font);
+        for (Speech s : speeches) {
+            Point2D head = heads.get(s.piece());
+            if (head == null || ticks < s.start() || ticks >= s.end()) {
+                continue;
+            }
+            long age = ticks - s.start();
+            long left = s.end() - ticks;
+            // Pop in with a small overshoot, fade out at the end.
+            double pop = age < 5 ? 0.4 + 0.75 * Math.sin(age / 5.0 * Math.PI / 2) - 0.15 * age / 5.0 : 1;
+            float alpha = (float) Math.min(1, left / 5.0);
+
+            double pad = size * 0.55;
+            double w = fm.stringWidth(s.text()) + pad * 2;
+            double h = fm.getAscent() + fm.getDescent() + pad;
+            double tail = size * 0.55;
+            double tipX = head.getX();
+            double tipY = head.getY() - cs * 0.05;
+            double bx = Math.max(4, Math.min(getWidth() - w - 4, tipX - w / 2));
+            double by = Math.max(4, tipY - tail - h);
+
+            Graphics2D b = (Graphics2D) g.create();
+            b.setComposite(AlphaComposite.SrcOver.derive(alpha));
+            b.translate(tipX, tipY);
+            b.scale(pop, pop);
+            b.translate(-tipX, -tipY);
+            Color edge = Theme.playerAccent(s.piece().owner().color());
+            RoundRectangle2D bubble = new RoundRectangle2D.Double(bx, by, w, h, h * 0.8, h * 0.8);
+            Path2D pointer = new Path2D.Double();
+            double px = Math.max(bx + h * 0.4, Math.min(bx + w - h * 0.4, tipX));
+            pointer.moveTo(px - tail * 0.55, by + h - 1);
+            pointer.lineTo(tipX, tipY);
+            pointer.lineTo(px + tail * 0.55, by + h - 1);
+            pointer.closePath();
+            java.awt.geom.Area shape = new java.awt.geom.Area(bubble);
+            shape.add(new java.awt.geom.Area(pointer));
+            b.setColor(Theme.withAlpha(Theme.SHADOW, 0x40));
+            b.fill(AffineTransform.getTranslateInstance(1.5, 2.5).createTransformedShape(shape));
+            b.setColor(Theme.PANEL);
+            b.fill(shape);
+            b.setColor(edge);
+            b.setStroke(new BasicStroke(Math.max(1.5f, size * 0.13f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            b.draw(shape);
+            b.setFont(font);
+            b.setColor(Theme.TEXT);
+            b.drawString(s.text(), (float) (bx + pad), (float) (by + pad / 2 + fm.getAscent()));
+            b.dispose();
+        }
+    }
+
+    // ------------------------------------------------------------------ piece body language
+
+    /** How long, in seconds, a waiting piece goes between two little actions. */
+    private static final double ACTION_EVERY = 5.0;
+    /** How long one of those actions lasts. */
+    private static final double ACTION_LENGTH = 1.8;
+    private static final int ACTIONS = 9;
+
+    /**
+     * Chooses what a piece is doing this frame: walking while it glides, jumping while it can be picked,
+     * celebrating once it is home, and otherwise breathing, blinking, looking around and now and then
+     * waving, hopping, stretching, dancing, doing jumping jacks, spinning round, nodding, cheering or
+     * peeking around. Every piece has its own rhythm so they never move in step.
+     * Distances are in character pixels; the character is 32 of them tall.
+     */
+    private PiecePainter.Pose pose(Piece piece, boolean movable) {
+        double t = ticks * animator.getDelay() / 1000.0;
+        int seed = piece.owner().color().ordinal() * 4 + piece.number();
+        double phase = seed * 1.7;
+
+        Motion knockout = motions.get(piece);
+        if (knockout != null) {
+            int f = knockout.frame();
+            if (f < KO_IMPACT) {
+                // Reeling from the hit: squashed, head snapped back, arms flung up.
+                double k = f / (double) KO_IMPACT;
+                return new PiecePainter.Pose(0, 0.82 + 0.18 * k, 2.6, 2.2, 0.3, 0.3, 0, 0, 0, 0,
+                        -0.35 * (1 - k), 0, 1, false, -0.25 * (1 - k), true);
+            }
+            // Tumbling through the air, arms and legs everywhere.
+            double flail = Math.sin(f * 1.3);
+            return new PiecePainter.Pose(0, 1, 2.2 + flail * 0.6, 2.2 - flail * 0.6, 0.4 + flail * 0.2,
+                    0.4 - flail * 0.2, 0, 0, 0, 0, 0, 0, 1, false, (f - KO_IMPACT) * 0.55, true);
+        }
+        if (piece.isInCastle() && shown.getOrDefault(piece, Piece.IN_CASTLE) != Piece.IN_CASTLE) {
+            // Captured, but the attacker is still on its way: shaking with fear.
+            double shiver = Math.sin(t * 40);
+            return new PiecePainter.Pose(0, 0.95, 0.9, 0.9, -0.05, -0.05, 0, 0, 0, shiver, shiver * 0.05, 0.6,
+                    1, true);
+        }
+        long punch = punchUntil.getOrDefault(piece, 0L) - ticks;
+        if (punch > 0) {
+            // The attacker's punch: a quick jab, then a victory fist.
+            double k = 1 - punch / (double) PUNCH_TICKS;
+            double jab = k < 0.35 ? Math.sin(k / 0.35 * Math.PI) : 0;
+            return new PiecePainter.Pose(-(k < 0.35 ? 0 : Math.sin((k - 0.35) / 0.65 * Math.PI) * 4), 1 + 0.05 * jab,
+                    0.2, 1.5 + jab * 0.2 + (k >= 0.35 ? 1.0 : 0), 0.15 * jab, 0, 0, 0, 0, 1, 0.15 * jab, 0, 1, true,
+                    0.12 * jab, false);
+        }
+        long dizzy = dizzyUntil.getOrDefault(piece, 0L) - ticks;
+        if (dizzy > 0) {
+            // Just landed in the castle: a bounce, then wobbling, seeing stars.
+            double since = DIZZY_TICKS - dizzy;
+            double bounce = since < 6 ? Math.sin(since / 6 * Math.PI) * 3 : 0;
+            double squash = since < 2 ? 0.8 : 1;
+            double wobble = Math.sin(t * 6) * 0.18;
+            return new PiecePainter.Pose(-bounce, squash, 0.5 + wobble, 0.5 - wobble, 0.1, 0.1, 0, 0, 0, 0,
+                    wobble, 0.4, 1, false, wobble * 0.6, true);
+        }
+
+        boolean walking = shown.getOrDefault(piece, piece.position()) != piece.position();
+        if (walking) {
+            // Arms and legs swing forwards and backwards, the body bobs with every step.
+            double step = Math.sin(t * 16 + phase);
+            return new PiecePainter.Pose(-Math.abs(step) * 1.2, 1, 0.12, 0.12, 0, 0,
+                    Math.max(0, step) * 1.5, Math.max(0, -step) * 1.5, 0, 0, step * 0.05, 0, 1, false, 0, false,
+                    step * 0.7);
+        }
+        if (piece.isFinished()) {
+            double hop = Math.abs(Math.sin(t * 5 + phase));
+            double sway = Math.sin(t * 10 + phase) * 0.3;
+            return new PiecePainter.Pose(-hop * 4, 1 + 0.05 * (hop - 0.5), 2.6 + sway, 2.6 - sway,
+                    0.2 * hop, 0.2 * hop, 0, 0, blink(t, seed), 0, sway * 0.3, 0, 1, true);
+        }
+        if (movable) {
+            // "Pick me!": bouncing with both arms waving.
+            double hop = Math.abs(Math.sin(t * 8 + phase));
+            double squash = hop < 0.25 ? 0.90 + hop * 0.4 : 1 + 0.06 * hop;
+            double wave = Math.sin(t * 14 + phase) * 0.4;
+            return new PiecePainter.Pose(-hop * 5, squash, 2.5 + wave, 2.5 - wave, 0.1 * hop, 0.1 * hop,
+                    0, 0, 0, Math.sin(t * 2 + phase), 0, 0, 1, true);
+        }
+
+        double breath = 1 + 0.03 * Math.sin(t * 2.4 + phase);
+        double sway = 0.06 + 0.04 * Math.sin(t * 2.4 + phase);
+        double look = Math.max(-1, Math.min(1, 1.8 * Math.sin(t * 0.6 + phase)));
+        double cycle = t + seed * 0.9;
+        double u = cycle % ACTION_EVERY;
+        if (u < ACTION_LENGTH) {
+            int action = Math.floorMod((int) (cycle / ACTION_EVERY) * 5 + seed * 3, ACTIONS);
+            double k = u / ACTION_LENGTH;
+            double ease = Math.sin(k * Math.PI);
+            double blink = blink(t, seed);
+            switch (action) {
+                case 0 -> { // wave hello
+                    return new PiecePainter.Pose(0, breath, sway, ease * (2.4 + 0.45 * Math.sin(u * 16)), 0, 0,
+                            0, 0, blink, 0.8, 0.12 * ease, 0, 1, true);
+                }
+                case 1 -> { // a little hop on the spot, crouching first
+                    double jump = k < 0.25 ? 0 : Math.sin((k - 0.25) / 0.75 * Math.PI);
+                    double crouch = k < 0.25 ? 1 - 0.12 * Math.sin(k / 0.25 * Math.PI) : 1 + 0.06 * jump;
+                    return new PiecePainter.Pose(-jump * 6, crouch, jump * 1.2, jump * 1.2, 0.1 * jump, 0.1 * jump,
+                            0, 0, 0, 0, 0, 0, 1, jump > 0.3);
+                }
+                case 2 -> { // stretch and yawn
+                    return new PiecePainter.Pose(0, 1 + 0.08 * ease, ease * 2.9, ease * 2.9, 0, 0,
+                            0, 0, ease, 0, 0, 0, 1, ease > 0.5);
+                }
+                case 3 -> { // a small dance
+                    double beat = Math.sin(u * 10);
+                    return new PiecePainter.Pose(-Math.abs(beat) * 1.5 * ease, breath, ease * (1.0 + beat * 0.7),
+                            ease * (1.0 - beat * 0.7), 0, 0, Math.max(0, beat) * 2 * ease,
+                            Math.max(0, -beat) * 2 * ease, blink, beat, 0.2 * beat * ease, 0, 1, true);
+                }
+                case 4 -> { // jumping jacks
+                    double jack = Math.abs(Math.sin(k * 3 * Math.PI));
+                    return new PiecePainter.Pose(-jack * 3, 1, sway + jack * 2.6, sway + jack * 2.6,
+                            jack * 0.35, jack * 0.35, 0, 0, 0, 0, 0, 0, 1, true);
+                }
+                case 5 -> { // spin round once, all the way
+                    double spin = k * k * (3 - 2 * k);
+                    return new PiecePainter.Pose(-ease * 2, breath, sway + ease * 0.6, sway + ease * 0.6, 0, 0,
+                            0, 0, 0, 0, 0, 0, 1 - 4 * spin, true);
+                }
+                case 6 -> { // nod "yes" a few times
+                    double nod = Math.max(0, Math.sin(u * 12)) * 1.2 * ease;
+                    return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink, 0, 0, nod, 1, false);
+                }
+                case 7 -> { // cheer with one fist pumping
+                    double pump = 2.3 + 0.5 * Math.sin(u * 14);
+                    return new PiecePainter.Pose(-ease * 1.5, breath, ease * pump, sway, 0, 0, 0, 0,
+                            blink, -0.5, -0.1 * ease, 0, 1, true);
+                }
+                default -> { // peek left and right with a tilt of the head
+                    double side = Math.sin(k * 2 * Math.PI);
+                    return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink, side * 1.5,
+                            side * 0.2, 0, 1, false);
+                }
+            }
+        }
+        return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink(t, seed), look, 0, 0, 1, false);
+    }
+
+    /** Eyes close briefly every few seconds, at a different moment for every piece. */
+    private static double blink(double t, int seed) {
+        double every = 3.0 + (seed % 5) * 0.45;
+        double u = (t + seed * 0.37) % every;
+        return u < 0.15 ? Math.sin(u / 0.15 * Math.PI) : 0;
+    }
+}
