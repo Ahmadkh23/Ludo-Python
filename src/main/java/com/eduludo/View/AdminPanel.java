@@ -171,6 +171,7 @@ public final class AdminPanel extends JPanel {
         buttons.add(delete);
         buttons.add(password);
         buttons.add(logout);
+        bottom.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         bottom.add(buttons, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
     }

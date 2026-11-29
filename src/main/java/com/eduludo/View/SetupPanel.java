@@ -192,6 +192,7 @@ public final class SetupPanel extends JPanel {
         });
         buttons.add(back);
         buttons.add(start);
+        south.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         south.add(buttons, BorderLayout.EAST);
         card.add(south, BorderLayout.SOUTH);
         card.setPreferredSize(new Dimension(680, 540));

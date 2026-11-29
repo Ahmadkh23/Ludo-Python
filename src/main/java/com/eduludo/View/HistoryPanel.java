@@ -80,6 +80,7 @@ public final class HistoryPanel extends JPanel {
         RoundButton backButton = RoundButton.secondary("Back");
         backButton.setIcon(Theme.assetIcon("back"));
         backButton.addActionListener(e -> back.run());
+        bottom.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         bottom.add(backButton, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
     }

@@ -63,7 +63,7 @@ public final class GamePanel extends JPanel {
     private final JLabel levelLabel = Theme.label(" ", Theme.BODY_BOLD, Theme.MUTED);
     private final JLabel rollLabel = Theme.centered(" ", Theme.BODY_BOLD, Theme.TEXT);
     private final RoundButton rollButton = RoundButton.primary("Roll dice");
-    private final JToggleButton darkModeToggle = new JToggleButton();
+    private final ThemeToggle darkModeToggle = new ThemeToggle();
     private final BorderLayout sidebarLayout = new BorderLayout(0, Theme.SPACE_12);
     private final Theme.CardPanel sidebar = new Theme.CardPanel(sidebarLayout);
     private final JPanel controls;
@@ -146,24 +146,8 @@ public final class GamePanel extends JPanel {
         logCard.setMinimumSize(new Dimension(180, 116));
         logCard.add(logScroll, BorderLayout.CENTER);
 
-        darkModeToggle.putClientProperty("eduLudo.darkModeToggle", Boolean.TRUE);
-        darkModeToggle.setSelected(Theme.isDarkMode());
-        darkModeToggle.setText("Dark mode");
-        darkModeToggle.setIcon(new Theme.ModeIcon());
-        darkModeToggle.setFont(Theme.BODY_BOLD);
-        darkModeToggle.setBackground(Theme.isDarkMode() ? Theme.PRIMARY : Theme.SECONDARY_BUTTON);
-        darkModeToggle.setForeground(Theme.isDarkMode() ? Theme.WHITE : Theme.TEXT);
-        darkModeToggle.setOpaque(true);
-        darkModeToggle.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.BORDER, 1, true),
-                BorderFactory.createEmptyBorder(Theme.SPACE_4, Theme.SPACE_8, Theme.SPACE_4, Theme.SPACE_8)));
-        darkModeToggle.setToolTipText("Switch the application appearance (Ctrl+D)");
-        darkModeToggle.getAccessibleContext().setAccessibleName("Dark mode");
-        darkModeToggle.getAccessibleContext().setAccessibleDescription("Activate to switch the application theme");
-        darkModeToggle.addActionListener(e -> Theme.setDarkMode(darkModeToggle.isSelected()));
         JPanel bottom = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
         bottom.setOpaque(false);
-        darkModeToggle.setPreferredSize(new Dimension(132, 44));
         JPanel buttonRow = new JPanel(new GridLayout(1, 2, Theme.SPACE_8, 0));
         buttonRow.setOpaque(false);
         RoundButton rules = RoundButton.secondary("Rules");

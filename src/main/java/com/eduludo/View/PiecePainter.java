@@ -1,25 +1,40 @@
 package com.eduludo.View;
 
 import com.eduludo.Model.PlayerColor;
-import javax.imageio.ImageIO;
+
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.Ellipse2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Shared, recolored pawn art used by the board and player list. */
+/**
+ * Draws each playing piece as a small character - an actor on the board - instead of a plain pawn,
+ * in the player's colour. The board and the player list share these images.
+ * <p>
+ * The character is drawn with shapes rather than loaded from a picture, so it stays sharp at any size,
+ * follows the player colours of the current palette, and needs no artwork file. Every measurement below
+ * is a fraction of the requested size, which is what keeps the 24-pixel figure in the player list and the
+ * much larger one on the board looking like the same character.
+ */
 public final class PiecePainter {
+
     private static final Map<Key, BufferedImage> CACHE = new HashMap<>();
-    private static BufferedImage master;
-    private PiecePainter() { }
+
+    private PiecePainter() {
+    }
+
     private record Key(PlayerColor player, int size, boolean dark) { }
 
-    public static synchronized void clearCache() { CACHE.clear(); }
+    public static synchronized void clearCache() {
+        CACHE.clear();
+    }
 
     public static synchronized BufferedImage image(PlayerColor player, int size) {
         int actualSize = Math.max(1, size);
@@ -35,50 +50,62 @@ public final class PiecePainter {
     }
 
     private static BufferedImage render(Key key) {
-        BufferedImage src = loadMaster();
-        BufferedImage image = new BufferedImage(key.size, key.size, BufferedImage.TYPE_INT_ARGB);
+        int s = key.size;
+        BufferedImage image = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+
         Color base = Theme.playerAccent(key.player);
         Color outline = Theme.dark(key.player);
-        Graphics2D g = image.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.drawImage(src, 0, 0, key.size, key.size, null);
+        Color head = Theme.mix(base, Theme.WHITE, 0.20);
+        Color limb = Theme.mix(base, outline, 0.28);
+        float line = Math.max(1f, s * 0.042f);
+        g.setStroke(new BasicStroke(line, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+
+        // Feet, then arms, so the body overlaps both and the silhouette stays simple.
+        fillAndOutline(g, roundRect(s, 0.325, 0.825, 0.150, 0.110, 0.070), limb, outline);
+        fillAndOutline(g, roundRect(s, 0.525, 0.825, 0.150, 0.110, 0.070), limb, outline);
+        fillAndOutline(g, ellipse(s, 0.170, 0.520, 0.170, 0.230), limb, outline);
+        fillAndOutline(g, ellipse(s, 0.660, 0.520, 0.170, 0.230), limb, outline);
+
+        // Body and head.
+        fillAndOutline(g, roundRect(s, 0.285, 0.470, 0.430, 0.400, 0.260), base, outline);
+        fillAndOutline(g, ellipse(s, 0.265, 0.065, 0.470, 0.470), head, outline);
+
+        // A face only shows up once the figure is big enough for it to read.
+        if (s >= 18) {
+            g.setColor(outline);
+            g.fill(ellipse(s, 0.373, 0.228, 0.105, 0.130));
+            g.fill(ellipse(s, 0.522, 0.228, 0.105, 0.130));
+            g.setColor(Theme.WHITE);
+            g.fill(ellipse(s, 0.396, 0.252, 0.042, 0.048));
+            g.fill(ellipse(s, 0.545, 0.252, 0.042, 0.048));
+            g.setColor(outline);
+            g.setStroke(new BasicStroke(Math.max(1f, s * 0.035f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(new Arc2D.Double(s * 0.400, s * 0.330, s * 0.200, s * 0.140, 200, 140, Arc2D.OPEN));
+        }
+
+        // A soft highlight on the head, the same trick the board uses to make a square look rounded.
+        g.setColor(Theme.withAlpha(Theme.WHITE, 90));
+        g.fill(ellipse(s, 0.330, 0.115, 0.150, 0.110));
+
         g.dispose();
-        BufferedImage colored = new BufferedImage(key.size, key.size, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < key.size; y++) for (int x = 0; x < key.size; x++) {
-            int argb = image.getRGB(x, y);
-            int alpha = argb >>> 24;
-            if (alpha == 0) continue;
-            int brightness = (argb >>> 16) & 255;
-            Color shade = brightness > 242 ? Theme.mix(base, Theme.WHITE, 0.68)
-                    : brightness > 232 ? Theme.mix(base, Theme.WHITE, 0.38)
-                    : brightness > 205 ? Theme.mix(base, Theme.WHITE, 0.16)
-                    : Theme.mix(base, outline, (255 - brightness) / 150.0);
-            colored.setRGB(x, y, (alpha << 24) | (shade.getRGB() & 0x00FFFFFF));
-        }
-        BufferedImage outlined = new BufferedImage(key.size, key.size, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 1; y < key.size - 1; y++) for (int x = 1; x < key.size - 1; x++) {
-            if ((image.getRGB(x, y) >>> 24) != 0) continue;
-            boolean edge = false;
-            for (int dy = -1; dy <= 1 && !edge; dy++) for (int dx = -1; dx <= 1; dx++) {
-                if ((image.getRGB(x + dx, y + dy) >>> 24) > 32) { edge = true; break; }
-            }
-            if (edge) outlined.setRGB(x, y, (150 << 24) | (outline.getRGB() & 0x00FFFFFF));
-        }
-        Graphics2D finish = outlined.createGraphics();
-        finish.drawImage(colored, 0, 0, null);
-        finish.dispose();
-        return outlined;
+        return image;
     }
 
-    private static BufferedImage loadMaster() {
-        if (master != null) return master;
-        try (var input = PiecePainter.class.getResourceAsStream("/com/eduludo/assets/pieces/kenney-pawn-master.png")) {
-            if (input == null) throw new IllegalStateException("Missing bundled pawn master artwork");
-            master = ImageIO.read(input);
-            return master;
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to load bundled pawn master artwork", e);
-        }
+    private static void fillAndOutline(Graphics2D g, java.awt.Shape shape, Color fill, Color outline) {
+        g.setColor(fill);
+        g.fill(shape);
+        g.setColor(outline);
+        g.draw(shape);
+    }
+
+    private static Ellipse2D.Double ellipse(int s, double x, double y, double w, double h) {
+        return new Ellipse2D.Double(s * x, s * y, s * w, s * h);
+    }
+
+    private static RoundRectangle2D.Double roundRect(int s, double x, double y, double w, double h, double arc) {
+        return new RoundRectangle2D.Double(s * x, s * y, s * w, s * h, s * arc, s * arc);
     }
 }

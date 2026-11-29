@@ -115,9 +115,17 @@ public final class StartPanel extends JPanel {
         bankInfo.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.MENU_RULE),
                 BorderFactory.createEmptyBorder(13, 0, 0, 0)));
-        bankInfo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
-        bankInfo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        menu.add(bankInfo);
+        JPanel footer = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
+        footer.setOpaque(false);
+        footer.setAlignmentX(Component.LEFT_ALIGNMENT);
+        footer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        bankInfo.setBorder(BorderFactory.createEmptyBorder());
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.MENU_RULE),
+                BorderFactory.createEmptyBorder(13, 0, 0, 0)));
+        footer.add(bankInfo, BorderLayout.CENTER);
+        footer.add(ThemeToggle.forFooter(), BorderLayout.EAST);
+        menu.add(footer);
         return menu;
     }
 
