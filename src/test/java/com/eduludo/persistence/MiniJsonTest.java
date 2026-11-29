@@ -87,5 +87,19 @@ public class MiniJsonTest {
         assertThrows(IllegalArgumentException.class, () -> MiniJson.write(new Object()), "plain object");
         assertThrows(IllegalArgumentException.class, () -> MiniJson.write(List.of('c')), "a char inside a list");
     }
-}
 
+    @Test
+    void jsonNestedTooDeeplyIsRejectedInsteadOfEndingTheParser() {
+        // A damaged or hand-made file must fail like any other invalid JSON, not with a StackOverflowError:
+        // an Error is not caught by the code that offers to restore the default questions.
+        String deep = "[".repeat(50_000) + "]".repeat(50_000);
+        assertThrows(IllegalArgumentException.class, () -> MiniJson.parse(deep), "deep arrays are rejected");
+        String deepObjects = "{\"a\":".repeat(50_000) + "1" + "}".repeat(50_000);
+        assertThrows(IllegalArgumentException.class, () -> MiniJson.parse(deepObjects), "deep objects are rejected");
+        // Nesting the file format actually uses keeps working.
+        String real = "[{\"id\": 1, \"options\": [\"a\", \"b\", \"c\", \"d\"]}]";
+        assertEquals(1, ((java.util.List<?>) MiniJson.parse(real)).size(), "a real question file still parses");
+        String atTheLimit = "[".repeat(MiniJson.MAX_DEPTH) + "]".repeat(MiniJson.MAX_DEPTH);
+        assertEquals(1, ((java.util.List<?>) MiniJson.parse(atTheLimit)).size(), "the limit itself is allowed");
+    }
+}

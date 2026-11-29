@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Minimal JSON reader/writer (objects, arrays, strings, numbers, booleans, null), so the project
@@ -12,8 +13,18 @@ import java.util.Map;
  */
 public final class MiniJson {
 
+    /**
+     * How deeply objects and arrays may be nested. The question file needs 3 levels
+     * (array of questions, each question object, its array of answers), so this is far more than
+     * any real file uses. Without a limit, a file nested thousands of levels deep ends the parser
+     * with a {@link StackOverflowError}, which is an {@link Error} and not caught by the callers
+     * that handle a damaged file.
+     */
+    static final int MAX_DEPTH = 64;
+
     private final String s;
     private int pos;
+    private int depth;
 
     private MiniJson(String s) {
         this.s = s;
@@ -44,14 +55,27 @@ public final class MiniJson {
         }
         char c = s.charAt(pos);
         return switch (c) {
-            case '{' -> readObject();
-            case '[' -> readArray();
+            case '{' -> readNested(this::readObject);
+            case '[' -> readNested(this::readArray);
             case '"' -> readString();
             case 't' -> literal("true", Boolean.TRUE);
             case 'f' -> literal("false", Boolean.FALSE);
             case 'n' -> literal("null", null);
             default -> readNumber();
         };
+    }
+
+    /** Runs a nested read one level deeper, refusing input that is nested too deeply. */
+    private <T> T readNested(Supplier<T> reader) {
+        if (depth >= MAX_DEPTH) {
+            throw error("JSON is nested deeper than " + MAX_DEPTH + " levels");
+        }
+        depth++;
+        try {
+            return reader.get();
+        } finally {
+            depth--;
+        }
     }
 
     private Map<String, Object> readObject() {
