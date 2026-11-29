@@ -49,11 +49,13 @@ The build stops and **no JAR is produced if any test fails**, so a broken versio
 4. Land on a single opponent piece on an unprotected square to send it home. Two of your pieces on one square
    form a **Double Block** that nobody can pass.
 5. **?** squares ask a course question (+1/+2/+3 for a right answer, −1/−2/−3 for a wrong one).
-   **!** squares are surprises. **Arrows** in your colour lead you to the next inner track.
+   **Diamond** squares are surprises. **Arrows** in your colour lead you to the next inner track.
 6. The game ends when all players but one have finished. The ranking, the time and the level are saved to the
    **Game history**.
 
 The full rules are in the game under **How to play**.
+
+On the board, Surprise squares use one neutral diamond marker. Board pieces have no numbers or decorative badges; stacked pieces are shown with offset positions.
 
 ## Question manager (admin)
 
