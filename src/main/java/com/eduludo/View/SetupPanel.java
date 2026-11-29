@@ -88,6 +88,22 @@ public final class SetupPanel extends JPanel {
         form.add(Theme.label("Players", Theme.BODY_BOLD, Theme.TEXT), gc);
         gc.gridx = 1;
         count.setSelectedItem(4);
+        count.setBackground(Theme.PANEL);
+        count.setForeground(Theme.TEXT);
+        count.setRenderer(new DefaultListCellRenderer() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, isSelected, cellHasFocus);
+                label.setOpaque(true);
+                label.setBackground(isSelected ? Theme.PRIMARY : Theme.PANEL);
+                label.setForeground(isSelected ? Theme.readableText(Theme.PRIMARY, Theme.WHITE) : Theme.TEXT);
+                return label;
+            }
+        });
         count.addActionListener(e -> updateRows());
         form.add(count, gc);
 
