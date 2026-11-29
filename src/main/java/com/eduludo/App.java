@@ -11,7 +11,6 @@ import com.eduludo.security.CryptoBox;
 import com.eduludo.service.QuestionService;
 import com.eduludo.View.Dialogs;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.GraphicsEnvironment;
@@ -76,11 +75,10 @@ public final class App {
         try {
             return new QuestionService(repo, auth, new Random());
         } catch (SecurityException | IllegalArgumentException e) {
-            int choice = JOptionPane.showConfirmDialog(null,
+            boolean restore = Dialogs.confirm(null, "Restore question bank?",
                     "The question bank file is damaged or was changed outside the game:\n" + e.getMessage()
-                            + "\n\nRestore the original questions? (The damaged file is kept as a backup.)",
-                    "EduLudo", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (choice != JOptionPane.YES_OPTION) {
+                            + "\n\nRestore the original questions? (The damaged file is kept as a backup.)");
+            if (!restore) {
                 return null;
             }
             try {

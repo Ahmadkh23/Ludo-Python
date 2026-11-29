@@ -1,6 +1,7 @@
 package com.eduludo.View;
 
 import com.eduludo.Model.Question;
+import com.eduludo.Model.PlayerColor;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -12,8 +13,8 @@ import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -30,17 +31,16 @@ public final class QuestionDialog extends JDialog {
 
     private int chosen = -1;
 
-    private QuestionDialog(Window owner, Question q, String playerName, Color playerColor) {
+    private QuestionDialog(Window owner, Question q, String playerName, PlayerColor playerColor) {
         super(owner, "Question for " + playerName, ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 
-        JPanel root = new JPanel(new BorderLayout(0, 14));
-        root.setBackground(Theme.PANEL);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));
         root.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
 
         JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         header.setOpaque(false);
-        JLabel level = Theme.label("  " + q.level().displayName() + " question  ", Theme.BODY_BOLD, Color.WHITE);
+        JLabel level = Theme.label("  " + q.level().displayName() + " question  ", Theme.BODY_BOLD, Theme.QUESTION_TAG_TEXT);
         level.setOpaque(true);
         level.setBackground(Theme.color(q.level()));
         header.add(level);
@@ -50,7 +50,8 @@ public final class QuestionDialog extends JDialog {
         header.add(Box.createHorizontalStrut(10));
         JLabel stakes = Theme.label("Right: +" + q.level().steps() + "   Wrong: -" + q.level().steps(), Theme.SMALL, Theme.MUTED);
         header.add(stakes);
-        JLabel who = Theme.label(playerName, Theme.BODY_BOLD, playerColor);
+        JLabel who = Theme.label(playerName, Theme.BODY_BOLD, Theme.playerAccent(playerColor));
+        who.putClientProperty("eduLudo.playerAccent", playerColor);
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(header, BorderLayout.WEST);
@@ -76,7 +77,7 @@ public final class QuestionDialog extends JDialog {
 
         for (int i = 0; i < Question.OPTION_COUNT; i++) {
             int idx = i;
-            RoundButton b = new RoundButton(LETTERS[i] + ".  " + q.options().get(i), new Color(0xF1F3F5), Theme.TEXT);
+            RoundButton b = new RoundButton(LETTERS[i] + ".  " + q.options().get(i), Theme.SECONDARY_BUTTON, Theme.TEXT);
             b.setFont(Theme.BODY);
             b.setHorizontalAlignment(JLabel.LEFT);
             buttons[i] = b;
@@ -88,10 +89,10 @@ public final class QuestionDialog extends JDialog {
                 for (int j = 0; j < buttons.length; j++) {
                     if (j == q.correctIndex()) {
                         buttons[j].setBase(Theme.SUCCESS);
-                        buttons[j].setTextColor(Color.WHITE);
+                        buttons[j].setTextColor(Theme.WHITE);
                     } else if (j == idx) {
                         buttons[j].setBase(Theme.DANGER);
-                        buttons[j].setTextColor(Color.WHITE);
+                        buttons[j].setTextColor(Theme.WHITE);
                     }
                 }
                 boolean right = q.isCorrect(idx);
@@ -135,11 +136,23 @@ public final class QuestionDialog extends JDialog {
     }
 
     /** Shows the question and returns the chosen answer index (0-3). */
-    public static int ask(Component parent, Question question, String playerName, Color playerColor) {
+    public static int ask(Component parent, Question question, String playerName, PlayerColor playerColor) {
         Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
         QuestionDialog d = new QuestionDialog(owner, question, playerName, playerColor);
-        d.setVisible(true);
+        Theme.showDimmed(owner, d);
         return d.chosen;
+    }
+
+    /** Compatibility overload retained for existing visual previews and callers. */
+    public static int ask(Component parent, Question question, String playerName, Color playerColor) {
+        PlayerColor owner = PlayerColor.RED;
+        for (PlayerColor candidate : PlayerColor.values()) {
+            if (Theme.playerAccent(candidate).equals(playerColor) || Theme.color(candidate).equals(playerColor)) {
+                owner = candidate;
+                break;
+            }
+        }
+        return ask(parent, question, playerName, owner);
     }
 }
 

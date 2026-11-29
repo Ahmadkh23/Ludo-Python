@@ -17,9 +17,11 @@ public final class RoundButton extends JButton {
 
     private Color base;
     private Color textColor;
+    private String themeIcon;
+    private int themeIconSize;
 
     public RoundButton(String text, Color base) {
-        this(text, base, Color.WHITE);
+        this(text, base, Theme.WHITE);
     }
 
     public RoundButton(String text, Color base, Color textColor) {
@@ -39,7 +41,7 @@ public final class RoundButton extends JButton {
     }
 
     public static RoundButton secondary(String text) {
-        return new RoundButton(text, new Color(0xEAE2D3), Theme.TEXT);
+        return new RoundButton(text, Theme.SECONDARY_BUTTON, Theme.TEXT);
     }
 
     public static RoundButton danger(String text) {
@@ -54,6 +56,20 @@ public final class RoundButton extends JButton {
     public void setTextColor(Color textColor) {
         this.textColor = textColor;
         repaint();
+    }
+
+    void refreshPalette() {
+        base = Theme.remapColor(base);
+        textColor = Theme.remapColor(textColor);
+        setForeground(Theme.remapColor(getForeground()));
+        if (themeIcon != null) setIcon(Theme.assetIcon(themeIcon, themeIconSize, Theme.readableText(base, textColor)));
+        repaint();
+    }
+
+    public void setThemeIcon(String name, int size) {
+        themeIcon = name;
+        themeIconSize = size;
+        setIcon(Theme.assetIcon(name, size, Theme.readableText(base, textColor)));
     }
 
     @Override
@@ -73,23 +89,23 @@ public final class RoundButton extends JButton {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         Color fill = base;
         if (!isEnabled()) {
-            fill = Theme.mix(base, Color.WHITE, 0.55);
+            fill = Theme.mix(base, Theme.WHITE, Theme.BUTTON_DISABLED_MIX);
         } else if (getModel().isPressed()) {
-            fill = Theme.mix(base, Color.BLACK, 0.18);
+            fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_PRESSED_MIX);
         } else if (getModel().isRollover()) {
-            fill = Theme.mix(base, Color.BLACK, 0.08);
+            fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_HOVER_MIX);
         }
-        g2.setColor(new Color(0, 0, 0, isEnabled() ? 22 : 10));
-        g2.fillRoundRect(0, 2, getWidth() - 1, getHeight() - 2, 14, 14);
+        g2.setColor(isEnabled() ? Theme.BUTTON_SHADOW : Theme.BUTTON_DISABLED_SHADOW);
+        g2.fillRoundRect(0, 2, getWidth() - 1, getHeight() - 2, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);
         g2.setColor(fill);
-        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 14, 14);
+        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);
         if (isFocusOwner()) {
-            g2.setColor(Theme.mix(fill, Color.BLACK, 0.35));
-            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
+            g2.setColor(Theme.mix(fill, Theme.PRIMARY_DARK, Theme.BUTTON_FOCUS_MIX));
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, Theme.RADIUS_SMALL, Theme.RADIUS_SMALL);
         }
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
-        g2.setColor(isEnabled() ? textColor : Theme.mix(textColor, fill, 0.45));
+        g2.setColor(Theme.readableText(fill, textColor));
         Icon icon = getIcon();
         int iconWidth = icon == null ? 0 : icon.getIconWidth();
         int gap = icon == null ? 0 : 10;

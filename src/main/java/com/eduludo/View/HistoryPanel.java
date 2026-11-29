@@ -54,12 +54,12 @@ public final class HistoryPanel extends JPanel {
         table.setForeground(Theme.TEXT);
         table.setBackground(Theme.PANEL);
         table.setGridColor(Theme.BORDER);
-        table.setSelectionBackground(new Color(0xDCE9DF));
+        table.setSelectionBackground(Theme.SECONDARY_BUTTON);
         table.setSelectionForeground(Theme.TEXT);
         table.setShowVerticalLines(false);
         table.getTableHeader().setFont(Theme.BODY_BOLD);
         table.getTableHeader().setBackground(Theme.PRIMARY);
-        table.getTableHeader().setForeground(Theme.PANEL);
+        table.getTableHeader().setForeground(Theme.readableText(Theme.PRIMARY, Theme.WHITE));
         table.getTableHeader().setOpaque(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);

@@ -26,6 +26,7 @@ public final class MainFrame extends JFrame {
 
     public MainFrame(Runnable onCloseRequest) {
         super("EduLudo - Educational Ludo");
+        Theme.installSwingDefaults();
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
