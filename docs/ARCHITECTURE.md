@@ -40,9 +40,21 @@ flowchart LR
 | **Controller** (`Controller`) | Receives user actions, calls the model, plays the computer seats, switches screens, saves history. | model, view, services |
 | **Service / security / persistence** | Question access rules, admin login, encryption, files. | model records |
 
-The model is fully tested without a UI (136 automated tests and 9 Swing interaction checks). The views never change the model directly.
+The model is fully tested without a UI (172 JUnit 5 tests and 13 Swing interaction checks; 94.7% line coverage of the
+model, services, persistence and security). The views never change the model directly.
 
 ## 2. Design patterns
+
+### Iteration 2 – one pattern per team member (details: `iteration2_dp_python.pdf`)
+
+| Pattern | Member | Where | Problem it solves |
+|---|---|---|---|
+| **Memento** | Mohamad Amara | `Model/GameSnapshot` (memento), `Game.createSnapshot()` / `Game.restore(...)` (originator), `persistence/SavedGameRepository` + `JsonSavedGameRepository` (caretaker) | save an interrupted game and continue it later without exposing or copying the game's private fields |
+| **Template Method** | Ahmad Khawalid | `service/stats/StatisticsReport.build()` (final template) → `PlayerStandingsReport`, `LevelSummaryReport`, `MonthlyActivityReport` | every report is made in the same select → group → summarise → order steps; a new report writes only what differs |
+| **Adapter** | Omar Ahmad | `View/ReportTableAdapter` adapts a `StatisticsReport` to Swing's `TableModel` | the statistics stay free of Swing and one table class shows every report |
+| **Command** | Kasem Hilf | `service/command/QuestionCommand` → `AddQuestionCommand`, `EditQuestionCommand`, `DeleteQuestionCommand`; `CommandHistory` (invoker); `QuestionService` (receiver); `AdminController` (client) | undo and redo of every change in the question manager |
+
+### Iteration 1
 
 | Pattern | Where | Why |
 |---|---|---|

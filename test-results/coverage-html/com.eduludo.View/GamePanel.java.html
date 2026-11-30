@@ -1,0 +1,484 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GamePanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">GamePanel.java</span></div><h1>GamePanel.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Game;
+import com.eduludo.Model.GameEvent;
+import com.eduludo.Model.GameRecord;
+import com.eduludo.Model.Phase;
+import com.eduludo.Model.Piece;
+import com.eduludo.Model.Player;
+import com.eduludo.Model.Question;
+import com.eduludo.Model.dice.DiceRoll;
+
+import javax.swing.BorderFactory;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextPane;
+import javax.swing.JToggleButton;
+import javax.swing.Timer;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
+import javax.swing.text.Element;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
+import java.util.List;
+
+/**
+ * The game screen (View): the board on the left; on the right the current player, timer, dice, Roll button,
+ * players and the game log. It shows the model and passes user actions to the controller through {@link Actions}.
+ */
+public final class GamePanel extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    /** What the user can do on this screen; implemented by the GameController. */
+    public interface Actions {
+        void roll();
+
+        void pieceClicked(Piece piece);
+
+        void quit();
+
+        void showRules();
+    }
+
+<span class="fc" id="L58">    private final BoardCanvas board = new BoardCanvas();</span>
+<span class="fc" id="L59">    private final DiceView dice = new DiceView();</span>
+<span class="fc" id="L60">    private final JLabel turnLabel = Theme.label(&quot; &quot;, Theme.HEADING, Theme.TEXT);</span>
+<span class="fc" id="L61">    private final JLabel hintLabel = Theme.label(&quot; &quot;, Theme.BODY, Theme.MUTED);</span>
+<span class="fc" id="L62">    private final JLabel timerLabel = Theme.label(&quot;00:00&quot;, Theme.MONO, Theme.TEXT);</span>
+<span class="fc" id="L63">    private final JLabel levelLabel = Theme.label(&quot; &quot;, Theme.BODY_BOLD, Theme.MUTED);</span>
+<span class="fc" id="L64">    private final JLabel rollLabel = Theme.centered(&quot; &quot;, Theme.BODY_BOLD, Theme.TEXT);</span>
+<span class="fc" id="L65">    private final RoundButton rollButton = RoundButton.primary(&quot;Roll dice&quot;);</span>
+<span class="fc" id="L66">    private final ThemeToggle darkModeToggle = new ThemeToggle();</span>
+<span class="fc" id="L67">    private final BorderLayout sidebarLayout = new BorderLayout(0, Theme.SPACE_12);</span>
+<span class="fc" id="L68">    private final Theme.CardPanel sidebar = new Theme.CardPanel(sidebarLayout);</span>
+    private final JPanel controls;
+<span class="fc" id="L70">    private final JPanel playersPanel = new JPanel(new GridLayout(0, 1, 0, Theme.SPACE_12));</span>
+<span class="fc" id="L71">    private final Theme.CardPanel turnCard = new Theme.CardPanel(new BorderLayout(12, 0));</span>
+<span class="fc" id="L72">    private final Theme.CardPanel diceCard = new Theme.CardPanel(new BorderLayout());</span>
+<span class="fc" id="L73">    private final Theme.CardPanel logCard = new Theme.CardPanel(new BorderLayout());</span>
+<span class="fc" id="L74">    private final JPanel turnAccent = new JPanel();</span>
+<span class="fc" id="L75">    private final JTextPane log = new JTextPane();</span>
+    private final Timer clock;
+    private transient Game game;
+    private transient Actions actions;
+    private boolean rollAllowed;
+    private boolean noLegalMove;
+    private boolean rollAwaitingResolution;
+    private final Timer noMovesStatusTimer;
+
+    public GamePanel() {
+<span class="fc" id="L85">        super(new GridBagLayout());</span>
+<span class="fc" id="L86">        setOpaque(false);</span>
+
+        // The sidebar uses a fixed compact stack; only the game log scrolls internally.
+<span class="fc" id="L89">        sidebar.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_12, Theme.SPACE_12,</span>
+                Theme.SPACE_12, Theme.SPACE_12));
+<span class="fc" id="L91">        sidebar.setPreferredSize(new Dimension(Theme.SIDEBAR_WIDTH, 10));</span>
+<span class="fc" id="L92">        JPanel side = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L93">        side.setOpaque(false);</span>
+<span class="fc" id="L94">        controls = side;</span>
+
+<span class="fc" id="L96">        JPanel top = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L97">        top.setOpaque(false);</span>
+<span class="fc" id="L98">        top.add(levelLabel, BorderLayout.WEST);</span>
+<span class="fc" id="L99">        top.add(timerLabel, BorderLayout.EAST);</span>
+<span class="fc" id="L100">        addRow(side, top, 0);</span>
+<span class="fc" id="L101">        addRow(side, Theme.label(&quot;Turn&quot;, Theme.SMALL, Theme.MUTED), Theme.SPACE_12);</span>
+<span class="fc" id="L102">        turnAccent.setPreferredSize(new Dimension(Theme.ACTIVE_ACCENT_WIDTH, 1));</span>
+<span class="fc" id="L103">        JPanel turnText = new JPanel(new GridLayout(0, 1, 0, 3));</span>
+<span class="fc" id="L104">        turnText.setOpaque(false);</span>
+<span class="fc" id="L105">        turnText.add(turnLabel);</span>
+<span class="fc" id="L106">        turnText.add(hintLabel);</span>
+<span class="fc" id="L107">        turnCard.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_16,</span>
+                Theme.SPACE_8, Theme.SPACE_16));
+<span class="fc" id="L109">        turnCard.add(turnAccent, BorderLayout.WEST);</span>
+<span class="fc" id="L110">        turnCard.add(turnText, BorderLayout.CENTER);</span>
+<span class="fc" id="L111">        addRow(side, turnCard, Theme.SPACE_12);</span>
+<span class="fc" id="L112">        diceCard.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_12,</span>
+                Theme.SPACE_8, Theme.SPACE_12));
+<span class="fc" id="L114">        diceCard.add(dice, BorderLayout.CENTER);</span>
+<span class="fc" id="L115">        diceCard.add(rollLabel, BorderLayout.SOUTH);</span>
+<span class="fc" id="L116">        addRow(side, diceCard, Theme.SPACE_12);</span>
+<span class="fc" id="L117">        rollButton.setFont(Theme.SUBHEADING);</span>
+<span class="fc" id="L118">        rollButton.setPreferredSize(new Dimension(0, 44));</span>
+<span class="fc" id="L119">        rollButton.addActionListener(e -&gt; {</span>
+<span class="pc bpc" id="L120" title="2 of 4 branches missed.">            if (actions != null &amp;&amp; rollAllowed) {</span>
+<span class="fc" id="L121">                actions.roll();</span>
+            }
+<span class="fc" id="L123">        });</span>
+<span class="fc" id="L124">        addRow(side, rollButton, Theme.SPACE_12);</span>
+<span class="fc" id="L125">        addRow(side, Theme.label(&quot;Players&quot;, Theme.SMALL, Theme.MUTED), Theme.SPACE_12);</span>
+<span class="fc" id="L126">        playersPanel.setOpaque(false);</span>
+<span class="fc" id="L127">        addRow(side, playersPanel, Theme.SPACE_12);</span>
+<span class="fc" id="L128">        addRow(side, Theme.label(&quot;Game log&quot;, Theme.SMALL, Theme.MUTED), Theme.SPACE_12);</span>
+<span class="fc" id="L129">        log.setEditable(false);</span>
+<span class="fc" id="L130">        log.setFont(Theme.SMALL);</span>
+<span class="fc" id="L131">        log.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L132">        log.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L133">        log.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_12, Theme.SPACE_8,</span>
+                Theme.SPACE_8, Theme.SPACE_8));
+<span class="fc" id="L135">        JScrollPane logScroll = new JScrollPane(log);</span>
+<span class="fc" id="L136">        logScroll.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L137">        logScroll.getViewport().setBackground(Theme.PANEL);</span>
+<span class="fc" id="L138">        logScroll.setBorder(null);</span>
+<span class="fc" id="L139">        logScroll.setViewportBorder(null);</span>
+<span class="fc" id="L140">        logScroll.setPreferredSize(new Dimension(300, 110));</span>
+<span class="fc" id="L141">        logScroll.setMinimumSize(new Dimension(120, 100));</span>
+
+<span class="fc" id="L143">        logCard.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_12,</span>
+                Theme.SPACE_8, Theme.SPACE_12));
+<span class="fc" id="L145">        logCard.setPreferredSize(new Dimension(300, 126));</span>
+<span class="fc" id="L146">        logCard.setMinimumSize(new Dimension(180, 116));</span>
+<span class="fc" id="L147">        logCard.add(logScroll, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L149">        JPanel bottom = new JPanel(new BorderLayout(Theme.SPACE_8, 0));</span>
+<span class="fc" id="L150">        bottom.setOpaque(false);</span>
+<span class="fc" id="L151">        JPanel buttonRow = new JPanel(new GridLayout(1, 2, Theme.SPACE_8, 0));</span>
+<span class="fc" id="L152">        buttonRow.setOpaque(false);</span>
+<span class="fc" id="L153">        RoundButton rules = RoundButton.secondary(&quot;Rules&quot;);</span>
+<span class="fc" id="L154">        RoundButton quit = RoundButton.danger(&quot;Quit game&quot;);</span>
+<span class="fc" id="L155">        rules.setPreferredSize(new Dimension(0, 44));</span>
+<span class="fc" id="L156">        quit.setPreferredSize(new Dimension(0, 44));</span>
+<span class="fc" id="L157">        rules.addActionListener(e -&gt; {</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">            if (actions != null) {</span>
+<span class="nc" id="L159">                actions.showRules();</span>
+            }
+<span class="nc" id="L161">        });</span>
+<span class="fc" id="L162">        quit.addActionListener(e -&gt; {</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            if (actions != null) {</span>
+<span class="nc" id="L164">                actions.quit();</span>
+            }
+<span class="nc" id="L166">        });</span>
+<span class="fc" id="L167">        buttonRow.add(rules);</span>
+<span class="fc" id="L168">        buttonRow.add(quit);</span>
+<span class="fc" id="L169">        bottom.add(darkModeToggle, BorderLayout.WEST);</span>
+<span class="fc" id="L170">        bottom.add(buttonRow, BorderLayout.CENTER);</span>
+<span class="fc" id="L171">        sidebar.add(side, BorderLayout.NORTH);</span>
+<span class="fc" id="L172">        JPanel logSlot = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L173">        logSlot.setOpaque(false);</span>
+<span class="fc" id="L174">        logSlot.add(logCard, BorderLayout.NORTH);</span>
+<span class="fc" id="L175">        sidebar.add(logSlot, BorderLayout.CENTER);</span>
+<span class="fc" id="L176">        sidebar.add(bottom, BorderLayout.SOUTH);</span>
+<span class="fc" id="L177">        GridBagConstraints boardConstraints = new GridBagConstraints();</span>
+<span class="fc" id="L178">        boardConstraints.gridx = 0;</span>
+<span class="fc" id="L179">        boardConstraints.gridy = 0;</span>
+<span class="fc" id="L180">        boardConstraints.anchor = GridBagConstraints.CENTER;</span>
+<span class="fc" id="L181">        boardConstraints.insets = new Insets(Theme.SPACE_16, Theme.SPACE_16, Theme.SPACE_16, Theme.SPACE_8);</span>
+<span class="fc" id="L182">        add(board, boardConstraints);</span>
+<span class="fc" id="L183">        GridBagConstraints sidebarConstraints = new GridBagConstraints();</span>
+<span class="fc" id="L184">        sidebarConstraints.gridx = 1;</span>
+<span class="fc" id="L185">        sidebarConstraints.gridy = 0;</span>
+<span class="fc" id="L186">        sidebarConstraints.weighty = 1;</span>
+<span class="fc" id="L187">        sidebarConstraints.fill = GridBagConstraints.VERTICAL;</span>
+<span class="fc" id="L188">        sidebarConstraints.anchor = GridBagConstraints.CENTER;</span>
+<span class="fc" id="L189">        sidebarConstraints.insets = new Insets(Theme.SPACE_16, Theme.SPACE_8, Theme.SPACE_16, Theme.SPACE_16);</span>
+<span class="fc" id="L190">        add(sidebar, sidebarConstraints);</span>
+
+<span class="fc" id="L192">        board.setOnPieceClicked(p -&gt; {</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            if (actions != null) {</span>
+<span class="nc" id="L194">                actions.pieceClicked(p);</span>
+            }
+<span class="nc" id="L196">        });</span>
+<span class="fc" id="L197">        clock = new Timer(500, e -&gt; {</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">            if (game != null) {</span>
+<span class="fc" id="L199">                timerLabel.setText(GameRecord.formatSeconds(game.elapsedSeconds()));</span>
+            }
+<span class="fc" id="L201">        });</span>
+<span class="fc" id="L202">        noMovesStatusTimer = new Timer(1500, e -&gt; {</span>
+<span class="nc" id="L203">            noLegalMove = false;</span>
+<span class="nc" id="L204">            refresh();</span>
+<span class="nc" id="L205">        });</span>
+<span class="fc" id="L206">        noMovesStatusTimer.setRepeats(false);</span>
+<span class="fc" id="L207">    }</span>
+
+    @Override
+    public void doLayout() {
+<span class="fc" id="L211">        int availableWidth = getWidth() - Theme.SIDEBAR_WIDTH - Theme.SPACE_16 * 3;</span>
+<span class="fc" id="L212">        int availableHeight = getHeight() - Theme.SPACE_16 * 2;</span>
+<span class="fc" id="L213">        int boardSide = Math.max(1, Math.min(availableWidth, availableHeight));</span>
+<span class="fc" id="L214">        board.setPreferredSize(new Dimension(boardSide, boardSide));</span>
+<span class="pc bpc" id="L215" title="1 of 4 branches missed.">        int gap = getHeight() &lt; 680 ? Theme.SPACE_4 : getHeight() &lt; 790 ? Theme.SPACE_8 : Theme.SPACE_12;</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        int cardInset = getHeight() &lt; 680 ? Theme.SPACE_4 : Theme.SPACE_8;</span>
+<span class="fc" id="L217">        sidebarLayout.setVgap(gap);</span>
+<span class="fc" id="L218">        sidebar.setBorder(BorderFactory.createEmptyBorder(gap, gap, gap, gap));</span>
+<span class="fc" id="L219">        playersPanel.setLayout(new GridLayout(0, 1, 0, gap));</span>
+<span class="fc" id="L220">        turnCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_16, cardInset, Theme.SPACE_16));</span>
+<span class="fc" id="L221">        diceCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));</span>
+<span class="fc" id="L222">        logCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">        for (Component component : playersPanel.getComponents()) {</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">            if (component instanceof Theme.CardPanel row) {</span>
+<span class="fc" id="L225">                row.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));</span>
+            }
+        }
+<span class="fc" id="L228">        GridBagLayout sideLayout = (GridBagLayout) controls.getLayout();</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        for (Component component : controls.getComponents()) {</span>
+<span class="fc" id="L230">            GridBagConstraints constraints = sideLayout.getConstraints(component);</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">            if (constraints.insets.top &gt; 0) {</span>
+<span class="fc" id="L232">                constraints.insets.top = gap;</span>
+<span class="fc" id="L233">                sideLayout.setConstraints(component, constraints);</span>
+            }
+        }
+<span class="fc" id="L236">        controls.invalidate();</span>
+<span class="fc" id="L237">        super.doLayout();</span>
+<span class="fc" id="L238">    }</span>
+
+    /** Adds a full-width row below the previous one, with some space above it. */
+    private static void addRow(JPanel side, Component c, int spaceAbove) {
+<span class="fc" id="L242">        GridBagConstraints gc = new GridBagConstraints();</span>
+<span class="fc" id="L243">        gc.gridx = 0;</span>
+<span class="fc" id="L244">        gc.gridy = GridBagConstraints.RELATIVE;</span>
+<span class="fc" id="L245">        gc.weightx = 1;</span>
+<span class="fc" id="L246">        gc.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="fc" id="L247">        gc.insets = new Insets(spaceAbove, 0, 0, 0);</span>
+<span class="fc" id="L248">        side.add(c, gc);</span>
+<span class="fc" id="L249">    }</span>
+
+    @Override
+    protected void paintComponent(java.awt.Graphics graphics) {
+<span class="fc" id="L253">        java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();</span>
+<span class="fc" id="L254">        Theme.paintTabletop(g, this);</span>
+<span class="fc" id="L255">        g.dispose();</span>
+<span class="fc" id="L256">    }</span>
+
+    /** Connects the panel to a new game. */
+    public void bind(Game game, Actions actions) {
+<span class="fc" id="L260">        this.game = game;</span>
+<span class="fc" id="L261">        this.actions = actions;</span>
+<span class="fc" id="L262">        board.setGame(game);</span>
+<span class="pc bpc" id="L263" title="2 of 4 branches missed.">        board.setInteractive(() -&gt; game.phase() == Phase.CHOOSING_MOVE &amp;&amp; !game.currentPlayer().isComputer());</span>
+<span class="fc" id="L264">        levelLabel.setText(game.difficulty().displayName() + &quot; level&quot;);</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">        if (game.multiplierDie() != null) {</span>
+<span class="fc" id="L266">            dice.configure(game.multiplierDie().name(), game.multiplierDie().faces());</span>
+        } else {
+<span class="fc" id="L268">            dice.configure(null, 0);</span>
+        }
+<span class="fc" id="L270">        log.setText(&quot;&quot;);</span>
+<span class="fc" id="L271">        noLegalMove = false;</span>
+<span class="fc" id="L272">        rollAwaitingResolution = false;</span>
+<span class="fc" id="L273">        noMovesStatusTimer.stop();</span>
+<span class="fc" id="L274">        rollLabel.setText(&quot; &quot;);</span>
+<span class="fc" id="L275">        clock.start();</span>
+<span class="fc" id="L276">        refresh();</span>
+<span class="fc" id="L277">    }</span>
+
+    public void unbind() {
+<span class="fc" id="L280">        clock.stop();</span>
+<span class="fc" id="L281">        noMovesStatusTimer.stop();</span>
+<span class="fc" id="L282">        board.setGame(null);</span>
+<span class="fc" id="L283">        game = null;</span>
+<span class="fc" id="L284">        actions = null;</span>
+<span class="fc" id="L285">    }</span>
+
+    public boolean isAnimating() {
+<span class="fc" id="L288">        return board.isAnimating();</span>
+    }
+
+    public void setRollAllowed(boolean allowed) {
+<span class="fc" id="L292">        this.rollAllowed = allowed;</span>
+<span class="fc" id="L293">        syncRollEnabled();</span>
+<span class="fc" id="L294">    }</span>
+
+    /** Redraws everything from the current model state. */
+    public void refresh() {
+<span class="pc bpc" id="L298" title="1 of 2 branches missed.">        if (game == null) {</span>
+<span class="nc" id="L299">            return;</span>
+        }
+<span class="fc" id="L301">        Player current = game.currentPlayer();</span>
+<span class="fc" id="L302">        Color c = Theme.playerAccent(current.color());</span>
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">        turnLabel.setText(current.name() + (current.isComputer() ? &quot;  (computer)&quot; : &quot;&quot;));</span>
+<span class="fc" id="L304">        turnLabel.setForeground(Theme.playerAccent(current.color()));</span>
+<span class="fc" id="L305">        turnLabel.setFont(Theme.HEADING);</span>
+<span class="fc" id="L306">        turnAccent.setBackground(Theme.playerAccent(current.color()));</span>
+<span class="fc" id="L307">        dice.setAccent(c);</span>
+<span class="fc" id="L308">        rollButton.setBase(Theme.dark(current.color()));</span>
+<span class="fc" id="L309">        rollButton.setTextColor(Theme.WHITE);</span>
+<span class="fc" id="L310">        syncRollEnabled();</span>
+<span class="fc" id="L311">        hintLabel.setText(hint());</span>
+<span class="fc" id="L312">        rebuildPlayers();</span>
+<span class="fc" id="L313">        board.repaint();</span>
+<span class="fc" id="L314">    }</span>
+
+    /** Repaints view-only widgets after a live palette change. */
+    void refreshTheme() {
+<span class="nc" id="L318">        darkModeToggle.setSelected(Theme.isDarkMode());</span>
+<span class="nc" id="L319">        darkModeToggle.setText(&quot;Dark mode&quot;);</span>
+<span class="nc bnc" id="L320" title="All 2 branches missed.">        if (game == null) return;</span>
+<span class="nc" id="L321">        refresh();</span>
+<span class="nc" id="L322">        StyledDocument doc = log.getStyledDocument();</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">        for (int i = 0; i &lt; doc.getLength();) {</span>
+<span class="nc" id="L324">            Element element = doc.getCharacterElement(i);</span>
+<span class="nc" id="L325">            Color before = StyleConstants.getForeground(element.getAttributes());</span>
+<span class="nc" id="L326">            Color after = Theme.remapColor(before);</span>
+<span class="nc bnc" id="L327" title="All 2 branches missed.">            if (before != after) {</span>
+<span class="nc" id="L328">                SimpleAttributeSet attributes = new SimpleAttributeSet();</span>
+<span class="nc" id="L329">                StyleConstants.setForeground(attributes, after);</span>
+<span class="nc" id="L330">                doc.setCharacterAttributes(i, Math.max(1, element.getEndOffset() - i), attributes, false);</span>
+            }
+<span class="nc" id="L332">            i = Math.max(i + 1, element.getEndOffset());</span>
+<span class="nc" id="L333">        }</span>
+<span class="nc" id="L334">        repaint();</span>
+<span class="nc" id="L335">    }</span>
+
+    private String hint() {
+<span class="fc" id="L338">        Player p = game.currentPlayer();</span>
+<span class="pc bpc" id="L339" title="3 of 4 branches missed.">        if (p.isComputer() &amp;&amp; game.phase() != Phase.GAME_OVER) {</span>
+<span class="nc" id="L340">            return &quot;The computer is playing...&quot;;</span>
+        }
+<span class="pc bpc" id="L342" title="3 of 5 branches missed.">        return switch (game.phase()) {</span>
+<span class="pc bpc" id="L343" title="1 of 2 branches missed.">            case WAITING_FOR_ROLL -&gt; noLegalMove ? &quot;No legal move - passing&quot;</span>
+<span class="fc bfc" id="L344" title="All 2 branches covered.">                    : rollAwaitingResolution ? &quot;Choose a piece to move&quot;</span>
+<span class="pc bpc" id="L345" title="1 of 2 branches missed.">                    : game.isBonusRollActive() ? &quot;Bonus roll with the UltraBoost die!&quot; : &quot;Roll the dice.&quot;;</span>
+<span class="fc" id="L346">            case CHOOSING_MOVE -&gt; &quot;Choose a piece to move&quot;;</span>
+<span class="nc" id="L347">            case ANSWERING_QUESTION -&gt; &quot;Answer the question.&quot;;</span>
+<span class="nc" id="L348">            case CHOOSING_OPPONENT -&gt; &quot;Choose an opponent piece.&quot;;</span>
+<span class="nc" id="L349">            case GAME_OVER -&gt; &quot;Game over.&quot;;</span>
+        };
+    }
+
+    private void syncRollEnabled() {
+<span class="pc bpc" id="L354" title="1 of 4 branches missed.">        boolean waitingForRoll = game != null &amp;&amp; game.phase() == Phase.WAITING_FOR_ROLL</span>
+<span class="pc bpc" id="L355" title="1 of 2 branches missed.">                &amp;&amp; !game.currentPlayer().isComputer();</span>
+<span class="pc bpc" id="L356" title="1 of 4 branches missed.">        rollButton.setEnabled(rollAllowed &amp;&amp; waitingForRoll);</span>
+<span class="fc" id="L357">    }</span>
+
+    private void rebuildPlayers() {
+<span class="fc" id="L360">        playersPanel.removeAll();</span>
+<span class="fc bfc" id="L361" title="All 2 branches covered.">        for (Player p : game.players()) {</span>
+<span class="pc bpc" id="L362" title="1 of 4 branches missed.">            boolean current = p == game.currentPlayer() &amp;&amp; !game.isOver();</span>
+<span class="fc" id="L363">            Theme.CardPanel row = new Theme.CardPanel(new BorderLayout(Theme.SPACE_8, 0),</span>
+<span class="fc bfc" id="L364" title="All 2 branches covered.">                    current ? Theme.playerRow(p.color()) : Theme.PANEL);</span>
+<span class="fc" id="L365">            row.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_8, Theme.SPACE_12,</span>
+                    Theme.SPACE_8, Theme.SPACE_12));
+<span class="fc" id="L367">            JPanel strip = new JPanel();</span>
+<span class="fc" id="L368">            strip.setBackground(Theme.playerAccent(p.color()));</span>
+<span class="fc" id="L369">            strip.setPreferredSize(new Dimension(Theme.ACTIVE_ACCENT_WIDTH, 1));</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">            String name = p.name() + (p.isComputer() ? &quot; (computer)&quot; : &quot;&quot;);</span>
+<span class="fc bfc" id="L371" title="All 2 branches covered.">            JLabel player = Theme.label(name, current ? Theme.BODY_BOLD : Theme.BODY, Theme.TEXT);</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">            player.setFont(current ? Theme.BODY_BOLD : Theme.BODY);</span>
+<span class="fc" id="L373">            row.add(strip, BorderLayout.WEST);</span>
+<span class="fc" id="L374">            JPanel details = new JPanel(new BorderLayout(0, Theme.SPACE_8));</span>
+<span class="fc" id="L375">            details.setOpaque(false);</span>
+<span class="fc" id="L376">            JPanel labels = new JPanel(new BorderLayout(Theme.SPACE_8, 0));</span>
+<span class="fc" id="L377">            labels.setOpaque(false);</span>
+<span class="fc" id="L378">            JPanel identity = new JPanel(new BorderLayout(Theme.SPACE_8, 0));</span>
+<span class="fc" id="L379">            identity.setOpaque(false);</span>
+<span class="fc" id="L380">            JLabel pawn = new JLabel(new javax.swing.ImageIcon(PiecePainter.image(p.color(), 24)));</span>
+<span class="fc" id="L381">            pawn.setPreferredSize(new Dimension(24, 24));</span>
+<span class="fc" id="L382">            identity.add(pawn, BorderLayout.WEST);</span>
+<span class="fc" id="L383">            identity.add(player, BorderLayout.CENTER);</span>
+<span class="fc" id="L384">            labels.add(identity, BorderLayout.WEST);</span>
+<span class="fc" id="L385">            JLabel home = Theme.label(p.finishedPieces() + &quot;/4 home&quot;, Theme.BODY_BOLD, Theme.MUTED);</span>
+<span class="fc" id="L386">            labels.add(home, BorderLayout.EAST);</span>
+<span class="fc" id="L387">            JPanel progress = new JPanel(new GridLayout(1, Player.PIECES_PER_PLAYER, Theme.SPACE_4, 0));</span>
+<span class="fc" id="L388">            progress.setOpaque(false);</span>
+<span class="fc bfc" id="L389" title="All 2 branches covered.">            for (int piece = 0; piece &lt; Player.PIECES_PER_PLAYER; piece++) {</span>
+<span class="pc bpc" id="L390" title="1 of 2 branches missed.">                progress.add(new ProgressSegment(Theme.playerAccent(p.color()), piece &lt; p.finishedPieces()));</span>
+            }
+<span class="fc" id="L392">            progress.setPreferredSize(new Dimension(Theme.PLAYER_PROGRESS_WIDTH, Theme.PLAYER_PROGRESS_HEIGHT));</span>
+<span class="fc" id="L393">            details.add(labels, BorderLayout.CENTER);</span>
+<span class="fc" id="L394">            details.add(progress, BorderLayout.SOUTH);</span>
+<span class="fc" id="L395">            row.add(details, BorderLayout.CENTER);</span>
+<span class="fc" id="L396">            playersPanel.add(row);</span>
+<span class="fc" id="L397">        }</span>
+<span class="fc" id="L398">        playersPanel.revalidate();</span>
+<span class="fc" id="L399">        playersPanel.repaint();</span>
+<span class="fc" id="L400">    }</span>
+
+    public void showRoll(DiceRoll roll) {
+<span class="fc" id="L403">        dice.showRoll(roll);</span>
+<span class="pc bpc" id="L404" title="1 of 2 branches missed.">        rollLabel.setText((roll.bonus() ? &quot;Bonus: &quot; : &quot;&quot;) + roll.describe());</span>
+<span class="fc" id="L405">    }</span>
+
+    /** Adds a line to the game log, coloured by the kind of event. */
+    public void log(GameEvent event) {
+<span class="pc bpc" id="L409" title="1 of 2 branches missed.">        if (event.type() == GameEvent.Type.NO_MOVES) {</span>
+<span class="nc" id="L410">            noLegalMove = true;</span>
+<span class="nc" id="L411">            rollAwaitingResolution = false;</span>
+<span class="nc" id="L412">            noMovesStatusTimer.restart();</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">        } else if (event.type() == GameEvent.Type.ROLLED) {</span>
+<span class="fc" id="L414">            noLegalMove = false;</span>
+<span class="fc" id="L415">            rollAwaitingResolution = true;</span>
+<span class="fc" id="L416">            noMovesStatusTimer.stop();</span>
+<span class="fc bfc" id="L417" title="All 2 branches covered.">        } else if (rollAwaitingResolution) {</span>
+<span class="pc bpc" id="L418" title="1 of 2 branches missed.">            switch (event.type()) {</span>
+<span class="fc" id="L419">                case THIRD_SIX, ENTERED, MOVED, TURN_CHANGED, GAME_OVER -&gt; rollAwaitingResolution = false;</span>
+                default -&gt; { }
+            }
+        }
+<span class="fc" id="L423">        StyledDocument doc = log.getStyledDocument();</span>
+<span class="fc" id="L424">        SimpleAttributeSet attrs = new SimpleAttributeSet();</span>
+<span class="pc bpc" id="L425" title="4 of 6 branches missed.">        Color color = switch (event.type()) {</span>
+<span class="nc" id="L426">            case CAPTURED, THIRD_SIX -&gt; Theme.DANGER;</span>
+<span class="nc" id="L427">            case PLAYER_FINISHED, GAME_OVER, PIECE_FINISHED -&gt; Theme.SUCCESS;</span>
+<span class="nc" id="L428">            case SURPRISE, BONUS_ROLL, OPPONENT_MOVED -&gt; Theme.SURPRISE;</span>
+<span class="nc" id="L429">            case QUESTION_ASKED, QUESTION_ANSWERED -&gt; Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM);</span>
+<span class="fc" id="L430">            case TURN_CHANGED, GAME_STARTED -&gt; Theme.PRIMARY_DARK;</span>
+<span class="fc" id="L431">            default -&gt; Theme.TEXT;</span>
+        };
+<span class="fc" id="L433">        StyleConstants.setForeground(attrs, color);</span>
+<span class="pc bpc" id="L434" title="1 of 4 branches missed.">        StyleConstants.setBold(attrs, event.type() == GameEvent.Type.TURN_CHANGED || event.type() == GameEvent.Type.GAME_OVER);</span>
+        try {
+<span class="fc" id="L436">            doc.insertString(doc.getLength(), event.message() + &quot;\n&quot;, attrs);</span>
+<span class="nc" id="L437">        } catch (BadLocationException ignored) {</span>
+            // cannot happen when appending at the end
+<span class="fc" id="L439">        }</span>
+<span class="fc" id="L440">        log.setCaretPosition(doc.getLength());</span>
+<span class="fc" id="L441">    }</span>
+
+    public int askQuestion(Question q, Player player) {
+<span class="nc" id="L444">        return QuestionDialog.ask(this, q, player.name(), player.color());</span>
+    }
+
+    public int chooseOpponentPiece(List&lt;Piece&gt; candidates) {
+<span class="nc" id="L448">        return Dialogs.chooseOpponentPiece(this, candidates, game.board().finishIndex());</span>
+    }
+
+    public boolean showGameOver(GameRecord record) {
+<span class="nc" id="L452">        clock.stop();</span>
+<span class="nc" id="L453">        timerLabel.setText(record.formattedDuration());</span>
+<span class="nc" id="L454">        refresh();</span>
+<span class="nc" id="L455">        return Dialogs.gameOver(this, record);</span>
+    }
+
+    /** One rounded home-progress segment, drawn consistently across Swing look and feels. */
+    private static final class ProgressSegment extends JComponent {
+        private static final long serialVersionUID = 1L;
+        private final Color playerColor;
+        private final boolean filled;
+
+<span class="fc" id="L464">        private ProgressSegment(Color playerColor, boolean filled) {</span>
+<span class="fc" id="L465">            this.playerColor = playerColor;</span>
+<span class="fc" id="L466">            this.filled = filled;</span>
+<span class="fc" id="L467">            setOpaque(false);</span>
+<span class="fc" id="L468">        }</span>
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+<span class="fc" id="L472">            Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L473">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
+<span class="fc" id="L474">            double h = Math.min(Theme.PLAYER_PROGRESS_HEIGHT, getHeight());</span>
+<span class="fc" id="L475">            double arc = h;</span>
+<span class="fc" id="L476">            RoundRectangle2D segment = new RoundRectangle2D.Double(0, 0, getWidth(), h, arc, arc);</span>
+<span class="pc bpc" id="L477" title="1 of 2 branches missed.">            g.setColor(filled ? playerColor : Theme.PROGRESS_TRACK);</span>
+<span class="fc" id="L478">            g.fill(segment);</span>
+<span class="fc" id="L479">            g.dispose();</span>
+<span class="fc" id="L480">        }</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

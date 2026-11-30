@@ -1,11 +1,11 @@
 package com.eduludo.Model;
 
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertFalse;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A player's four pieces and the states a piece can be in. */
 public class PlayerAndPieceTest {

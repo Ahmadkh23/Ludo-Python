@@ -69,7 +69,11 @@ public final class Game {
     private List<Piece> opponentCandidates = List.of();
     private Surprise lastSurprise;
     private final List<Player> finishOrder = new ArrayList<>();
-    private final long startedAt;
+    /** When the game was first started (wall clock), for the history entry. */
+    private long startedAt;
+    /** Clock reading the timer counts from; moved forward when a saved game is resumed. */
+    private long timeOrigin;
+    private boolean resumed;
     private long endedAt = -1;
 
     private Game(Builder b) {
@@ -86,6 +90,7 @@ public final class Game {
         }
         this.players = Collections.unmodifiableList(list);
         this.startedAt = clock.getAsLong();
+        this.timeOrigin = startedAt;
     }
 
     // ------------------------------------------------------------------ queries
@@ -156,7 +161,7 @@ public final class Game {
 
     public long elapsedSeconds() {
         long end = endedAt >= 0 ? endedAt : clock.getAsLong();
-        return Math.max(0, (end - startedAt) / 1000);
+        return Math.max(0, (end - timeOrigin) / 1000);
     }
 
     public boolean isOver() {
@@ -240,8 +245,106 @@ public final class Game {
 
     /** Announces the first player. Call once after listeners are attached. */
     public void start() {
+        if (resumed) {
+            fire(GameEvent.Type.GAME_STARTED, "Saved game resumed on " + difficulty().displayName() + " level. It's "
+                    + currentPlayer().name() + "'s turn (" + currentPlayer().color().displayName() + ").");
+            return;
+        }
         fire(GameEvent.Type.GAME_STARTED, "Game started on " + difficulty().displayName() + " level. "
                 + currentPlayer().name() + " (" + currentPlayer().color().displayName() + ") rolls first.");
+    }
+
+    /** True if this game was rebuilt from a saved {@link GameSnapshot}. */
+    public boolean isResumed() {
+        return resumed;
+    }
+
+    // ------------------------------------------------------------------ save and resume (Memento pattern)
+
+    /** A game can be saved between turns, when the current player has not rolled yet. */
+    public boolean canSave() {
+        return phase == Phase.WAITING_FOR_ROLL;
+    }
+
+    /**
+     * Memento pattern, originator side: captures the complete state needed to continue this game later.
+     *
+     * @throws IllegalStateException if the game is in the middle of a turn or already over
+     */
+    public GameSnapshot createSnapshot() {
+        if (!canSave()) {
+            throw new IllegalStateException("A game can only be saved between turns, before the dice are rolled");
+        }
+        List<GameSnapshot.PlayerState> seats = new ArrayList<>();
+        for (Player p : players) {
+            List<Integer> positions = new ArrayList<>();
+            for (Piece piece : p.pieces()) {
+                positions.add(piece.position());
+            }
+            seats.add(new GameSnapshot.PlayerState(p.name(), p.color(), p.isComputer(), p.isSkipNextTurn(), positions));
+        }
+        List<GameSnapshot.SpecialSquare> special = new ArrayList<>();
+        for (Square s : board.squares()) {
+            if (s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION || s.type() == SquareType.SURPRISE) {
+                special.add(new GameSnapshot.SpecialSquare(s.cell().row(), s.cell().col(), s.type(), s.questionLevel()));
+            }
+        }
+        return new GameSnapshot(GameSnapshot.CURRENT_VERSION, difficulty(), startedAt, elapsedSeconds(), currentIndex,
+                consecutiveSixes, extraTurnOwed, bonusRollPending, bonusRollActive, seats,
+                finishOrder.stream().map(Player::color).toList(), special);
+    }
+
+    /**
+     * Memento pattern, originator side: builds a game that continues exactly where the snapshot was taken -
+     * same board, same pieces, same player to roll, and the timer going on from the saved play time.
+     *
+     * @throws IllegalArgumentException if the snapshot does not describe a valid game
+     */
+    public static Game restore(GameSnapshot snapshot, QuestionProvider questions, Random rng, LongSupplier clock) {
+        if (snapshot.version() != GameSnapshot.CURRENT_VERSION) {
+            throw new IllegalArgumentException("Unsupported save file version " + snapshot.version());
+        }
+        Builder builder = builder()
+                .board(BoardFactory.restore(snapshot.difficulty(), snapshot.specialSquares()))
+                .questions(questions)
+                .random(rng)
+                .clock(clock);
+        for (GameSnapshot.PlayerState seat : snapshot.players()) {
+            builder.addPlayer(seat.name(), seat.color(), seat.computer());
+        }
+        Game game = builder.build();
+        for (int i = 0; i < snapshot.players().size(); i++) {
+            GameSnapshot.PlayerState seat = snapshot.players().get(i);
+            Player player = game.players.get(i);
+            if (player.color() != seat.color()) {
+                throw new IllegalArgumentException("The saved players are not in seating order");
+            }
+            player.setSkipNextTurn(seat.skipNextTurn());
+            for (int n = 0; n < Player.PIECES_PER_PLAYER; n++) {
+                player.pieces().get(n).setPosition(seat.positions().get(n));
+            }
+        }
+        for (PlayerColor color : snapshot.finishOrder()) {
+            Player finished = game.players.stream().filter(p -> p.color() == color).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown player in the finishing order: " + color));
+            if (!finished.hasFinished() || game.finishOrder.contains(finished)) {
+                throw new IllegalArgumentException("The saved finishing order does not match the pieces");
+            }
+            game.finishOrder.add(finished);
+        }
+        game.currentIndex = snapshot.currentPlayer();
+        if (game.currentPlayer().hasFinished()) {
+            throw new IllegalArgumentException("The saved current player has already finished");
+        }
+        game.consecutiveSixes = snapshot.consecutiveSixes();
+        game.extraTurnOwed = snapshot.extraTurnOwed();
+        game.bonusRollPending = snapshot.bonusRollPending();
+        game.bonusRollActive = snapshot.bonusRollActive();
+        game.startedAt = snapshot.startedAtMillis();
+        game.timeOrigin = clock.getAsLong() - snapshot.elapsedSeconds() * 1000;
+        game.phase = Phase.WAITING_FOR_ROLL;
+        game.resumed = true;
+        return game;
     }
 
     // ------------------------------------------------------------------ actions

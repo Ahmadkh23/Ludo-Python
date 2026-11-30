@@ -69,6 +69,7 @@ public final class HistoryPanel extends JPanel {
         table.getColumnModel().getColumn(3).setPreferredWidth(120);
         table.getColumnModel().getColumn(4).setPreferredWidth(420);
         JScrollPane scroll = new JScrollPane(table);
+        scroll.setColumnHeaderView(table.getTableHeader()); // also before the window is shown (screenshots)
         scroll.setBackground(Theme.PANEL);
         scroll.getViewport().setBackground(Theme.PANEL);
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1));

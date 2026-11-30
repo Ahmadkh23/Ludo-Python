@@ -5,7 +5,7 @@ import com.eduludo.Model.QuestionLevel;
 import com.eduludo.persistence.QuestionRepository;
 import com.eduludo.security.AdminSession;
 import com.eduludo.security.AuthService;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,9 +16,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Question access rules: players draw random questions, only a logged-in admin can see or change the bank. */
 public class QuestionServiceTest {

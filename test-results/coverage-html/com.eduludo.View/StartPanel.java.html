@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StartPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">StartPanel.java</span></div><h1>StartPanel.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
+
+/** Opening screen for players and administrators. */
+public final class StartPanel extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+<span class="fc" id="L25">    private final JPanel card = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L26">    private final JLabel bankInfo = Theme.label(&quot; &quot;, Theme.SMALL, Theme.MUTED);</span>
+    private RoundButton resume;
+
+    public interface Actions {
+        void newGame();
+        /** Continues the game that was saved when it was quit. */
+        void resumeGame();
+        void statistics();
+        void history();
+        void questionManager();
+        void rules();
+        void exit();
+    }
+
+    public StartPanel(Actions actions) {
+<span class="fc" id="L41">        super(new GridBagLayout());</span>
+<span class="fc" id="L42">        setOpaque(false);</span>
+<span class="fc" id="L43">        card.setBorder(BorderFactory.createLineBorder(Theme.BORDER));</span>
+<span class="fc" id="L44">        card.setPreferredSize(new Dimension(1040, 590));</span>
+<span class="fc" id="L45">        card.add(buildBrand(), BorderLayout.WEST);</span>
+<span class="fc" id="L46">        card.add(buildMenu(actions), BorderLayout.CENTER);</span>
+<span class="fc" id="L47">        add(card);</span>
+<span class="fc" id="L48">    }</span>
+
+    @Override
+    public void doLayout() {
+<span class="fc" id="L52">        card.setPreferredSize(new Dimension(Math.max(1, Math.min(1040, getWidth() - 48)),</span>
+<span class="fc" id="L53">                Math.max(1, Math.min(590, getHeight() - 32))));</span>
+<span class="fc" id="L54">        super.doLayout();</span>
+<span class="fc" id="L55">    }</span>
+
+    private static JPanel buildBrand() {
+<span class="fc" id="L58">        JPanel brand = new JPanel(new BorderLayout(0, 18));</span>
+<span class="fc" id="L59">        brand.setBackground(Theme.PRIMARY_DARK);</span>
+<span class="fc" id="L60">        brand.setPreferredSize(new Dimension(363, 590));</span>
+<span class="fc" id="L61">        brand.setBorder(BorderFactory.createEmptyBorder(34, 34, 28, 34));</span>
+
+<span class="fc" id="L63">        JPanel title = new JPanel(new BorderLayout(0, 7));</span>
+<span class="fc" id="L64">        title.setOpaque(false);</span>
+<span class="fc" id="L65">        title.add(Theme.label(&quot;EduLudo&quot;, Theme.BRAND_TITLE, Theme.WHITE),</span>
+                BorderLayout.NORTH);
+<span class="fc" id="L67">        title.add(Theme.label(&quot;Ludo with software engineering trivia&quot;,</span>
+                Theme.BODY, Theme.BRAND_SUBTEXT), BorderLayout.CENTER);
+<span class="fc" id="L69">        brand.add(title, BorderLayout.NORTH);</span>
+<span class="fc" id="L70">        brand.add(new BoardIllustration(), BorderLayout.CENTER);</span>
+
+<span class="fc" id="L72">        JLabel team = Theme.label(&quot;Team Python&quot;, Theme.BODY_BOLD, Theme.WHITE);</span>
+<span class="fc" id="L73">        team.setForeground(Theme.ACCENT_GOLD);</span>
+<span class="fc" id="L74">        team.setBorder(BorderFactory.createCompoundBorder(</span>
+<span class="fc" id="L75">                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BRAND_RULE),</span>
+<span class="fc" id="L76">                BorderFactory.createEmptyBorder(13, 0, 0, 0)));</span>
+<span class="fc" id="L77">        brand.add(team, BorderLayout.SOUTH);</span>
+<span class="fc" id="L78">        return brand;</span>
+    }
+
+    private JPanel buildMenu(Actions actions) {
+<span class="fc" id="L82">        JPanel menu = new JPanel();</span>
+<span class="fc" id="L83">        menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));</span>
+<span class="fc" id="L84">        menu.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L85">        menu.setBorder(BorderFactory.createEmptyBorder(37, 32, 29, 32));</span>
+
+<span class="fc" id="L87">        menu.add(Box.createVerticalGlue());</span>
+<span class="fc" id="L88">        menu.add(Theme.label(&quot;Main menu&quot;, Theme.HEADING.deriveFont(30f), Theme.TEXT));</span>
+<span class="fc" id="L89">        menu.add(Box.createVerticalStrut(6));</span>
+<span class="fc" id="L90">        menu.add(Theme.label(&quot;Local play for up to four players&quot;, Theme.BODY, Theme.MUTED));</span>
+<span class="fc" id="L91">        menu.add(Box.createVerticalStrut(26));</span>
+
+<span class="fc" id="L93">        RoundButton play = menuButton(&quot;Start a new game&quot;, &quot;pawn&quot;, true, actions::newGame);</span>
+<span class="fc" id="L94">        play.setFont(Theme.SUBHEADING.deriveFont(18f));</span>
+<span class="fc" id="L95">        JPanel playRow = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L96">        playRow.setOpaque(false);</span>
+<span class="fc" id="L97">        playRow.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
+<span class="fc" id="L98">        playRow.setPreferredSize(new Dimension(380, 68));</span>
+<span class="fc" id="L99">        playRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 68));</span>
+<span class="fc" id="L100">        playRow.add(play);</span>
+<span class="fc" id="L101">        menu.add(playRow);</span>
+<span class="fc" id="L102">        menu.add(Box.createVerticalStrut(16));</span>
+
+<span class="fc" id="L104">        JPanel shortcuts = new JPanel(new GridLayout(3, 2, 12, 12));</span>
+<span class="fc" id="L105">        shortcuts.setOpaque(false);</span>
+<span class="fc" id="L106">        shortcuts.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
+<span class="fc" id="L107">        shortcuts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 168));</span>
+<span class="fc" id="L108">        shortcuts.setPreferredSize(new Dimension(380, 168));</span>
+<span class="fc" id="L109">        resume = menuButton(&quot;Resume saved game&quot;, &quot;resume&quot;, false, actions::resumeGame);</span>
+<span class="fc" id="L110">        resume.setEnabled(false);</span>
+<span class="fc" id="L111">        resume.setToolTipText(&quot;No saved game. Quit a game with \&quot;Save and quit\&quot; to continue it later.&quot;);</span>
+<span class="fc" id="L112">        shortcuts.add(resume);</span>
+<span class="fc" id="L113">        shortcuts.add(menuButton(&quot;Statistics&quot;, &quot;stats&quot;, false, actions::statistics));</span>
+<span class="fc" id="L114">        shortcuts.add(menuButton(&quot;Game history&quot;, &quot;history&quot;, false, actions::history));</span>
+<span class="fc" id="L115">        shortcuts.add(menuButton(&quot;How to play&quot;, &quot;rules&quot;, false, actions::rules));</span>
+<span class="fc" id="L116">        shortcuts.add(menuButton(&quot;Question manager&quot;, &quot;admin&quot;, false, actions::questionManager));</span>
+
+<span class="fc" id="L118">        RoundButton exit = menuButton(&quot;Exit&quot;, &quot;exit&quot;, false, actions::exit);</span>
+<span class="fc" id="L119">        exit.setBase(Theme.EXIT_BUTTON);</span>
+<span class="fc" id="L120">        shortcuts.add(exit);</span>
+<span class="fc" id="L121">        menu.add(shortcuts);</span>
+
+<span class="fc" id="L123">        menu.add(Box.createVerticalGlue());</span>
+<span class="fc" id="L124">        bankInfo.setBorder(BorderFactory.createCompoundBorder(</span>
+<span class="fc" id="L125">                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.MENU_RULE),</span>
+<span class="fc" id="L126">                BorderFactory.createEmptyBorder(13, 0, 0, 0)));</span>
+<span class="fc" id="L127">        JPanel footer = new JPanel(new BorderLayout(Theme.SPACE_8, 0));</span>
+<span class="fc" id="L128">        footer.setOpaque(false);</span>
+<span class="fc" id="L129">        footer.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
+<span class="fc" id="L130">        footer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));</span>
+<span class="fc" id="L131">        bankInfo.setBorder(BorderFactory.createEmptyBorder());</span>
+<span class="fc" id="L132">        footer.setBorder(BorderFactory.createCompoundBorder(</span>
+<span class="fc" id="L133">                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.MENU_RULE),</span>
+<span class="fc" id="L134">                BorderFactory.createEmptyBorder(13, 0, 0, 0)));</span>
+<span class="fc" id="L135">        footer.add(bankInfo, BorderLayout.CENTER);</span>
+<span class="fc" id="L136">        footer.add(ThemeToggle.forFooter(), BorderLayout.EAST);</span>
+<span class="fc" id="L137">        menu.add(footer);</span>
+<span class="fc" id="L138">        return menu;</span>
+    }
+
+    private static RoundButton menuButton(String label, String icon, boolean primary, Runnable action) {
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        Color foreground = primary ? Theme.WHITE : Theme.TEXT;</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        RoundButton button = new RoundButton(label, primary ? Theme.PRIMARY : Theme.SECONDARY_BUTTON, foreground);</span>
+<span class="fc" id="L144">        button.setThemeIcon(icon, 21);</span>
+<span class="fc" id="L145">        button.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
+<span class="fc" id="L146">        button.addActionListener(event -&gt; action.run());</span>
+<span class="fc" id="L147">        return button;</span>
+    }
+
+    /** Enables &quot;Resume saved game&quot; when a saved game exists; {@code description} says which game it is. */
+    public void setSavedGame(boolean available, String description) {
+<span class="fc" id="L152">        resume.setEnabled(available);</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        resume.setToolTipText(available ? &quot;Continue: &quot; + description</span>
+<span class="nc" id="L154">                : &quot;No saved game. Quit a game with \&quot;Save and quit\&quot; to continue it later.&quot;);</span>
+<span class="fc" id="L155">    }</span>
+
+    public void setBankInfo(String text) {
+<span class="nc" id="L158">        bankInfo.setText(text);</span>
+<span class="nc" id="L159">        revalidate();</span>
+<span class="nc" id="L160">    }</span>
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+<span class="fc" id="L164">        Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L165">        Theme.paintTabletop(g, this);</span>
+<span class="fc" id="L166">        g.dispose();</span>
+<span class="fc" id="L167">    }</span>
+
+    private static final class BoardIllustration extends JPanel {
+        private static final long serialVersionUID = 1L;
+<span class="fc" id="L171">        private static Color[] homeColors() { return new Color[] {</span>
+                Theme.ILLUSTRATION_RED, Theme.ILLUSTRATION_GREEN, Theme.ILLUSTRATION_BLUE, Theme.ACCENT_GOLD
+        }; }
+
+<span class="fc" id="L175">        private BoardIllustration() {</span>
+<span class="fc" id="L176">            setOpaque(false);</span>
+<span class="fc" id="L177">            getAccessibleContext().setAccessibleName(&quot;Team Python mascot curled around a four-color Ludo board&quot;);</span>
+<span class="fc" id="L178">        }</span>
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+<span class="fc" id="L182">            Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L183">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
+<span class="fc" id="L184">            double scale = Math.min(getWidth(), getHeight()) / 270.0;</span>
+<span class="fc" id="L185">            g.translate(getWidth() / 2.0, getHeight() / 2.0);</span>
+<span class="fc" id="L186">            g.scale(scale, scale);</span>
+
+<span class="fc" id="L188">            g.setColor(Theme.BRAND_DISC);</span>
+<span class="fc" id="L189">            g.fillOval(-135, -135, 270, 270);</span>
+<span class="fc" id="L190">            g.setColor(Theme.BRAND_DISC_LINE);</span>
+<span class="fc" id="L191">            g.drawOval(-124, -124, 248, 248);</span>
+<span class="fc" id="L192">            Graphics2D board = (Graphics2D) g.create();</span>
+<span class="fc" id="L193">            board.translate(-14, -11);</span>
+<span class="fc" id="L194">            board.scale(0.83, 0.83);</span>
+<span class="fc" id="L195">            paintBoard(board);</span>
+<span class="fc" id="L196">            board.dispose();</span>
+<span class="fc" id="L197">            paintPython(g);</span>
+<span class="fc" id="L198">            g.dispose();</span>
+<span class="fc" id="L199">        }</span>
+
+        private static void paintBoard(Graphics2D g) {
+<span class="fc" id="L202">            g.rotate(-Math.PI / 18);</span>
+<span class="fc" id="L203">            g.setColor(Theme.ILLUSTRATION_SHADOW);</span>
+<span class="fc" id="L204">            g.fillRoundRect(-92, -87, 184, 184, 25, 25);</span>
+<span class="fc" id="L205">            g.setColor(Theme.ILLUSTRATION_BOARD);</span>
+<span class="fc" id="L206">            g.fillRoundRect(-92, -92, 184, 184, 25, 25);</span>
+
+<span class="fc bfc" id="L208" title="All 2 branches covered.">            for (Color color : homeColors()) {</span>
+<span class="fc" id="L209">                paintQuarter(g, color);</span>
+<span class="fc" id="L210">                g.rotate(Math.PI / 2);</span>
+            }
+<span class="fc" id="L212">            g.setColor(Theme.PRIMARY_DARK);</span>
+<span class="fc" id="L213">            g.fillRoundRect(-16, -16, 32, 32, 9, 9);</span>
+<span class="fc" id="L214">            g.setColor(Theme.WHITE);</span>
+<span class="fc" id="L215">            g.fillOval(-3, -3, 6, 6);</span>
+<span class="fc" id="L216">        }</span>
+
+        private static void paintPython(Graphics2D g) {
+<span class="fc" id="L219">            Color outline = Theme.ILLUSTRATION_GREEN_SHADOW;</span>
+<span class="fc" id="L220">            Color scales = Theme.ILLUSTRATION_GREEN_LIGHT;</span>
+<span class="fc" id="L221">            Color markings = Theme.ILLUSTRATION_GREEN_DARK;</span>
+<span class="fc" id="L222">            Path2D coil = new Path2D.Double();</span>
+<span class="fc" id="L223">            coil.moveTo(-103, 77);</span>
+<span class="fc" id="L224">            coil.curveTo(-81, 127, 2, 131, 59, 108);</span>
+<span class="fc" id="L225">            coil.curveTo(113, 86, 137, 35, 114, 9);</span>
+<span class="fc" id="L226">            coil.curveTo(100, -7, 80, 4, 77, 21);</span>
+
+<span class="fc" id="L228">            g.setStroke(new BasicStroke(29, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="fc" id="L229">            g.setColor(outline);</span>
+<span class="fc" id="L230">            g.draw(coil);</span>
+<span class="fc" id="L231">            g.setStroke(new BasicStroke(22, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="fc" id="L232">            g.setColor(scales);</span>
+<span class="fc" id="L233">            g.draw(coil);</span>
+
+<span class="fc" id="L235">            g.setColor(markings);</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">            for (int[] spot : new int[][] {{-92, 94}, {-70, 109}, {-42, 118},</span>
+                    {-11, 121}, {21, 118}, {50, 110}, {76, 96}, {98, 76},
+                    {113, 51}, {117, 24}, {100, 8}}) {
+<span class="fc" id="L239">                g.fillOval(spot[0] - 5, spot[1] - 5, 10, 10);</span>
+            }
+
+<span class="fc" id="L242">            g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="fc" id="L243">            g.setColor(Theme.ILLUSTRATION_PINK);</span>
+<span class="fc" id="L244">            g.drawLine(77, 35, 71, 49);</span>
+<span class="fc" id="L245">            g.drawLine(71, 49, 65, 51);</span>
+<span class="fc" id="L246">            g.drawLine(71, 49, 73, 55);</span>
+
+<span class="fc" id="L248">            g.setColor(outline);</span>
+<span class="fc" id="L249">            g.fillRoundRect(49, 11, 56, 37, 31, 31);</span>
+<span class="fc" id="L250">            g.setColor(scales);</span>
+<span class="fc" id="L251">            g.fillRoundRect(52, 13, 50, 32, 27, 27);</span>
+<span class="fc" id="L252">            g.setColor(Theme.ILLUSTRATION_GREEN_BELLY);</span>
+<span class="fc" id="L253">            g.fillRoundRect(58, 29, 38, 14, 13, 13);</span>
+<span class="fc" id="L254">            g.setColor(Theme.WHITE);</span>
+<span class="fc" id="L255">            g.fillOval(58, 17, 15, 15);</span>
+<span class="fc" id="L256">            g.fillOval(82, 17, 15, 15);</span>
+<span class="fc" id="L257">            g.setColor(outline);</span>
+<span class="fc" id="L258">            g.fillOval(65, 21, 6, 8);</span>
+<span class="fc" id="L259">            g.fillOval(87, 21, 6, 8);</span>
+<span class="fc" id="L260">            g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="fc" id="L261">            g.drawArc(71, 30, 13, 8, 195, 150);</span>
+<span class="fc" id="L262">        }</span>
+
+        private static void paintQuarter(Graphics2D g, Color color) {
+<span class="fc" id="L265">            g.setColor(color);</span>
+<span class="fc" id="L266">            g.fillRoundRect(-82, -82, 64, 64, 15, 15);</span>
+<span class="fc" id="L267">            g.setColor(Theme.mix(color, Theme.PRIMARY_DARK, 0.73));</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">            for (int y = -66; y &lt;= -44; y += 22) {</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">                for (int x = -66; x &lt;= -44; x += 22) {</span>
+<span class="fc" id="L270">                    g.fillOval(x, y, 10, 10);</span>
+                }
+            }
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            for (int y = -82; y &lt;= -34; y += 16) {</span>
+<span class="fc" id="L274">                g.setColor(Theme.ILLUSTRATION_TILE);</span>
+<span class="fc" id="L275">                g.fillRoundRect(-15, y, 14, 14, 4, 4);</span>
+<span class="fc" id="L276">                g.setColor(color);</span>
+<span class="fc" id="L277">                g.fillRoundRect(1, y, 14, 14, 4, 4);</span>
+            }
+<span class="fc" id="L279">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

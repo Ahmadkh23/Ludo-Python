@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameEvent.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">GameEvent.java</span></div><h1>GameEvent.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+/**
+ * Something that happened in the game. Sent to every {@link GameListener} (Observer pattern),
+ * so the views can redraw and log without the model knowing anything about the UI.
+ *
+ * @param type    what happened
+ * @param message a sentence describing it, for the game log
+ */
+<span class="fc" id="L10">public record GameEvent(Type type, String message) {</span>
+
+<span class="fc" id="L12">    public enum Type {</span>
+<span class="fc" id="L13">        GAME_STARTED,</span>
+<span class="fc" id="L14">        ROLLED,</span>
+<span class="fc" id="L15">        THIRD_SIX,</span>
+<span class="fc" id="L16">        NO_MOVES,</span>
+<span class="fc" id="L17">        ENTERED,</span>
+<span class="fc" id="L18">        MOVED,</span>
+<span class="fc" id="L19">        CAPTURED,</span>
+<span class="fc" id="L20">        QUESTION_ASKED,</span>
+<span class="fc" id="L21">        QUESTION_ANSWERED,</span>
+<span class="fc" id="L22">        SURPRISE,</span>
+<span class="fc" id="L23">        OPPONENT_MOVED,</span>
+<span class="fc" id="L24">        PIECE_FINISHED,</span>
+<span class="fc" id="L25">        PLAYER_FINISHED,</span>
+<span class="fc" id="L26">        EXTRA_TURN,</span>
+<span class="fc" id="L27">        BONUS_ROLL,</span>
+<span class="fc" id="L28">        TURN_SKIPPED,</span>
+<span class="fc" id="L29">        TURN_CHANGED,</span>
+<span class="fc" id="L30">        GAME_OVER</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

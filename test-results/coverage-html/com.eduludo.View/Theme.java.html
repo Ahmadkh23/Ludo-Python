@@ -1,0 +1,614 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Theme.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">Theme.java</span></div><h1>Theme.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.PlayerColor;
+import com.eduludo.Model.QuestionLevel;
+
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JEditorPane;
+import javax.swing.JToggleButton;
+import javax.swing.JPanel;
+import javax.swing.JTable;
+import javax.swing.JScrollBar;
+import javax.swing.SwingConstants;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.border.MatteBorder;
+import javax.swing.SwingUtilities;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.LayoutManager;
+import java.awt.RenderingHints;
+import java.awt.Window;
+import java.awt.KeyboardFocusManager;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.prefs.Preferences;
+import java.awt.geom.RoundRectangle2D;
+
+/** Colours and fonts used by every screen, so the whole UI looks consistent. */
+public final class Theme {
+
+    // Shared palette follows the current main-menu design.
+<span class="fc" id="L49">    public static Color BACKGROUND = new Color(0xEEF2FF);</span>
+<span class="fc" id="L50">    public static Color BACKGROUND_END = new Color(0xAABEEA);</span>
+<span class="fc" id="L51">    public static Color PANEL = new Color(0xFAFBFF);</span>
+<span class="fc" id="L52">    public static Color WHITE = Color.WHITE;</span>
+<span class="fc" id="L53">    public static Color TEXT = new Color(0x202E4C);</span>
+<span class="fc" id="L54">    public static Color TEXT_ON_LIGHT = new Color(0x2B3D5A);</span>
+<span class="fc" id="L55">    public static Color MUTED = new Color(0x566680);</span>
+<span class="fc" id="L56">    public static Color PRIMARY = new Color(0x244DB3);</span>
+<span class="fc" id="L57">    public static Color PRIMARY_DARK = new Color(0x172440);</span>
+<span class="fc" id="L58">    public static Color LOG_ACCENT = new Color(0x3C5C9B);</span>
+<span class="fc" id="L59">    public static Color ACCENT_GOLD = new Color(0xFFD36C);</span>
+<span class="fc" id="L60">    public static Color SECONDARY_BUTTON = new Color(0xEBF0FC);</span>
+<span class="fc" id="L61">    public static Color BRAND_SUBTEXT = new Color(0xC8D6F1);</span>
+<span class="fc" id="L62">    public static Color ILLUSTRATION_SHADOW = new Color(0x101A2F);</span>
+<span class="fc" id="L63">    public static Color ILLUSTRATION_BOARD = new Color(0xF1F5FF);</span>
+<span class="fc" id="L64">    public static Color ILLUSTRATION_TILE = new Color(0xDAE4F4);</span>
+<span class="fc" id="L65">    public static Color DIALOG_OVERLAY = new Color(23, 36, 64, 92);</span>
+<span class="fc" id="L66">    public static Color QUESTION_TAG_TEXT = new Color(0x293955);</span>
+<span class="fc" id="L67">    public static Color SETUP_ALTERNATE = new Color(0xF1F4FB);</span>
+<span class="fc" id="L68">    public static Color BRAND_RULE = new Color(0x425475);</span>
+<span class="fc" id="L69">    public static Color MENU_RULE = new Color(0xDCE4F5);</span>
+<span class="fc" id="L70">    public static Color EXIT_BUTTON = new Color(0xF3F4F8);</span>
+<span class="fc" id="L71">    public static Color BRAND_DISC = new Color(0x263A61);</span>
+<span class="fc" id="L72">    public static Color BRAND_DISC_LINE = new Color(0x394F7B);</span>
+<span class="fc" id="L73">    public static Color ILLUSTRATION_RED = new Color(0xF38C8C);</span>
+<span class="fc" id="L74">    public static Color ILLUSTRATION_GREEN = new Color(0x73D6B0);</span>
+<span class="fc" id="L75">    public static Color ILLUSTRATION_BLUE = new Color(0x82A9FF);</span>
+<span class="fc" id="L76">    public static Color ILLUSTRATION_GREEN_DARK = new Color(0x37795B);</span>
+<span class="fc" id="L77">    public static Color ILLUSTRATION_GREEN_LIGHT = new Color(0x83D477);</span>
+<span class="fc" id="L78">    public static Color ILLUSTRATION_GREEN_SHADOW = new Color(0x142B33);</span>
+<span class="fc" id="L79">    public static Color ILLUSTRATION_GREEN_BELLY = new Color(0xB5E58E);</span>
+<span class="fc" id="L80">    public static Color ILLUSTRATION_PINK = new Color(0xFF899E);</span>
+<span class="fc" id="L81">    public static Color DANGER = new Color(0xB74738);</span>
+<span class="fc" id="L82">    public static Color SUCCESS = new Color(0x347857);</span>
+<span class="fc" id="L83">    public static Color BORDER = new Color(0xCBD7EF);</span>
+<span class="fc" id="L84">    public static Color BOARD_LINE = new Color(0xB7C5DD);</span>
+<span class="fc" id="L85">    public static Color BOARD_BASE = new Color(0x263A61);</span>
+<span class="fc" id="L86">    public static Color BOARD_RIM = new Color(0x394F7B);</span>
+<span class="fc" id="L87">    public static Color TRACK = new Color(0xF6F8FE);</span>
+<span class="fc" id="L88">    public static Color RING = new Color(0xE9EFFB);</span>
+<span class="fc" id="L89">    public static Color SAFE = new Color(0xF6E7C4);</span>
+<span class="fc" id="L90">    public static Color PROTECTION_STAR = new Color(0xB58427);</span>
+<span class="fc" id="L91">    public static Color SURPRISE = new Color(0x596F9D);</span>
+<span class="fc" id="L92">    public static Color SURPRISE_MARKER = new Color(0xFFFFFF);</span>
+<span class="fc" id="L93">    public static Color FELT = new Color(0x344762);</span>
+<span class="fc" id="L94">    public static Color TILE_HIGHLIGHT = new Color(255, 255, 255, 118);</span>
+<span class="fc" id="L95">    public static Color ACTIVE_GLOW = new Color(255, 211, 108, 105);</span>
+<span class="fc" id="L96">    public static Color SHADOW = new Color(23, 36, 64, 58);</span>
+<span class="fc" id="L97">    public static Color PIECE_HIGHLIGHT = new Color(255, 255, 255, 155);</span>
+<span class="fc" id="L98">    public static Color PIECE_SPECULAR = new Color(255, 255, 255, 175);</span>
+<span class="fc" id="L99">    public static Color PIECE_SHADOW = new Color(23, 36, 64, 72);</span>
+<span class="fc" id="L100">    public static Color PROGRESS_TRACK = new Color(0xE7ECF6);</span>
+<span class="fc" id="L101">    public static Color DICE_SHADOW = new Color(23, 36, 64, 55);</span>
+<span class="fc" id="L102">    public static Color DICE_EDGE = new Color(255, 255, 255, 115);</span>
+<span class="fc" id="L103">    public static Color BUTTON_SHADOW = new Color(0, 0, 0, 22);</span>
+<span class="fc" id="L104">    public static Color BUTTON_DISABLED_SHADOW = new Color(0, 0, 0, 10);</span>
+    public static final double BUTTON_DISABLED_MIX = 0.55;
+    public static final double BUTTON_PRESSED_MIX = 0.18;
+    public static final double BUTTON_HOVER_MIX = 0.08;
+    public static final double BUTTON_FOCUS_MIX = 0.35;
+    public static final int RADIUS_SMALL = 10;
+    public static final int RADIUS_MEDIUM = 14;
+    public static final int RADIUS_LARGE = 22;
+    public static final int SPACE_4 = 4;
+    public static final int SPACE_8 = 8;
+    public static final int SPACE_12 = 12;
+    public static final int SPACE_16 = 16;
+    public static final int SPACE_24 = 24;
+    public static final int BOARD_MARGIN = 8;
+    public static final int SIDEBAR_WIDTH = 370;
+    public static final int ACTIVE_ACCENT_WIDTH = 5;
+    public static final int BUTTON_HEIGHT = 48;
+    public static final int PROGRESS_HEIGHT = 6;
+    public static final int PLAYER_PROGRESS_HEIGHT = 8;
+    public static final int PLAYER_PROGRESS_WIDTH = 92;
+    public static final int CASTLE_SHADOW_OPACITY = 125;
+    public static final int CASTLE_GLOW_OPACITY = 76;
+    public static final int CARD_SHADOW_INSET = 5;
+    public static final int CARD_SHADOW_X = 2;
+    public static final int CARD_SHADOW_Y = 4;
+    public static final int CARD_SHADOW_ALPHA = 28;
+    public static final int TILE_HIGHLIGHT_SCALE = 110;
+    public static final float TILE_HIGHLIGHT_STROKE = 0.7f;
+    public static final int CASTLE_WELL_ALPHA = 125;
+    public static final int ACTIVE_GLOW_MIN_ALPHA = 68;
+    public static final int HOME_INNER_ALPHA = 165;
+    public static final int MOVABLE_GLOW_MIN_ALPHA = 90;
+    public static final int MOVABLE_GLOW_RANGE_ALPHA = 120;
+    public static final float BOARD_DIM_ALPHA = 0.48f;
+    public static final float THIN_STROKE = 0.8f;
+    public static final float TILE_RADIUS_SCALE = 0.14f;
+    public static final float TILE_INSET_SCALE = 0.018f;
+    public static final float TILE_TOP_MIX = 0.18f;
+    public static final float SYMBOL_SIZE_SCALE = 0.52f;
+<span class="fc" id="L143">    private static final Map&lt;String, BufferedImage&gt; ICONS = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L144">    private static final Preferences PREFERENCES = Preferences.userNodeForPackage(Theme.class);</span>
+<span class="fc" id="L145">    private static final Map&lt;String, Color&gt; LIGHT_COLORS = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L146">    private static final Map&lt;String, Color&gt; DARK_COLORS = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L147">    private static Map&lt;Color, Color&gt; lastColorTransition = Map.of();</span>
+    private static boolean darkMode;
+    private static boolean paletteInitialized;
+
+<span class="fc" id="L151">    public static final Font TITLE = new Font(Font.SANS_SERIF, Font.BOLD, 40);</span>
+<span class="fc" id="L152">    public static final Font BRAND_TITLE = new Font(Font.SANS_SERIF, Font.BOLD, 53);</span>
+<span class="fc" id="L153">    public static final Font HEADING = new Font(Font.SANS_SERIF, Font.BOLD, 22);</span>
+<span class="fc" id="L154">    public static final Font SUBHEADING = new Font(Font.SANS_SERIF, Font.BOLD, 16);</span>
+<span class="fc" id="L155">    public static final Font BODY = new Font(Font.SANS_SERIF, Font.PLAIN, 14);</span>
+<span class="fc" id="L156">    public static final Font BODY_BOLD = new Font(Font.SANS_SERIF, Font.BOLD, 14);</span>
+<span class="fc" id="L157">    public static final Font SMALL = new Font(Font.SANS_SERIF, Font.PLAIN, 12);</span>
+<span class="fc" id="L158">    public static final Font MONO = new Font(Font.MONOSPACED, Font.BOLD, 20);</span>
+<span class="fc" id="L159">    public static final Font BOARD_SYMBOL = new Font(Font.SANS_SERIF, Font.BOLD, 40);</span>
+
+    static {
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        for (java.lang.reflect.Field field : Theme.class.getFields()) {</span>
+<span class="pc bpc" id="L163" title="1 of 4 branches missed.">            if (field.getType() == Color.class &amp;&amp; java.lang.reflect.Modifier.isStatic(field.getModifiers())) {</span>
+                try {
+<span class="fc" id="L165">                    LIGHT_COLORS.put(field.getName(), (Color) field.get(null));</span>
+<span class="nc" id="L166">                } catch (IllegalAccessException ignored) {</span>
+                    // All palette fields are public static values.
+<span class="fc" id="L168">                }</span>
+            }
+        }
+<span class="fc" id="L171">        dark(&quot;BACKGROUND&quot;, 0x111827); dark(&quot;BACKGROUND_END&quot;, 0x202E43); dark(&quot;PANEL&quot;, 0x222E40);</span>
+<span class="fc" id="L172">        dark(&quot;WHITE&quot;, 0xF5F8FF); dark(&quot;TEXT&quot;, 0xF0F4FC); dark(&quot;TEXT_ON_LIGHT&quot;, 0x17243A);</span>
+<span class="fc" id="L173">        dark(&quot;MUTED&quot;, 0xB1BED1); dark(&quot;PRIMARY&quot;, 0x4C7FE8); dark(&quot;PRIMARY_DARK&quot;, 0x243B65);</span>
+<span class="fc" id="L174">        dark(&quot;LOG_ACCENT&quot;, 0x79A5FF); dark(&quot;ACCENT_GOLD&quot;, 0xF5C85D); dark(&quot;SECONDARY_BUTTON&quot;, 0x344359);</span>
+<span class="fc" id="L175">        dark(&quot;BRAND_SUBTEXT&quot;, 0xCFD9E8); dark(&quot;DIALOG_OVERLAY&quot;, new Color(4, 8, 15, 160));</span>
+<span class="fc" id="L176">        dark(&quot;QUESTION_TAG_TEXT&quot;, 0x17243A); dark(&quot;SETUP_ALTERNATE&quot;, 0x29364A);</span>
+<span class="fc" id="L177">        dark(&quot;BRAND_RULE&quot;, 0x455872); dark(&quot;MENU_RULE&quot;, 0x3C4B60); dark(&quot;EXIT_BUTTON&quot;, 0x344054);</span>
+<span class="fc" id="L178">        dark(&quot;BRAND_DISC&quot;, 0x1B2C42); dark(&quot;BOARD_BASE&quot;, 0x1B2C42);</span>
+<span class="fc" id="L179">        dark(&quot;BRAND_DISC_LINE&quot;, 0x2A3D55); dark(&quot;BOARD_RIM&quot;, 0x2A3D55);</span>
+<span class="fc" id="L180">        dark(&quot;DANGER&quot;, 0xF27672); dark(&quot;SUCCESS&quot;, 0x5BD39A); dark(&quot;BORDER&quot;, 0x43546B);</span>
+<span class="fc" id="L181">        dark(&quot;BOARD_LINE&quot;, 0x465A73); dark(&quot;TRACK&quot;, 0x29374B); dark(&quot;RING&quot;, 0x34465E);</span>
+<span class="fc" id="L182">        dark(&quot;SAFE&quot;, 0x55472B); dark(&quot;PROTECTION_STAR&quot;, 0xF2C75C); dark(&quot;SURPRISE&quot;, 0x4B6387);</span>
+<span class="fc" id="L183">        dark(&quot;SURPRISE_MARKER&quot;, 0xF5F8FF); dark(&quot;FELT&quot;, 0x26364B);</span>
+<span class="fc" id="L184">        dark(&quot;TILE_HIGHLIGHT&quot;, new Color(255, 255, 255, 38)); dark(&quot;ACTIVE_GLOW&quot;, new Color(255, 202, 82, 86));</span>
+<span class="fc" id="L185">        dark(&quot;SHADOW&quot;, new Color(0, 0, 0, 100)); dark(&quot;PIECE_HIGHLIGHT&quot;, new Color(255, 255, 255, 105));</span>
+<span class="fc" id="L186">        dark(&quot;PIECE_SPECULAR&quot;, new Color(255, 255, 255, 205)); dark(&quot;PIECE_SHADOW&quot;, new Color(0, 0, 0, 105));</span>
+<span class="fc" id="L187">        dark(&quot;PROGRESS_TRACK&quot;, 0x405067); dark(&quot;DICE_SHADOW&quot;, new Color(0, 0, 0, 100));</span>
+<span class="fc" id="L188">        dark(&quot;DICE_EDGE&quot;, new Color(255, 255, 255, 85)); dark(&quot;BUTTON_SHADOW&quot;, new Color(0, 0, 0, 75));</span>
+<span class="fc" id="L189">        dark(&quot;BUTTON_DISABLED_SHADOW&quot;, new Color(0, 0, 0, 38));</span>
+<span class="fc" id="L190">    }</span>
+
+    private static void dark(String name, int rgb) {
+<span class="fc" id="L193">        DARK_COLORS.put(name, new Color(rgb));</span>
+<span class="fc" id="L194">    }</span>
+
+    private static void dark(String name, Color color) {
+<span class="fc" id="L197">        DARK_COLORS.put(name, color);</span>
+<span class="fc" id="L198">    }</span>
+
+    /** Shows a modal dialog with a soft theme-colored dim over its owner. */
+    public static void showDimmed(Component owner, javax.swing.JDialog dialog) {
+<span class="nc bnc" id="L202" title="All 2 branches missed.">        java.awt.Window window = owner instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(owner);</span>
+<span class="nc bnc" id="L203" title="All 2 branches missed.">        if (window instanceof javax.swing.RootPaneContainer root) {</span>
+<span class="nc" id="L204">            Component oldGlass = root.getGlassPane();</span>
+<span class="nc" id="L205">            JPanel overlay = new JPanel();</span>
+<span class="nc" id="L206">            overlay.setOpaque(true);</span>
+<span class="nc" id="L207">            overlay.setBackground(DIALOG_OVERLAY);</span>
+<span class="nc" id="L208">            root.setGlassPane(overlay);</span>
+<span class="nc" id="L209">            overlay.setVisible(true);</span>
+            try {
+<span class="nc" id="L211">                dialog.setVisible(true);</span>
+            } finally {
+<span class="nc" id="L213">                overlay.setVisible(false);</span>
+<span class="nc" id="L214">                root.setGlassPane(oldGlass);</span>
+            }
+<span class="nc" id="L216">        } else {</span>
+<span class="nc" id="L217">            dialog.setVisible(true);</span>
+        }
+<span class="nc" id="L219">    }</span>
+
+    private Theme() {
+    }
+
+    /** Small vector crescent for the theme toggle; it inherits the active control colors. */
+<span class="fc" id="L225">    public static final class ModeIcon implements javax.swing.Icon {</span>
+<span class="fc" id="L226">        @Override public int getIconWidth() { return 18; }</span>
+<span class="fc" id="L227">        @Override public int getIconHeight() { return 18; }</span>
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+<span class="fc" id="L229">            Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L230">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
+<span class="fc" id="L231">            g.setColor(component.getForeground());</span>
+<span class="fc" id="L232">            g.fillOval(x + 2, y + 2, 14, 14);</span>
+<span class="fc" id="L233">            g.setColor(component.getBackground());</span>
+<span class="fc" id="L234">            g.fillOval(x + 7, y, 12, 12);</span>
+<span class="fc" id="L235">            g.dispose();</span>
+<span class="fc" id="L236">        }</span>
+    }
+
+    /** Applies the saved palette to the whole application, including already-open dialogs. */
+    public static void installSwingDefaults() {
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        if (!paletteInitialized) {</span>
+<span class="nc" id="L242">            applyPalette(PREFERENCES.getBoolean(&quot;darkMode&quot;, false));</span>
+<span class="nc" id="L243">            paletteInitialized = true;</span>
+        }
+<span class="nc" id="L245">        installDefaults();</span>
+<span class="nc" id="L246">        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(event -&gt; {</span>
+<span class="nc bnc" id="L247" title="All 4 branches missed.">            if (event.getID() == KeyEvent.KEY_PRESSED &amp;&amp; event.getKeyCode() == KeyEvent.VK_D</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">                    &amp;&amp; (event.getModifiersEx() &amp; InputEvent.CTRL_DOWN_MASK) != 0) {</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">                setDarkMode(!darkMode);</span>
+<span class="nc" id="L250">                return true;</span>
+            }
+<span class="nc" id="L252">            return false;</span>
+        });
+<span class="nc" id="L254">    }</span>
+
+    private static void installDefaults() {
+<span class="nc" id="L257">        UIManager.put(&quot;Panel.background&quot;, PANEL);</span>
+<span class="nc" id="L258">        UIManager.put(&quot;Viewport.background&quot;, PANEL);</span>
+<span class="nc" id="L259">        UIManager.put(&quot;ScrollPane.background&quot;, PANEL);</span>
+<span class="nc" id="L260">        UIManager.put(&quot;TextArea.background&quot;, PANEL);</span>
+<span class="nc" id="L261">        UIManager.put(&quot;TextArea.foreground&quot;, TEXT);</span>
+<span class="nc" id="L262">        UIManager.put(&quot;TextField.background&quot;, PANEL);</span>
+<span class="nc" id="L263">        UIManager.put(&quot;TextField.foreground&quot;, TEXT);</span>
+<span class="nc" id="L264">        UIManager.put(&quot;PasswordField.background&quot;, PANEL);</span>
+<span class="nc" id="L265">        UIManager.put(&quot;PasswordField.foreground&quot;, TEXT);</span>
+<span class="nc" id="L266">        UIManager.put(&quot;Table.background&quot;, PANEL);</span>
+<span class="nc" id="L267">        UIManager.put(&quot;Table.foreground&quot;, TEXT);</span>
+<span class="nc" id="L268">        UIManager.put(&quot;Table.selectionBackground&quot;, SECONDARY_BUTTON);</span>
+<span class="nc" id="L269">        UIManager.put(&quot;Table.selectionForeground&quot;, TEXT);</span>
+<span class="nc" id="L270">        UIManager.put(&quot;TableHeader.background&quot;, PRIMARY);</span>
+<span class="nc" id="L271">        UIManager.put(&quot;TableHeader.foreground&quot;, WHITE);</span>
+<span class="nc" id="L272">        UIManager.put(&quot;ComboBox.background&quot;, PANEL);</span>
+<span class="nc" id="L273">        UIManager.put(&quot;ComboBox.foreground&quot;, TEXT);</span>
+<span class="nc" id="L274">        UIManager.put(&quot;List.background&quot;, PANEL);</span>
+<span class="nc" id="L275">        UIManager.put(&quot;List.foreground&quot;, TEXT);</span>
+<span class="nc" id="L276">        UIManager.put(&quot;OptionPane.background&quot;, PANEL);</span>
+<span class="nc" id="L277">        UIManager.put(&quot;OptionPane.messageForeground&quot;, TEXT);</span>
+<span class="nc" id="L278">        UIManager.put(&quot;OptionPane.messageFont&quot;, BODY);</span>
+<span class="nc" id="L279">        UIManager.put(&quot;Button.background&quot;, SECONDARY_BUTTON);</span>
+<span class="nc" id="L280">        UIManager.put(&quot;Button.foreground&quot;, TEXT);</span>
+<span class="nc" id="L281">        UIManager.put(&quot;Button.font&quot;, BODY_BOLD);</span>
+<span class="nc" id="L282">        UIManager.put(&quot;OptionPane.errorIcon&quot;, null);</span>
+<span class="nc" id="L283">        UIManager.put(&quot;OptionPane.informationIcon&quot;, null);</span>
+<span class="nc" id="L284">        UIManager.put(&quot;OptionPane.questionIcon&quot;, null);</span>
+<span class="nc" id="L285">        UIManager.put(&quot;OptionPane.warningIcon&quot;, null);</span>
+<span class="nc" id="L286">        UIManager.put(&quot;ToolTip.background&quot;, PANEL);</span>
+<span class="nc" id="L287">        UIManager.put(&quot;ToolTip.foreground&quot;, TEXT);</span>
+<span class="nc" id="L288">        UIManager.put(&quot;ToolTip.border&quot;, BorderFactory.createLineBorder(BORDER));</span>
+<span class="nc" id="L289">    }</span>
+
+    public static boolean isDarkMode() {
+<span class="fc" id="L292">        return darkMode;</span>
+    }
+
+    /** Changes only visual state; the game model, clock, turn and open dialog state are not reset. */
+    public static void setDarkMode(boolean enabled) {
+<span class="nc bnc" id="L297" title="All 2 branches missed.">        if (!SwingUtilities.isEventDispatchThread()) {</span>
+<span class="nc" id="L298">            SwingUtilities.invokeLater(() -&gt; setDarkMode(enabled));</span>
+<span class="nc" id="L299">            return;</span>
+        }
+<span class="nc bnc" id="L301" title="All 4 branches missed.">        if (!paletteInitialized || darkMode != enabled) {</span>
+<span class="nc" id="L302">            applyPalette(enabled);</span>
+<span class="nc" id="L303">            paletteInitialized = true;</span>
+        }
+<span class="nc" id="L305">        PREFERENCES.putBoolean(&quot;darkMode&quot;, enabled);</span>
+<span class="nc" id="L306">        installDefaults();</span>
+<span class="nc" id="L307">        PiecePainter.clearCache();</span>
+<span class="nc bnc" id="L308" title="All 2 branches missed.">        for (Window window : Window.getWindows()) {</span>
+<span class="nc" id="L309">            applyComponentTheme(window);</span>
+<span class="nc" id="L310">            window.invalidate();</span>
+<span class="nc" id="L311">            window.validate();</span>
+<span class="nc" id="L312">            window.repaint();</span>
+        }
+<span class="nc" id="L314">    }</span>
+
+    private static void applyPalette(boolean dark) {
+<span class="nc" id="L317">        boolean wasDark = darkMode;</span>
+<span class="nc" id="L318">        Map&lt;Color, Color&gt; transition = new HashMap&lt;&gt;();</span>
+        try {
+<span class="nc bnc" id="L320" title="All 2 branches missed.">            for (java.lang.reflect.Field field : Theme.class.getFields()) {</span>
+<span class="nc bnc" id="L321" title="All 4 branches missed.">                if (field.getType() != Color.class || !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {</span>
+<span class="nc" id="L322">                    continue;</span>
+                }
+<span class="nc" id="L324">                Color oldColor = (Color) field.get(null);</span>
+<span class="nc bnc" id="L325" title="All 2 branches missed.">                Color newColor = dark ? DARK_COLORS.getOrDefault(field.getName(), LIGHT_COLORS.get(field.getName()))</span>
+<span class="nc" id="L326">                        : LIGHT_COLORS.get(field.getName());</span>
+<span class="nc bnc" id="L327" title="All 4 branches missed.">                if (oldColor != null &amp;&amp; newColor != null) {</span>
+<span class="nc" id="L328">                    transition.put(oldColor, newColor);</span>
+<span class="nc" id="L329">                    field.set(null, newColor);</span>
+                }
+            }
+<span class="nc" id="L332">        } catch (IllegalAccessException ignored) {</span>
+            // All public palette fields can be updated here.
+<span class="nc" id="L334">        }</span>
+<span class="nc bnc" id="L335" title="All 2 branches missed.">        for (PlayerColor c : PlayerColor.values()) {</span>
+<span class="nc" id="L336">            transition.put(playerColor(c, false, wasDark), playerColor(c, false, dark));</span>
+<span class="nc" id="L337">            transition.put(playerColor(c, true, wasDark), playerColor(c, true, dark));</span>
+<span class="nc bnc" id="L338" title="All 2 branches missed.">            if (wasDark) transition.put(playerAccent(c, true), playerAccent(c, false));</span>
+        }
+<span class="nc bnc" id="L340" title="All 2 branches missed.">        for (QuestionLevel level : QuestionLevel.values()) {</span>
+<span class="nc" id="L341">            transition.put(questionColor(level, wasDark), questionColor(level, dark));</span>
+        }
+<span class="nc" id="L343">        lastColorTransition = transition;</span>
+<span class="nc" id="L344">        darkMode = dark;</span>
+<span class="nc" id="L345">    }</span>
+
+    static Color remapColor(Color color) {
+<span class="nc bnc" id="L348" title="All 2 branches missed.">        return color == null ? null : lastColorTransition.getOrDefault(color, color);</span>
+    }
+
+    private static void applyComponentTheme(Component component) {
+<span class="nc bnc" id="L352" title="All 2 branches missed.">        if (component instanceof JComponent jc) {</span>
+<span class="nc" id="L353">            Color background = remapColor(jc.getBackground());</span>
+<span class="nc" id="L354">            Color foreground = remapColor(jc.getForeground());</span>
+<span class="nc bnc" id="L355" title="All 2 branches missed.">            if (background != null) jc.setBackground(background);</span>
+<span class="nc bnc" id="L356" title="All 2 branches missed.">            if (foreground != null) jc.setForeground(foreground);</span>
+<span class="nc" id="L357">            Border border = remapBorder(jc.getBorder());</span>
+<span class="nc bnc" id="L358" title="All 2 branches missed.">            if (border != jc.getBorder()) jc.setBorder(border);</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">            if (jc instanceof CardPanel card) card.refreshPalette();</span>
+<span class="nc bnc" id="L360" title="All 2 branches missed.">            if (jc instanceof RoundButton button) button.refreshPalette();</span>
+<span class="nc bnc" id="L361" title="All 2 branches missed.">            if (jc instanceof JTable table) {</span>
+<span class="nc" id="L362">                table.setSelectionBackground(SECONDARY_BUTTON);</span>
+<span class="nc" id="L363">                table.setSelectionForeground(TEXT);</span>
+<span class="nc" id="L364">                table.setGridColor(BORDER);</span>
+<span class="nc" id="L365">                table.getTableHeader().setBackground(PRIMARY);</span>
+<span class="nc" id="L366">                table.getTableHeader().setForeground(readableText(PRIMARY, WHITE));</span>
+            }
+<span class="nc bnc" id="L368" title="All 2 branches missed.">            if (jc instanceof JScrollBar bar) {</span>
+<span class="nc" id="L369">                bar.setBackground(PANEL);</span>
+<span class="nc" id="L370">                bar.setForeground(BORDER);</span>
+            }
+<span class="nc bnc" id="L372" title="All 4 branches missed.">            if (Boolean.TRUE.equals(jc.getClientProperty(&quot;eduLudo.darkModeToggle&quot;))</span>
+<span class="nc" id="L373">                    &amp;&amp; jc instanceof JToggleButton toggle) {</span>
+<span class="nc" id="L374">                toggle.setSelected(darkMode);</span>
+<span class="nc" id="L375">                toggle.setText(&quot;Dark mode&quot;);</span>
+<span class="nc" id="L376">                toggle.setIcon(new ModeIcon());</span>
+<span class="nc bnc" id="L377" title="All 2 branches missed.">                toggle.setBackground(darkMode ? PRIMARY : SECONDARY_BUTTON);</span>
+<span class="nc bnc" id="L378" title="All 2 branches missed.">                toggle.setForeground(darkMode ? WHITE : TEXT);</span>
+<span class="nc" id="L379">                toggle.getAccessibleContext().setAccessibleDescription(&quot;Dark mode is &quot;</span>
+<span class="nc bnc" id="L380" title="All 2 branches missed.">                        + (darkMode ? &quot;on&quot; : &quot;off&quot;) + &quot;. Activate to change the theme.&quot;);</span>
+            }
+<span class="nc" id="L382">            Object playerAccent = jc.getClientProperty(&quot;eduLudo.playerAccent&quot;);</span>
+<span class="nc bnc" id="L383" title="All 2 branches missed.">            if (playerAccent instanceof PlayerColor color) jc.setForeground(Theme.playerAccent(color));</span>
+<span class="nc" id="L384">            Object playerRow = jc.getClientProperty(&quot;eduLudo.playerRow&quot;);</span>
+<span class="nc bnc" id="L385" title="All 2 branches missed.">            if (playerRow instanceof PlayerColor color) jc.setBackground(Theme.playerRow(color));</span>
+<span class="nc bnc" id="L386" title="All 4 branches missed.">            if (jc instanceof JEditorPane editor &amp;&amp; Boolean.TRUE.equals(jc.getClientProperty(&quot;eduLudo.rulesHtml&quot;))) {</span>
+<span class="nc" id="L387">                int caret = editor.getCaretPosition();</span>
+<span class="nc" id="L388">                editor.setText(Dialogs.rulesHtml());</span>
+<span class="nc" id="L389">                editor.setCaretPosition(Math.min(caret, editor.getDocument().getLength()));</span>
+            }
+        }
+<span class="nc bnc" id="L392" title="All 2 branches missed.">        if (component instanceof Container container) {</span>
+<span class="nc bnc" id="L393" title="All 2 branches missed.">            for (Component child : container.getComponents()) applyComponentTheme(child);</span>
+        }
+<span class="nc bnc" id="L395" title="All 2 branches missed.">        if (component instanceof GamePanel gamePanel) gamePanel.refreshTheme();</span>
+<span class="nc bnc" id="L396" title="All 2 branches missed.">        if (component instanceof JComponent jc) jc.repaint();</span>
+<span class="nc" id="L397">    }</span>
+
+    private static Border remapBorder(Border border) {
+<span class="nc bnc" id="L400" title="All 2 branches missed.">        if (border instanceof LineBorder line) {</span>
+<span class="nc" id="L401">            Color mapped = remapColor(line.getLineColor());</span>
+<span class="nc bnc" id="L402" title="All 2 branches missed.">            return mapped == line.getLineColor() ? border</span>
+<span class="nc" id="L403">                    : BorderFactory.createLineBorder(mapped, line.getThickness(), line.getRoundedCorners());</span>
+        }
+<span class="nc bnc" id="L405" title="All 4 branches missed.">        if (border instanceof MatteBorder matte &amp;&amp; matte.getMatteColor() != null) {</span>
+<span class="nc" id="L406">            Color mapped = remapColor(matte.getMatteColor());</span>
+<span class="nc bnc" id="L407" title="All 2 branches missed.">            if (mapped != matte.getMatteColor()) {</span>
+<span class="nc" id="L408">                java.awt.Insets insets = matte.getBorderInsets();</span>
+<span class="nc" id="L409">                return BorderFactory.createMatteBorder(insets.top, insets.left, insets.bottom, insets.right, mapped);</span>
+            }
+        }
+<span class="nc bnc" id="L412" title="All 2 branches missed.">        if (border instanceof CompoundBorder compound) {</span>
+<span class="nc" id="L413">            Border outside = remapBorder(compound.getOutsideBorder());</span>
+<span class="nc" id="L414">            Border inside = remapBorder(compound.getInsideBorder());</span>
+<span class="nc bnc" id="L415" title="All 4 branches missed.">            if (outside != compound.getOutsideBorder() || inside != compound.getInsideBorder()) {</span>
+<span class="nc" id="L416">                return BorderFactory.createCompoundBorder(outside, inside);</span>
+            }
+        }
+<span class="nc" id="L419">        return border;</span>
+    }
+
+    public static void paintTabletop(Graphics2D g, Component component) {
+<span class="fc" id="L423">        g.setPaint(new GradientPaint(0, 0, BACKGROUND,</span>
+<span class="fc" id="L424">                component.getWidth(), component.getHeight(), BACKGROUND_END));</span>
+<span class="fc" id="L425">        g.fillRect(0, 0, component.getWidth(), component.getHeight());</span>
+<span class="fc" id="L426">    }</span>
+
+    private static Color playerColor(PlayerColor c, boolean light, boolean darkPalette) {
+<span class="fc bfc" id="L429" title="All 4 branches covered.">        return switch (c) {</span>
+<span class="pc bpc" id="L430" title="3 of 6 branches missed.">            case RED -&gt; new Color(darkPalette ? (light ? 0x59303B : 0x7C3547) : (light ? 0xFAD4D9 : 0xEF6877));</span>
+<span class="pc bpc" id="L431" title="3 of 6 branches missed.">            case GREEN -&gt; new Color(darkPalette ? (light ? 0x244A43 : 0x176C54) : (light ? 0xC8EBDD : 0x27A77F));</span>
+<span class="pc bpc" id="L432" title="3 of 6 branches missed.">            case YELLOW -&gt; new Color(darkPalette ? (light ? 0x594A2B : 0x8D6A1E) : (light ? 0xF7E9C5 : 0xDDAA28));</span>
+<span class="pc bpc" id="L433" title="3 of 6 branches missed.">            case BLUE -&gt; new Color(darkPalette ? (light ? 0x2E456B : 0x345AA8) : (light ? 0xD5E0FA : 0x527DE0));</span>
+        };
+    }
+
+    private static Color questionColor(QuestionLevel level, boolean darkPalette) {
+<span class="fc bfc" id="L438" title="All 3 branches covered.">        return switch (level) {</span>
+<span class="pc bpc" id="L439" title="1 of 2 branches missed.">            case EASY -&gt; new Color(darkPalette ? 0x68D391 : 0x2D8658);</span>
+<span class="pc bpc" id="L440" title="1 of 2 branches missed.">            case MEDIUM -&gt; new Color(darkPalette ? 0xFFAE62 : 0xB85A14);</span>
+<span class="pc bpc" id="L441" title="1 of 2 branches missed.">            case HARD -&gt; new Color(darkPalette ? 0xFF7A82 : 0xB73840);</span>
+        };
+    }
+
+<span class="fc" id="L445">    public static Color color(PlayerColor c) { return playerColor(c, false, darkMode); }</span>
+<span class="fc" id="L446">    public static Color light(PlayerColor c) { return playerColor(c, true, darkMode); }</span>
+<span class="pc bpc" id="L447" title="1 of 2 branches missed.">    public static Color dark(PlayerColor c) { return mix(color(c), Color.BLACK, darkMode ? 0.24 : 0.28); }</span>
+    /** High contrast version for small markers, progress fills and bright pawn faces. */
+    private static Color playerAccent(PlayerColor c, boolean darkPalette) {
+<span class="pc bpc" id="L450" title="1 of 2 branches missed.">        if (!darkPalette) return playerColor(c, false, false);</span>
+<span class="nc bnc" id="L451" title="All 4 branches missed.">        return switch (c) {</span>
+<span class="nc" id="L452">            case RED -&gt; new Color(0xFF8190);</span>
+<span class="nc" id="L453">            case GREEN -&gt; new Color(0x54D8B0);</span>
+<span class="nc" id="L454">            case YELLOW -&gt; new Color(0xFFD36C);</span>
+<span class="nc" id="L455">            case BLUE -&gt; new Color(0x8DB1FF);</span>
+        };
+    }
+<span class="fc" id="L458">    public static Color playerAccent(PlayerColor c) { return playerAccent(c, darkMode); }</span>
+<span class="pc bpc" id="L459" title="1 of 2 branches missed.">    public static Color ownerSymbol(PlayerColor c) { return darkMode ? playerAccent(c) : dark(c); }</span>
+<span class="pc bpc" id="L460" title="1 of 2 branches missed.">    public static Color playerRow(PlayerColor c) { return darkMode ? mix(PANEL, color(c), 0.20) : light(c); }</span>
+
+    /** A lighter in-hue highlight for the board's center pinwheel. */
+    public static Color pinwheelLight(PlayerColor c) {
+<span class="fc" id="L464">        return mix(color(c), WHITE, 0.38);</span>
+    }
+
+    /** Chooses readable foreground text for a filled color, using relative luminance. */
+    public static Color contrastText(Color background) {
+<span class="pc bpc" id="L469" title="2 of 4 branches missed.">        return luminance(background) &gt; 0.179 ? (darkMode ? TEXT_ON_LIGHT : TEXT) : WHITE;</span>
+    }
+
+    public static Color readableText(Color background, Color preferred) {
+<span class="fc bfc" id="L473" title="All 2 branches covered.">        return contrastRatio(background, preferred) &gt;= 4.5 ? preferred : contrastText(background);</span>
+    }
+
+    private static double contrastRatio(Color a, Color b) {
+<span class="fc" id="L477">        double la = luminance(a);</span>
+<span class="fc" id="L478">        double lb = luminance(b);</span>
+<span class="fc" id="L479">        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);</span>
+    }
+
+    private static double luminance(Color color) {
+<span class="fc" id="L483">        double r = linear(color.getRed() / 255.0);</span>
+<span class="fc" id="L484">        double g = linear(color.getGreen() / 255.0);</span>
+<span class="fc" id="L485">        double b = linear(color.getBlue() / 255.0);</span>
+<span class="fc" id="L486">        return 0.2126 * r + 0.7152 * g + 0.0722 * b;</span>
+    }
+
+    private static double linear(double channel) {
+<span class="pc bpc" id="L490" title="1 of 2 branches missed.">        return channel &lt;= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);</span>
+    }
+
+    public static Color color(QuestionLevel level) {
+<span class="fc" id="L494">        return questionColor(level, darkMode);</span>
+    }
+
+    /** Mixes two colours: amount 0 = a, 1 = b. */
+    public static Color mix(Color a, Color b, double amount) {
+<span class="fc" id="L499">        double k = 1 - amount;</span>
+<span class="fc" id="L500">        return new Color(</span>
+<span class="fc" id="L501">                (int) Math.round(a.getRed() * k + b.getRed() * amount),</span>
+<span class="fc" id="L502">                (int) Math.round(a.getGreen() * k + b.getGreen() * amount),</span>
+<span class="fc" id="L503">                (int) Math.round(a.getBlue() * k + b.getBlue() * amount));</span>
+    }
+
+    public static Color withAlpha(Color color, int alpha) {
+<span class="fc" id="L507">        return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.max(0, Math.min(255, alpha)));</span>
+    }
+
+    public static JLabel label(String text, Font font, Color color) {
+<span class="fc" id="L511">        JLabel l = new JLabel(text);</span>
+<span class="fc" id="L512">        l.setFont(font);</span>
+<span class="fc" id="L513">        l.setForeground(color);</span>
+<span class="fc" id="L514">        return l;</span>
+    }
+
+    public static JLabel centered(String text, Font font, Color color) {
+<span class="fc" id="L518">        JLabel l = label(text, font, color);</span>
+<span class="fc" id="L519">        l.setHorizontalAlignment(SwingConstants.CENTER);</span>
+<span class="fc" id="L520">        return l;</span>
+    }
+
+    public static ImageIcon assetIcon(String name) {
+<span class="fc" id="L524">        return assetIcon(name, 24);</span>
+    }
+
+    public static ImageIcon assetIcon(String name, int size) {
+<span class="fc" id="L528">        BufferedImage source = loadIcon(name);</span>
+<span class="fc" id="L529">        Image image = source.getScaledInstance(size, size, Image.SCALE_SMOOTH);</span>
+<span class="fc" id="L530">        return new ImageIcon(image);</span>
+    }
+
+    public static ImageIcon assetIcon(String name, int size, Color tint) {
+<span class="fc" id="L534">        BufferedImage source = loadIcon(name);</span>
+<span class="fc" id="L535">        BufferedImage colored = new BufferedImage(source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);</span>
+<span class="fc bfc" id="L536" title="All 2 branches covered.">        for (int y = 0; y &lt; source.getHeight(); y++) {</span>
+<span class="fc bfc" id="L537" title="All 2 branches covered.">            for (int x = 0; x &lt; source.getWidth(); x++) {</span>
+<span class="fc" id="L538">                int alpha = source.getRGB(x, y) &gt;&gt;&gt; 24;</span>
+<span class="fc" id="L539">                colored.setRGB(x, y, (alpha &lt;&lt; 24) | (tint.getRGB() &amp; 0x00FFFFFF));</span>
+            }
+        }
+<span class="fc" id="L542">        return new ImageIcon(colored.getScaledInstance(size, size, Image.SCALE_SMOOTH));</span>
+    }
+
+    private static BufferedImage loadIcon(String name) {
+<span class="fc" id="L546">        BufferedImage existing = ICONS.get(name);</span>
+<span class="fc bfc" id="L547" title="All 2 branches covered.">        if (existing != null) {</span>
+<span class="fc" id="L548">            return existing;</span>
+        }
+<span class="fc" id="L550">        URL resource = Theme.class.getResource(&quot;/com/eduludo/assets/icons/&quot; + name + &quot;.png&quot;);</span>
+<span class="pc bpc" id="L551" title="1 of 2 branches missed.">        if (resource == null) {</span>
+<span class="nc" id="L552">            throw new IllegalStateException(&quot;Missing visual asset: &quot; + name);</span>
+        }
+        try {
+<span class="fc" id="L555">            BufferedImage image = javax.imageio.ImageIO.read(resource);</span>
+<span class="fc" id="L556">            ICONS.put(name, image);</span>
+<span class="fc" id="L557">            return image;</span>
+<span class="nc" id="L558">        } catch (IOException e) {</span>
+<span class="nc" id="L559">            throw new IllegalStateException(&quot;Unable to load visual asset: &quot; + name, e);</span>
+        }
+    }
+
+    public static Border card() {
+<span class="nc" id="L564">        return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER, 1, true),</span>
+<span class="nc" id="L565">                BorderFactory.createEmptyBorder(14, 16, 14, 16));</span>
+    }
+
+    /** A rounded, softly shadowed surface for game-side cards and dialogs. */
+    public static final class CardPanel extends JPanel {
+        private static final long serialVersionUID = 1L;
+        private Color surface;
+
+        public CardPanel(LayoutManager layout) {
+<span class="fc" id="L574">            this(layout, PANEL);</span>
+<span class="fc" id="L575">        }</span>
+
+        public CardPanel(LayoutManager layout, Color surface) {
+<span class="fc" id="L578">            super(layout);</span>
+<span class="fc" id="L579">            this.surface = surface;</span>
+<span class="fc" id="L580">            setOpaque(false);</span>
+<span class="fc" id="L581">        }</span>
+
+        void refreshPalette() {
+<span class="nc" id="L584">            surface = remapColor(surface);</span>
+<span class="nc" id="L585">            repaint();</span>
+<span class="nc" id="L586">        }</span>
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+<span class="fc" id="L590">            Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L591">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
+<span class="fc" id="L592">            double inset = CARD_SHADOW_INSET;</span>
+<span class="fc" id="L593">            RoundRectangle2D card = new RoundRectangle2D.Double(inset, inset,</span>
+<span class="fc" id="L594">                    Math.max(0, getWidth() - inset * 2 - 1), Math.max(0, getHeight() - inset * 2 - 1),</span>
+                    RADIUS_LARGE, RADIUS_LARGE);
+<span class="fc" id="L596">            g.setColor(withAlpha(SHADOW, CARD_SHADOW_ALPHA));</span>
+<span class="fc" id="L597">            g.fill(new RoundRectangle2D.Double(inset + CARD_SHADOW_X, inset + CARD_SHADOW_Y, card.getWidth(), card.getHeight(),</span>
+                    RADIUS_LARGE, RADIUS_LARGE));
+<span class="fc" id="L599">            g.setColor(surface);</span>
+<span class="fc" id="L600">            g.fill(card);</span>
+<span class="fc" id="L601">            g.setColor(BORDER);</span>
+<span class="fc" id="L602">            g.draw(card);</span>
+<span class="fc" id="L603">            g.dispose();</span>
+<span class="fc" id="L604">            super.paintComponent(graphics);</span>
+<span class="fc" id="L605">        }</span>
+    }
+
+    public static &lt;T extends JComponent&gt; T padded(T c, int top, int left, int bottom, int right) {
+<span class="nc" id="L609">        c.setBorder(BorderFactory.createEmptyBorder(top, left, bottom, right));</span>
+<span class="nc" id="L610">        return c;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

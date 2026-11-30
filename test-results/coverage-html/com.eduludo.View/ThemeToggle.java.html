@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ThemeToggle.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">ThemeToggle.java</span></div><h1>ThemeToggle.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import javax.swing.BorderFactory;
+import javax.swing.JToggleButton;
+import java.awt.Dimension;
+
+/**
+ * The day/night switch, shared by every screen so the button looks and behaves the same everywhere.
+ * &lt;p&gt;
+ * It carries the client property {@code eduLudo.darkModeToggle}, which {@link Theme} looks for when the
+ * palette changes: every toggle on screen is then re-selected, re-coloured and re-labelled on its own.
+ * That is what keeps the button on one screen in step with {@code Ctrl+D} or with a toggle on another.
+ */
+public final class ThemeToggle extends JToggleButton {
+
+    private static final long serialVersionUID = 1L;
+
+<span class="fc" id="L18">    public ThemeToggle() {</span>
+<span class="fc" id="L19">        putClientProperty(&quot;eduLudo.darkModeToggle&quot;, Boolean.TRUE);</span>
+<span class="fc" id="L20">        setSelected(Theme.isDarkMode());</span>
+<span class="fc" id="L21">        setText(&quot;Dark mode&quot;);</span>
+<span class="fc" id="L22">        setIcon(new Theme.ModeIcon());</span>
+<span class="fc" id="L23">        setFont(Theme.BODY_BOLD);</span>
+<span class="pc bpc" id="L24" title="1 of 2 branches missed.">        setBackground(Theme.isDarkMode() ? Theme.PRIMARY : Theme.SECONDARY_BUTTON);</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">        setForeground(Theme.isDarkMode() ? Theme.WHITE : Theme.TEXT);</span>
+<span class="fc" id="L26">        setOpaque(true);</span>
+<span class="fc" id="L27">        setFocusPainted(false);</span>
+<span class="fc" id="L28">        setBorder(BorderFactory.createCompoundBorder(</span>
+<span class="fc" id="L29">                BorderFactory.createLineBorder(Theme.BORDER, 1, true),</span>
+<span class="fc" id="L30">                BorderFactory.createEmptyBorder(Theme.SPACE_4, Theme.SPACE_8, Theme.SPACE_4, Theme.SPACE_8)));</span>
+<span class="fc" id="L31">        setToolTipText(&quot;Switch between the day and night appearance (Ctrl+D)&quot;);</span>
+<span class="fc" id="L32">        getAccessibleContext().setAccessibleName(&quot;Dark mode&quot;);</span>
+<span class="fc" id="L33">        getAccessibleContext().setAccessibleDescription(&quot;Dark mode is &quot;</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">                + (Theme.isDarkMode() ? &quot;on&quot; : &quot;off&quot;) + &quot;. Activate to change the theme.&quot;);</span>
+<span class="pc" id="L35">        addActionListener(event -&gt; Theme.setDarkMode(isSelected()));</span>
+<span class="fc" id="L36">        setPreferredSize(new Dimension(132, 44));</span>
+<span class="fc" id="L37">    }</span>
+
+    /**
+     * A toggle sized for a screen footer, where it sits beside the Back or Close button.
+     * The extra right inset keeps it off the summary text that shares the footer: those footers use a
+     * {@code BorderLayout} with no gap, so the space has to come from the button itself.
+     */
+    public static ThemeToggle forFooter() {
+<span class="fc" id="L45">        ThemeToggle toggle = new ThemeToggle();</span>
+<span class="fc" id="L46">        toggle.setBorder(BorderFactory.createCompoundBorder(</span>
+<span class="fc" id="L47">                BorderFactory.createEmptyBorder(0, 0, 0, Theme.SPACE_12),</span>
+<span class="fc" id="L48">                toggle.getBorder()));</span>
+<span class="fc" id="L49">        toggle.setPreferredSize(new Dimension(132 + Theme.SPACE_12, 40));</span>
+<span class="fc" id="L50">        return toggle;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

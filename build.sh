@@ -1,16 +1,24 @@
 #!/usr/bin/env sh
 # =============================================================================
 #  EduLudo build (macOS / Linux / Git Bash). Needs only a JDK 17 or newer.
-#    ./build.sh        compile, run all tests, create dist/EduLudo.jar
+#  The test tools (JUnit 5, JaCoCo) are in the lib folder.
+#    ./build.sh        compile, run all JUnit 5 tests and the Swing checks with
+#                      coverage, create dist/EduLudo.jar
 # =============================================================================
 set -e
 cd "$(dirname "$0")"
 
 command -v javac >/dev/null 2>&1 || { echo "[ERROR] javac not found. Install a JDK 17+."; exit 1; }
+JUNIT=lib/junit-platform-console-standalone-1.11.4.jar
+JACOCO_AGENT=lib/org.jacoco.agent-0.8.12-runtime.jar
+JACOCO_CLI=lib/org.jacoco.cli-0.8.12-nodeps.jar
+for f in "$JUNIT" "$JACOCO_AGENT" "$JACOCO_CLI"; do
+    [ -f "$f" ] || { echo "[ERROR] Missing $f"; exit 1; }
+done
 
 echo "=== Cleaning"
 rm -rf build dist/EduLudo.jar
-mkdir -p build/classes build/test-classes dist
+mkdir -p build/classes build/test-classes build/coverage dist
 
 SEP=":"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac
@@ -22,12 +30,25 @@ cp -R src/main/resources/. build/classes/
 
 echo "=== Compiling tests"
 find src/test/java -name "*.java" | sed 's/.*/"&"/' > build/test-sources.txt
-javac --release 17 -encoding UTF-8 -Xlint:all -cp build/classes -d build/test-classes @build/test-sources.txt
+javac --release 17 -encoding UTF-8 -Xlint:all -cp "build/classes${SEP}${JUNIT}" -d build/test-classes @build/test-sources.txt
 
-echo "=== Running tests"
-java -Djava.awt.headless=true -cp "build/classes${SEP}build/test-classes" com.eduludo.testing.TestRunner --scan build/test-classes
+echo "=== Running JUnit 5 tests (with JaCoCo coverage)"
+java -Djava.awt.headless=true -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec -jar "$JUNIT" execute \
+    --class-path "build/classes${SEP}build/test-classes" --scan-class-path --disable-banner --details=tree \
+    --reports-dir=build/test-reports
+
+echo "=== Running Swing interaction checks"
+for check in Iteration1Check Iteration2Check; do
+    java -Djava.awt.headless=true -Deduludo.ui.out=build/ui \
+        -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec,append=true \
+        -cp "build/classes${SEP}build/test-classes" "com.eduludo.Model.$check"
+done
+
+echo "=== Coverage report (build/coverage/index.html)"
+java -jar "$JACOCO_CLI" report build/coverage/jacoco.exec --classfiles build/classes --sourcefiles src/main/java \
+    --html build/coverage --csv build/coverage/coverage.csv --name EduLudo --quiet
+java -cp build/test-classes com.eduludo.tools.CoverageSummary build/coverage/coverage.csv
 
 echo "=== Creating dist/EduLudo.jar"
 jar --create --file dist/EduLudo.jar --main-class com.eduludo.App -C build/classes .
 echo "Done: dist/EduLudo.jar  (run with: java -jar dist/EduLudo.jar)"
-

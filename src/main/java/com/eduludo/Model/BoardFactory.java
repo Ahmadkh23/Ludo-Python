@@ -38,6 +38,28 @@ public final class BoardFactory {
         return board;
     }
 
+    /**
+     * Rebuilds the board of a saved game: the fixed layout plus the random squares it had.
+     *
+     * @throws IllegalArgumentException if a saved square is not a free square of the shared tracks
+     */
+    public static Board restore(Difficulty difficulty, List<GameSnapshot.SpecialSquare> specialSquares) {
+        Board board = createLayout(difficulty);
+        for (GameSnapshot.SpecialSquare s : specialSquares) {
+            Square square = board.square(new Cell(s.row(), s.col()));
+            if (square == null || square.type() != SquareType.REGULAR || !board.trackCells().contains(square.cell())) {
+                throw new IllegalArgumentException("The saved board has a special square in an invalid place: "
+                        + s.row() + "," + s.col());
+            }
+            switch (s.type()) {
+                case SAFE -> square.makeSafe();
+                case QUESTION -> square.makeQuestion(s.level());
+                default -> square.makeSurprise();
+            }
+        }
+        return board;
+    }
+
     /** Builds only the fixed layout (tracks, START, ARROW and HOME squares) with no random squares. */
     public static Board createLayout(Difficulty difficulty) {
         int n = difficulty.gridSize();

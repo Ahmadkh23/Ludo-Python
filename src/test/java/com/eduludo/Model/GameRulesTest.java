@@ -1,16 +1,16 @@
 package com.eduludo.Model;
 
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertFalse;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Rules of play and edge cases, driven by scripted dice so every case is reproducible. */
 public class GameRulesTest {

@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Controller</a> &gt; <span class="el_source">AppController.java</span></div><h1>AppController.java</h1><pre class="source lang-java linenums">package com.eduludo.Controller;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.Game;
+import com.eduludo.Model.GameRecord;
+import com.eduludo.Model.GameSnapshot;
+import com.eduludo.Model.QuestionLevel;
+import com.eduludo.Model.ai.ComputerPlayer;
+import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.SavedGameRepository;
+import com.eduludo.security.AuthService;
+import com.eduludo.service.QuestionService;
+import com.eduludo.service.stats.PlayerStandingsReport;
+import com.eduludo.service.stats.StatisticsReport;
+import com.eduludo.service.stats.StatisticsService;
+import com.eduludo.View.AdminPanel;
+import com.eduludo.View.Dialogs;
+import com.eduludo.View.GamePanel;
+import com.eduludo.View.HistoryPanel;
+import com.eduludo.View.MainFrame;
+import com.eduludo.View.ReportTableAdapter;
+import com.eduludo.View.SetupPanel;
+import com.eduludo.View.StartPanel;
+import com.eduludo.View.StatisticsPanel;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.stream.Collectors;
+
+/**
+ * Main controller: owns the window and the screens, and moves between them
+ * (start, setup, game, history, statistics, question manager). It also resumes a saved game.
+ */
+public final class AppController implements StartPanel.Actions, SetupPanel.Actions, GameController.Exit,
+        StatisticsPanel.Actions {
+
+    private final QuestionService questions;
+    private final HistoryRepository history;
+    private final SavedGameRepository savedGames;
+    private final StatisticsService statistics;
+    private final MainFrame frame;
+    private final StartPanel startPanel;
+    private final SetupPanel setupPanel;
+<span class="nc" id="L48">    private final GamePanel gamePanel = new GamePanel();</span>
+    private final HistoryPanel historyPanel;
+    private final StatisticsPanel statisticsPanel;
+    private final AdminController adminController;
+<span class="nc" id="L52">    private final Random random = new SecureRandom();</span>
+    private GameController current;
+    private Difficulty lastDifficulty;
+    private List&lt;Game.PlayerSpec&gt; lastPlayers;
+
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
+<span class="nc" id="L58">                         SavedGameRepository savedGames) {</span>
+<span class="nc" id="L59">        this.questions = questions;</span>
+<span class="nc" id="L60">        this.history = history;</span>
+<span class="nc" id="L61">        this.savedGames = savedGames;</span>
+<span class="nc" id="L62">        this.statistics = new StatisticsService(history);</span>
+<span class="nc" id="L63">        this.frame = new MainFrame(this::exit);</span>
+<span class="nc" id="L64">        this.startPanel = new StartPanel(this);</span>
+<span class="nc" id="L65">        this.setupPanel = new SetupPanel(this);</span>
+<span class="nc" id="L66">        this.historyPanel = new HistoryPanel(this::showStart);</span>
+<span class="nc" id="L67">        this.statisticsPanel = new StatisticsPanel(this);</span>
+<span class="nc" id="L68">        AdminPanel adminPanel = new AdminPanel();</span>
+<span class="nc" id="L69">        this.adminController = new AdminController(auth, questions, adminPanel, frame, this::showStart);</span>
+<span class="nc" id="L70">        frame.addScreen(MainFrame.START, startPanel);</span>
+<span class="nc" id="L71">        frame.addScreen(MainFrame.SETUP, setupPanel);</span>
+<span class="nc" id="L72">        frame.addScreen(MainFrame.GAME, gamePanel);</span>
+<span class="nc" id="L73">        frame.addScreen(MainFrame.HISTORY, historyPanel);</span>
+<span class="nc" id="L74">        frame.addScreen(MainFrame.STATISTICS, statisticsPanel);</span>
+<span class="nc" id="L75">        frame.addScreen(MainFrame.ADMIN, adminPanel);</span>
+<span class="nc" id="L76">    }</span>
+
+    public void show() {
+<span class="nc" id="L79">        showStart();</span>
+<span class="nc" id="L80">        frame.setVisible(true);</span>
+<span class="nc" id="L81">    }</span>
+
+    public void showStart() {
+<span class="nc" id="L84">        Map&lt;QuestionLevel, Integer&gt; counts = questions.countByLevel();</span>
+<span class="nc" id="L85">        int total = counts.values().stream().mapToInt(Integer::intValue).sum();</span>
+<span class="nc" id="L86">        startPanel.setBankInfo(&quot;Question bank: &quot; + total + &quot; questions (easy &quot; + counts.get(QuestionLevel.EASY)</span>
+<span class="nc" id="L87">                + &quot;, medium &quot; + counts.get(QuestionLevel.MEDIUM) + &quot;, hard &quot; + counts.get(QuestionLevel.HARD) + &quot;)&quot;);</span>
+<span class="nc" id="L88">        refreshSavedGame();</span>
+<span class="nc" id="L89">        frame.show(MainFrame.START);</span>
+<span class="nc" id="L90">    }</span>
+
+    /** Enables &quot;Resume saved game&quot; and describes the saved game, or disables it if there is none. */
+    private void refreshSavedGame() {
+        try {
+<span class="nc" id="L95">            Optional&lt;GameSnapshot&gt; saved = savedGames.load();</span>
+<span class="nc" id="L96">            startPanel.setSavedGame(saved.isPresent(), saved.map(AppController::describe).orElse(&quot;&quot;));</span>
+<span class="nc" id="L97">        } catch (RuntimeException e) {</span>
+            // A damaged file is reported when the player tries to resume it.
+<span class="nc" id="L99">            startPanel.setSavedGame(savedGames.exists(), &quot;a saved game (the file may be damaged)&quot;);</span>
+<span class="nc" id="L100">        }</span>
+<span class="nc" id="L101">    }</span>
+
+    private static String describe(GameSnapshot s) {
+<span class="nc" id="L104">        return s.difficulty().displayName() + &quot; game of &quot;</span>
+<span class="nc" id="L105">                + s.players().stream().map(GameSnapshot.PlayerState::name).collect(Collectors.joining(&quot;, &quot;))</span>
+<span class="nc" id="L106">                + &quot;, played for &quot; + GameRecord.formatSeconds(s.elapsedSeconds());</span>
+    }
+
+    // ------------------------------------------------------------------ start screen
+
+    @Override
+    public void newGame() {
+<span class="nc" id="L113">        frame.show(MainFrame.SETUP);</span>
+<span class="nc" id="L114">    }</span>
+
+    @Override
+    public void resumeGame() {
+        GameSnapshot snapshot;
+        Game game;
+        try {
+<span class="nc" id="L121">            Optional&lt;GameSnapshot&gt; saved = savedGames.load();</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">            if (saved.isEmpty()) {</span>
+<span class="nc" id="L123">                Dialogs.info(frame, &quot;Resume saved game&quot;, &quot;There is no saved game.&quot;);</span>
+<span class="nc" id="L124">                refreshSavedGame();</span>
+<span class="nc" id="L125">                return;</span>
+            }
+<span class="nc" id="L127">            snapshot = saved.get();</span>
+<span class="nc" id="L128">            game = Game.restore(snapshot, questions, random, System::currentTimeMillis);</span>
+<span class="nc" id="L129">        } catch (RuntimeException e) {</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">            if (Dialogs.confirm(frame, &quot;Resume saved game&quot;, &quot;The saved game could not be opened:\n&quot; + e.getMessage()</span>
+                    + &quot;\n\nDelete the saved game?&quot;)) {
+<span class="nc" id="L132">                savedGames.delete();</span>
+            }
+<span class="nc" id="L134">            refreshSavedGame();</span>
+<span class="nc" id="L135">            return;</span>
+<span class="nc" id="L136">        }</span>
+        // The game continues on screen now; the save is used up, so the same game cannot be resumed twice.
+<span class="nc" id="L138">        savedGames.delete();</span>
+<span class="nc" id="L139">        lastDifficulty = snapshot.difficulty();</span>
+<span class="nc" id="L140">        lastPlayers = snapshot.players().stream()</span>
+<span class="nc" id="L141">                .map(p -&gt; new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();</span>
+<span class="nc" id="L142">        play(game);</span>
+<span class="nc" id="L143">    }</span>
+
+    @Override
+    public void statistics() {
+<span class="nc" id="L147">        levelChanged(null);</span>
+<span class="nc" id="L148">        frame.show(MainFrame.STATISTICS);</span>
+<span class="nc" id="L149">    }</span>
+
+    @Override
+    public void history() {
+        try {
+<span class="nc" id="L154">            historyPanel.setRecords(history.findAll());</span>
+<span class="nc" id="L155">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L156">            Dialogs.error(frame, &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
+<span class="nc" id="L157">        }</span>
+<span class="nc" id="L158">        frame.show(MainFrame.HISTORY);</span>
+<span class="nc" id="L159">    }</span>
+
+    @Override
+    public void questionManager() {
+<span class="nc" id="L163">        adminController.open();</span>
+<span class="nc" id="L164">    }</span>
+
+    @Override
+    public void rules() {
+<span class="nc" id="L168">        Dialogs.rules(frame);</span>
+<span class="nc" id="L169">    }</span>
+
+    @Override
+    public void exit() {
+<span class="nc bnc" id="L173" title="All 6 branches missed.">        if (current != null &amp;&amp; current.isRunning() &amp;&amp; !current.confirmLeave(&quot;Exit&quot;)) {</span>
+<span class="nc" id="L174">            return;</span>
+        }
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if (current != null) {</span>
+<span class="nc" id="L177">            current.stop();</span>
+        }
+<span class="nc" id="L179">        frame.dispose();</span>
+<span class="nc" id="L180">        System.exit(0);</span>
+<span class="nc" id="L181">    }</span>
+
+    // ------------------------------------------------------------------ statistics screen
+
+    @Override
+    public void levelChanged(Difficulty level) {
+        List&lt;GameRecord&gt; games;
+        try {
+<span class="nc" id="L189">            games = statistics.games();</span>
+<span class="nc" id="L190">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L191">            Dialogs.error(frame, &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
+<span class="nc" id="L192">            games = List.of();</span>
+<span class="nc" id="L193">        }</span>
+<span class="nc" id="L194">        List&lt;ReportTableAdapter&lt;?&gt;&gt; tables = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L195" title="All 2 branches missed.">        for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {</span>
+<span class="nc" id="L196">            tables.add(ReportTableAdapter.of(report, games));</span>
+<span class="nc" id="L197">        }</span>
+<span class="nc" id="L198">        statisticsPanel.show(level, statistics.overview(games, level), tables,</span>
+<span class="nc" id="L199">                new PlayerStandingsReport(level).build(games));</span>
+<span class="nc" id="L200">    }</span>
+
+    // ------------------------------------------------------------------ setup screen
+
+    @Override
+    public void startGame(Difficulty difficulty, List&lt;Game.PlayerSpec&gt; players) {
+        Game game;
+        try {
+<span class="nc" id="L208">            Game.Builder builder = Game.builder().difficulty(difficulty).questions(questions).random(random);</span>
+<span class="nc bnc" id="L209" title="All 2 branches missed.">            for (Game.PlayerSpec p : players) {</span>
+<span class="nc" id="L210">                builder.addPlayer(p.name(), p.color(), p.computer());</span>
+<span class="nc" id="L211">            }</span>
+<span class="nc" id="L212">            game = builder.build();</span>
+<span class="nc" id="L213">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L214">            Dialogs.error(frame, e.getMessage());</span>
+<span class="nc" id="L215">            return;</span>
+<span class="nc" id="L216">        }</span>
+<span class="nc" id="L217">        lastDifficulty = difficulty;</span>
+<span class="nc" id="L218">        lastPlayers = List.copyOf(players);</span>
+<span class="nc" id="L219">        play(game);</span>
+<span class="nc" id="L220">    }</span>
+
+    private void play(Game game) {
+<span class="nc" id="L223">        current = new GameController(game, gamePanel, new ComputerPlayer(random), history, savedGames, this);</span>
+<span class="nc" id="L224">        frame.show(MainFrame.GAME);</span>
+<span class="nc" id="L225">        current.start();</span>
+<span class="nc" id="L226">    }</span>
+
+    @Override
+    public void back() {
+<span class="nc" id="L230">        showStart();</span>
+<span class="nc" id="L231">    }</span>
+
+    // ------------------------------------------------------------------ game screen
+
+    @Override
+    public void gameEnded(boolean playAgain) {
+<span class="nc" id="L237">        current = null;</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        if (playAgain) {</span>
+<span class="nc" id="L239">            setupPanel.prefill(lastDifficulty, lastPlayers);</span>
+<span class="nc" id="L240">            startGame(lastDifficulty, lastPlayers);</span>
+        } else {
+<span class="nc" id="L242">            showStart();</span>
+        }
+<span class="nc" id="L244">    }</span>
+
+    @Override
+    public void gameQuit() {
+<span class="nc" id="L248">        current = null;</span>
+<span class="nc" id="L249">        showStart();</span>
+<span class="nc" id="L250">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

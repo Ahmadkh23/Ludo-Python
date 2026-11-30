@@ -1,9 +1,9 @@
 package com.eduludo.Model;
 
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Random;
-import static com.eduludo.testing.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /** Regression checks derived from the course brief and lecturer answers. */
 public class Iteration1RegressionTest {

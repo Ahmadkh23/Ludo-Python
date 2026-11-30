@@ -5,6 +5,7 @@ import com.eduludo.persistence.CsvHistoryRepository;
 import com.eduludo.persistence.DataPaths;
 import com.eduludo.persistence.EncryptedQuestionRepository;
 import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.JsonSavedGameRepository;
 import com.eduludo.persistence.QuestionRepository;
 import com.eduludo.security.AuthService;
 import com.eduludo.security.CryptoBox;
@@ -66,7 +67,7 @@ public final class App {
         }
         CsvHistoryRepository.seedFromCourseTemplate(paths.history());
         HistoryRepository history = new CsvHistoryRepository(paths.history());
-        new AppController(questions, auth, history).show();
+        new AppController(questions, auth, history, new JsonSavedGameRepository(paths.savedGame())).show();
     }
 
     /** Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions. */

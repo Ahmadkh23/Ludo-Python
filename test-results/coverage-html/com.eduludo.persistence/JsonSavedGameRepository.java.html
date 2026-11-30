@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JsonSavedGameRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">JsonSavedGameRepository.java</span></div><h1>JsonSavedGameRepository.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameSnapshot;
+import com.eduludo.Model.PlayerColor;
+import com.eduludo.Model.QuestionLevel;
+import com.eduludo.Model.SquareType;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Keeps the saved game as a readable JSON file ({@code saved-game.json} in the data folder).
+ * The file is written to a temporary file first and then moved into place, so a crash while saving
+ * never leaves half a file behind.
+ */
+public final class JsonSavedGameRepository implements SavedGameRepository {
+
+    private final Path file;
+
+<span class="fc" id="L30">    public JsonSavedGameRepository(Path file) {</span>
+<span class="fc" id="L31">        this.file = file;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    public void save(GameSnapshot snapshot) {
+        try {
+<span class="fc" id="L37">            Files.createDirectories(file.toAbsolutePath().getParent());</span>
+<span class="fc" id="L38">            Path tmp = file.resolveSibling(file.getFileName() + &quot;.tmp&quot;);</span>
+<span class="fc" id="L39">            Files.writeString(tmp, MiniJson.write(toJson(snapshot)), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L40">            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);</span>
+<span class="nc" id="L41">        } catch (IOException e) {</span>
+<span class="nc" id="L42">            throw new UncheckedIOException(&quot;The game could not be saved: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L43">        }</span>
+<span class="fc" id="L44">    }</span>
+
+    @Override
+    public Optional&lt;GameSnapshot&gt; load() {
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (!Files.exists(file)) {</span>
+<span class="fc" id="L49">            return Optional.empty();</span>
+        }
+        String text;
+        try {
+<span class="fc" id="L53">            text = Files.readString(file, StandardCharsets.UTF_8);</span>
+<span class="nc" id="L54">        } catch (IOException e) {</span>
+<span class="nc" id="L55">            throw new UncheckedIOException(&quot;The saved game could not be read: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L56">        }</span>
+        try {
+<span class="fc" id="L58">            return Optional.of(fromJson(MiniJson.parse(text)));</span>
+<span class="fc" id="L59">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L60">            throw new IllegalArgumentException(&quot;The saved game file is damaged: &quot; + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public boolean exists() {
+<span class="fc" id="L66">        return Files.exists(file);</span>
+    }
+
+    @Override
+    public void delete() {
+        try {
+<span class="fc" id="L72">            Files.deleteIfExists(file);</span>
+<span class="nc" id="L73">        } catch (IOException e) {</span>
+<span class="nc" id="L74">            throw new UncheckedIOException(&quot;The saved game could not be deleted: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L75">        }</span>
+<span class="fc" id="L76">    }</span>
+
+    // ------------------------------------------------------------------ JSON mapping
+
+    static Map&lt;String, Object&gt; toJson(GameSnapshot s) {
+<span class="fc" id="L81">        Map&lt;String, Object&gt; root = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L82">        root.put(&quot;version&quot;, s.version());</span>
+<span class="fc" id="L83">        root.put(&quot;difficulty&quot;, s.difficulty().name());</span>
+<span class="fc" id="L84">        root.put(&quot;startedAtMillis&quot;, s.startedAtMillis());</span>
+<span class="fc" id="L85">        root.put(&quot;elapsedSeconds&quot;, s.elapsedSeconds());</span>
+<span class="fc" id="L86">        root.put(&quot;currentPlayer&quot;, s.currentPlayer());</span>
+<span class="fc" id="L87">        root.put(&quot;consecutiveSixes&quot;, s.consecutiveSixes());</span>
+<span class="fc" id="L88">        root.put(&quot;extraTurnOwed&quot;, s.extraTurnOwed());</span>
+<span class="fc" id="L89">        root.put(&quot;bonusRollPending&quot;, s.bonusRollPending());</span>
+<span class="fc" id="L90">        root.put(&quot;bonusRollActive&quot;, s.bonusRollActive());</span>
+<span class="fc" id="L91">        List&lt;Object&gt; players = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        for (GameSnapshot.PlayerState p : s.players()) {</span>
+<span class="fc" id="L93">            Map&lt;String, Object&gt; seat = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L94">            seat.put(&quot;name&quot;, p.name());</span>
+<span class="fc" id="L95">            seat.put(&quot;color&quot;, p.color().name());</span>
+<span class="fc" id="L96">            seat.put(&quot;computer&quot;, p.computer());</span>
+<span class="fc" id="L97">            seat.put(&quot;skipNextTurn&quot;, p.skipNextTurn());</span>
+<span class="fc" id="L98">            seat.put(&quot;positions&quot;, new ArrayList&lt;Object&gt;(p.positions()));</span>
+<span class="fc" id="L99">            players.add(seat);</span>
+<span class="fc" id="L100">        }</span>
+<span class="fc" id="L101">        root.put(&quot;players&quot;, players);</span>
+<span class="fc" id="L102">        root.put(&quot;finishOrder&quot;, new ArrayList&lt;Object&gt;(s.finishOrder().stream().map(Enum::name).toList()));</span>
+<span class="fc" id="L103">        List&lt;Object&gt; squares = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        for (GameSnapshot.SpecialSquare sq : s.specialSquares()) {</span>
+<span class="fc" id="L105">            Map&lt;String, Object&gt; m = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L106">            m.put(&quot;row&quot;, sq.row());</span>
+<span class="fc" id="L107">            m.put(&quot;col&quot;, sq.col());</span>
+<span class="fc" id="L108">            m.put(&quot;type&quot;, sq.type().name());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">            m.put(&quot;level&quot;, sq.level() == null ? null : sq.level().name());</span>
+<span class="fc" id="L110">            squares.add(m);</span>
+<span class="fc" id="L111">        }</span>
+<span class="fc" id="L112">        root.put(&quot;specialSquares&quot;, squares);</span>
+<span class="fc" id="L113">        return root;</span>
+    }
+
+    static GameSnapshot fromJson(Object json) {
+<span class="fc" id="L117">        Map&lt;?, ?&gt; root = map(json);</span>
+<span class="fc" id="L118">        List&lt;GameSnapshot.PlayerState&gt; players = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        for (Object o : list(root.get(&quot;players&quot;))) {</span>
+<span class="fc" id="L120">            Map&lt;?, ?&gt; seat = map(o);</span>
+<span class="fc" id="L121">            List&lt;Integer&gt; positions = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            for (Object pos : list(seat.get(&quot;positions&quot;))) {</span>
+<span class="fc" id="L123">                positions.add(toInt(pos));</span>
+<span class="fc" id="L124">            }</span>
+<span class="fc" id="L125">            players.add(new GameSnapshot.PlayerState(string(seat.get(&quot;name&quot;)),</span>
+<span class="fc" id="L126">                    PlayerColor.valueOf(string(seat.get(&quot;color&quot;))), bool(seat.get(&quot;computer&quot;)),</span>
+<span class="fc" id="L127">                    bool(seat.get(&quot;skipNextTurn&quot;)), positions));</span>
+<span class="fc" id="L128">        }</span>
+<span class="fc" id="L129">        List&lt;PlayerColor&gt; finishOrder = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        for (Object c : list(root.get(&quot;finishOrder&quot;))) {</span>
+<span class="nc" id="L131">            finishOrder.add(PlayerColor.valueOf(string(c)));</span>
+<span class="nc" id="L132">        }</span>
+<span class="fc" id="L133">        List&lt;GameSnapshot.SpecialSquare&gt; squares = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        for (Object o : list(root.get(&quot;specialSquares&quot;))) {</span>
+<span class="fc" id="L135">            Map&lt;?, ?&gt; m = map(o);</span>
+<span class="fc" id="L136">            Object level = m.get(&quot;level&quot;);</span>
+<span class="fc" id="L137">            squares.add(new GameSnapshot.SpecialSquare(toInt(m.get(&quot;row&quot;)), toInt(m.get(&quot;col&quot;)),</span>
+<span class="fc" id="L138">                    SquareType.valueOf(string(m.get(&quot;type&quot;))),</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">                    level == null ? null : QuestionLevel.valueOf(string(level))));</span>
+<span class="fc" id="L140">        }</span>
+<span class="fc" id="L141">        return new GameSnapshot(toInt(root.get(&quot;version&quot;)), Difficulty.valueOf(string(root.get(&quot;difficulty&quot;))),</span>
+<span class="fc" id="L142">                toLong(root.get(&quot;startedAtMillis&quot;)), toLong(root.get(&quot;elapsedSeconds&quot;)),</span>
+<span class="fc" id="L143">                toInt(root.get(&quot;currentPlayer&quot;)), toInt(root.get(&quot;consecutiveSixes&quot;)),</span>
+<span class="fc" id="L144">                bool(root.get(&quot;extraTurnOwed&quot;)), bool(root.get(&quot;bonusRollPending&quot;)),</span>
+<span class="fc" id="L145">                bool(root.get(&quot;bonusRollActive&quot;)), players, finishOrder, squares);</span>
+    }
+
+    private static Map&lt;?, ?&gt; map(Object o) {
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (o instanceof Map&lt;?, ?&gt; m) {</span>
+<span class="fc" id="L150">            return m;</span>
+        }
+<span class="fc" id="L152">        throw new IllegalArgumentException(&quot;expected an object&quot;);</span>
+    }
+
+    private static List&lt;?&gt; list(Object o) {
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (o instanceof List&lt;?&gt; l) {</span>
+<span class="fc" id="L157">            return l;</span>
+        }
+<span class="fc" id="L159">        throw new IllegalArgumentException(&quot;expected a list&quot;);</span>
+    }
+
+    private static String string(Object o) {
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">        if (o instanceof String s) {</span>
+<span class="fc" id="L164">            return s;</span>
+        }
+<span class="nc" id="L166">        throw new IllegalArgumentException(&quot;expected text&quot;);</span>
+    }
+
+    private static boolean bool(Object o) {
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if (o instanceof Boolean b) {</span>
+<span class="fc" id="L171">            return b;</span>
+        }
+<span class="nc" id="L173">        throw new IllegalArgumentException(&quot;expected true or false&quot;);</span>
+    }
+
+    private static long toLong(Object o) {
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">        if (o instanceof Long l) {</span>
+<span class="fc" id="L178">            return l;</span>
+        }
+<span class="nc" id="L180">        throw new IllegalArgumentException(&quot;expected a whole number&quot;);</span>
+    }
+
+    private static int toInt(Object o) {
+<span class="fc" id="L184">        long value = toLong(o);</span>
+<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        if (value &lt; Integer.MIN_VALUE || value &gt; Integer.MAX_VALUE) {</span>
+<span class="nc" id="L186">            throw new IllegalArgumentException(&quot;number out of range&quot;);</span>
+        }
+<span class="fc" id="L188">        return (int) value;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

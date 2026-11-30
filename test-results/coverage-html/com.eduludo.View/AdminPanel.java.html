@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">AdminPanel.java</span></div><h1>AdminPanel.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Question;
+import com.eduludo.Model.QuestionLevel;
+
+import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.RowFilter;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableRowSorter;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/** Question management wizard (admin only): list, search, add, edit and delete questions. */
+public final class AdminPanel extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Implemented by the AdminController. */
+    public interface Actions {
+        void add();
+
+        void edit(Question q);
+
+        void delete(Question q);
+
+        /** Takes back the last add, edit or delete. */
+        void undo();
+
+        /** Carries out again the change that was undone last. */
+        void redo();
+
+        void changePassword();
+
+        void logout();
+    }
+
+<span class="fc" id="L50">    private final Model model = new Model();</span>
+<span class="fc" id="L51">    private final JTable table = new JTable(model) {</span>
+        private static final long serialVersionUID = 1L;
+
+        /** Shows the full text of long cells (question text, answers) on hover. */
+        @Override
+        public String getToolTipText(java.awt.event.MouseEvent e) {
+<span class="nc" id="L57">            int row = rowAtPoint(e.getPoint());</span>
+<span class="nc" id="L58">            int col = columnAtPoint(e.getPoint());</span>
+<span class="nc bnc" id="L59" title="All 4 branches missed.">            if (row &lt; 0 || col &lt; 2) {</span>
+<span class="nc" id="L60">                return null;</span>
+            }
+<span class="nc" id="L62">            Object v = getValueAt(row, col);</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            return v == null ? null : &quot;&lt;html&gt;&lt;body style='width:380px'&gt;&quot; + escapeHtml(v.toString()) + &quot;&lt;/body&gt;&lt;/html&gt;&quot;;</span>
+        }
+    };
+<span class="fc" id="L66">    private final transient TableRowSorter&lt;Model&gt; sorter = new TableRowSorter&lt;&gt;(model);</span>
+<span class="fc" id="L67">    private final JLabel status = Theme.label(&quot; &quot;, Theme.BODY, Theme.MUTED);</span>
+<span class="fc" id="L68">    private final JTextField search = new JTextField(18);</span>
+<span class="fc" id="L69">    private final JComboBox&lt;String&gt; levelFilter = new JComboBox&lt;&gt;(new String[] {&quot;All levels&quot;, &quot;Easy&quot;, &quot;Medium&quot;, &quot;Hard&quot;});</span>
+<span class="fc" id="L70">    private final RoundButton undo = RoundButton.secondary(&quot;Undo&quot;);</span>
+<span class="fc" id="L71">    private final RoundButton redo = RoundButton.secondary(&quot;Redo&quot;);</span>
+    private transient Actions actions;
+
+    public AdminPanel() {
+<span class="fc" id="L75">        super(new BorderLayout(0, 12));</span>
+<span class="fc" id="L76">        setOpaque(false);</span>
+<span class="fc" id="L77">        setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));</span>
+
+<span class="fc" id="L79">        JPanel top = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L80">        top.setOpaque(false);</span>
+<span class="fc" id="L81">        JLabel title = Theme.label(&quot;Question manager&quot;, Theme.HEADING, Theme.TEXT);</span>
+<span class="fc" id="L82">        title.setIcon(Theme.assetIcon(&quot;admin&quot;, 28, Theme.PRIMARY));</span>
+<span class="fc" id="L83">        top.add(title, BorderLayout.WEST);</span>
+<span class="fc" id="L84">        JPanel filters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="fc" id="L85">        filters.setOpaque(false);</span>
+<span class="fc" id="L86">        filters.add(Theme.label(&quot;Search:&quot;, Theme.BODY, Theme.MUTED));</span>
+<span class="fc" id="L87">        filters.add(search);</span>
+<span class="fc" id="L88">        filters.add(levelFilter);</span>
+<span class="fc" id="L89">        top.add(filters, BorderLayout.EAST);</span>
+<span class="fc" id="L90">        add(top, BorderLayout.NORTH);</span>
+
+<span class="fc" id="L92">        table.setRowHeight(26);</span>
+<span class="fc" id="L93">        table.setFont(Theme.BODY);</span>
+<span class="fc" id="L94">        table.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L95">        table.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L96">        table.setGridColor(Theme.BORDER);</span>
+<span class="fc" id="L97">        table.setSelectionBackground(Theme.SECONDARY_BUTTON);</span>
+<span class="fc" id="L98">        table.setSelectionForeground(Theme.TEXT);</span>
+<span class="fc" id="L99">        table.setShowVerticalLines(false);</span>
+<span class="fc" id="L100">        table.getTableHeader().setFont(Theme.BODY_BOLD);</span>
+<span class="fc" id="L101">        table.getTableHeader().setBackground(Theme.PRIMARY);</span>
+<span class="fc" id="L102">        table.getTableHeader().setForeground(Theme.readableText(Theme.PRIMARY, Theme.WHITE));</span>
+<span class="fc" id="L103">        table.getTableHeader().setOpaque(true);</span>
+<span class="fc" id="L104">        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L105">        table.setRowSorter(sorter);</span>
+<span class="fc" id="L106">        table.getColumnModel().getColumn(0).setPreferredWidth(40);</span>
+<span class="fc" id="L107">        table.getColumnModel().getColumn(1).setPreferredWidth(70);</span>
+<span class="fc" id="L108">        table.getColumnModel().getColumn(2).setPreferredWidth(120);</span>
+<span class="fc" id="L109">        table.getColumnModel().getColumn(3).setPreferredWidth(480);</span>
+<span class="fc" id="L110">        table.getColumnModel().getColumn(4).setPreferredWidth(240);</span>
+<span class="fc" id="L111">        table.addMouseListener(new java.awt.event.MouseAdapter() {</span>
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+<span class="nc bnc" id="L114" title="All 6 branches missed.">                if (e.getClickCount() == 2 &amp;&amp; selected() != null &amp;&amp; actions != null) {</span>
+<span class="nc" id="L115">                    actions.edit(selected());</span>
+                }
+<span class="nc" id="L117">            }</span>
+        });
+<span class="fc" id="L119">        JScrollPane scroll = new JScrollPane(table);</span>
+<span class="fc" id="L120">        scroll.setColumnHeaderView(table.getTableHeader()); // also before the window is shown (screenshots)</span>
+<span class="fc" id="L121">        scroll.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L122">        scroll.getViewport().setBackground(Theme.PANEL);</span>
+<span class="fc" id="L123">        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));</span>
+<span class="fc" id="L124">        add(scroll, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L126">        DocumentListener dl = new DocumentListener() {</span>
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+<span class="nc" id="L129">                applyFilter();</span>
+<span class="nc" id="L130">            }</span>
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+<span class="nc" id="L134">                applyFilter();</span>
+<span class="nc" id="L135">            }</span>
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+<span class="nc" id="L139">                applyFilter();</span>
+<span class="nc" id="L140">            }</span>
+        };
+<span class="fc" id="L142">        search.getDocument().addDocumentListener(dl);</span>
+<span class="pc" id="L143">        levelFilter.addActionListener(e -&gt; applyFilter());</span>
+<span class="fc" id="L144">        search.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L145">        search.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L146">        search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),</span>
+<span class="fc" id="L147">                BorderFactory.createEmptyBorder(4, 8, 4, 8)));</span>
+
+<span class="fc" id="L149">        JPanel bottom = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L150">        bottom.setOpaque(false);</span>
+<span class="fc" id="L151">        bottom.add(status, BorderLayout.CENTER);</span>
+<span class="fc" id="L152">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="fc" id="L153">        buttons.setOpaque(false);</span>
+<span class="fc" id="L154">        RoundButton add = RoundButton.primary(&quot;Add&quot;);</span>
+<span class="fc" id="L155">        RoundButton edit = RoundButton.secondary(&quot;Edit&quot;);</span>
+<span class="fc" id="L156">        RoundButton delete = RoundButton.danger(&quot;Delete&quot;);</span>
+<span class="fc" id="L157">        RoundButton password = RoundButton.secondary(&quot;Change password&quot;);</span>
+<span class="fc" id="L158">        RoundButton logout = RoundButton.secondary(&quot;Log out&quot;);</span>
+<span class="fc" id="L159">        password.setIcon(Theme.assetIcon(&quot;admin&quot;));</span>
+<span class="fc" id="L160">        logout.setIcon(Theme.assetIcon(&quot;exit&quot;));</span>
+<span class="pc" id="L161">        add.addActionListener(e -&gt; actions.add());</span>
+<span class="fc" id="L162">        edit.addActionListener(e -&gt; {</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">            if (selected() == null) {</span>
+<span class="nc" id="L164">                Dialogs.info(this, &quot;Edit&quot;, &quot;Select a question first.&quot;);</span>
+            } else {
+<span class="nc" id="L166">                actions.edit(selected());</span>
+            }
+<span class="nc" id="L168">        });</span>
+<span class="fc" id="L169">        delete.addActionListener(e -&gt; {</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">            if (selected() == null) {</span>
+<span class="nc" id="L171">                Dialogs.info(this, &quot;Delete&quot;, &quot;Select a question first.&quot;);</span>
+            } else {
+<span class="nc" id="L173">                actions.delete(selected());</span>
+            }
+<span class="nc" id="L175">        });</span>
+<span class="pc" id="L176">        password.addActionListener(e -&gt; actions.changePassword());</span>
+<span class="pc" id="L177">        logout.addActionListener(e -&gt; actions.logout());</span>
+<span class="fc" id="L178">        undo.setIcon(Theme.assetIcon(&quot;undo&quot;, 20, Theme.TEXT));</span>
+<span class="fc" id="L179">        redo.setIcon(mirrored(Theme.assetIcon(&quot;undo&quot;, 20, Theme.TEXT)));</span>
+<span class="fc" id="L180">        undo.addActionListener(e -&gt; actions.undo());</span>
+<span class="fc" id="L181">        redo.addActionListener(e -&gt; actions.redo());</span>
+<span class="fc" id="L182">        setUndoRedo(null, null);</span>
+        // Ctrl+Z / Ctrl+Y, as in every editor.
+<span class="fc" id="L184">        javax.swing.InputMap keys = getInputMap(WHEN_IN_FOCUSED_WINDOW);</span>
+<span class="fc" id="L185">        keys.put(javax.swing.KeyStroke.getKeyStroke(&quot;control Z&quot;), &quot;undo&quot;);</span>
+<span class="fc" id="L186">        keys.put(javax.swing.KeyStroke.getKeyStroke(&quot;control Y&quot;), &quot;redo&quot;);</span>
+<span class="fc" id="L187">        getActionMap().put(&quot;undo&quot;, new javax.swing.AbstractAction() {</span>
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+<span class="nc bnc" id="L192" title="All 4 branches missed.">                if (undo.isEnabled() &amp;&amp; actions != null) {</span>
+<span class="nc" id="L193">                    actions.undo();</span>
+                }
+<span class="nc" id="L195">            }</span>
+        });
+<span class="fc" id="L197">        getActionMap().put(&quot;redo&quot;, new javax.swing.AbstractAction() {</span>
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+<span class="nc bnc" id="L202" title="All 4 branches missed.">                if (redo.isEnabled() &amp;&amp; actions != null) {</span>
+<span class="nc" id="L203">                    actions.redo();</span>
+                }
+<span class="nc" id="L205">            }</span>
+        });
+<span class="fc" id="L207">        buttons.add(undo);</span>
+<span class="fc" id="L208">        buttons.add(redo);</span>
+<span class="fc" id="L209">        buttons.add(add);</span>
+<span class="fc" id="L210">        buttons.add(edit);</span>
+<span class="fc" id="L211">        buttons.add(delete);</span>
+<span class="fc" id="L212">        buttons.add(password);</span>
+<span class="fc" id="L213">        buttons.add(logout);</span>
+<span class="fc" id="L214">        bottom.add(ThemeToggle.forFooter(), BorderLayout.WEST);</span>
+<span class="fc" id="L215">        bottom.add(buttons, BorderLayout.EAST);</span>
+<span class="fc" id="L216">        add(bottom, BorderLayout.SOUTH);</span>
+<span class="fc" id="L217">    }</span>
+
+    @Override
+    protected void paintComponent(java.awt.Graphics graphics) {
+<span class="fc" id="L221">        java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();</span>
+<span class="fc" id="L222">        Theme.paintTabletop(g, this);</span>
+<span class="fc" id="L223">        g.dispose();</span>
+<span class="fc" id="L224">    }</span>
+
+    /**
+     * Updates the Undo and Redo buttons.
+     *
+     * @param undoWhat what Undo would take back (for example &quot;edit question #12&quot;), or null if nothing
+     * @param redoWhat what Redo would carry out again, or null if nothing
+     */
+    public void setUndoRedo(String undoWhat, String redoWhat) {
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        undo.setEnabled(undoWhat != null);</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">        redo.setEnabled(redoWhat != null);</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        undo.setToolTipText(undoWhat == null ? &quot;Nothing to undo&quot; : &quot;Undo &quot; + undoWhat + &quot; (Ctrl+Z)&quot;);</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">        redo.setToolTipText(redoWhat == null ? &quot;Nothing to redo&quot; : &quot;Redo &quot; + redoWhat + &quot; (Ctrl+Y)&quot;);</span>
+<span class="fc" id="L237">    }</span>
+
+    private static javax.swing.ImageIcon mirrored(javax.swing.ImageIcon icon) {
+<span class="fc" id="L240">        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(icon.getIconWidth(), icon.getIconHeight(),</span>
+                java.awt.image.BufferedImage.TYPE_INT_ARGB);
+<span class="fc" id="L242">        java.awt.Graphics2D g = img.createGraphics();</span>
+<span class="fc" id="L243">        g.drawImage(icon.getImage(), icon.getIconWidth(), 0, -icon.getIconWidth(), icon.getIconHeight(), null);</span>
+<span class="fc" id="L244">        g.dispose();</span>
+<span class="fc" id="L245">        return new javax.swing.ImageIcon(img);</span>
+    }
+
+    public void setActions(Actions actions) {
+<span class="fc" id="L249">        this.actions = actions;</span>
+<span class="fc" id="L250">    }</span>
+
+    public void setQuestions(List&lt;Question&gt; questions) {
+<span class="fc" id="L253">        model.rows = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L254">        model.fireTableDataChanged();</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        long easy = questions.stream().filter(q -&gt; q.level() == QuestionLevel.EASY).count();</span>
+<span class="fc bfc" id="L256" title="All 2 branches covered.">        long medium = questions.stream().filter(q -&gt; q.level() == QuestionLevel.MEDIUM).count();</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        long hard = questions.stream().filter(q -&gt; q.level() == QuestionLevel.HARD).count();</span>
+<span class="fc" id="L258">        status.setText(questions.size() + &quot; questions  (easy &quot; + easy + &quot;, medium &quot; + medium + &quot;, hard &quot; + hard</span>
+                + &quot;)    Double-click a row to edit.&quot;);
+<span class="fc" id="L260">    }</span>
+
+    static String escapeHtml(String s) {
+<span class="nc" id="L263">        return s.replace(&quot;&amp;&quot;, &quot;&amp;amp;&quot;).replace(&quot;&lt;&quot;, &quot;&amp;lt;&quot;).replace(&quot;&gt;&quot;, &quot;&amp;gt;&quot;);</span>
+    }
+
+    private Question selected() {
+<span class="nc" id="L267">        int viewRow = table.getSelectedRow();</span>
+<span class="nc bnc" id="L268" title="All 2 branches missed.">        return viewRow &lt; 0 ? null : model.rows.get(table.convertRowIndexToModel(viewRow));</span>
+    }
+
+    private void applyFilter() {
+<span class="nc" id="L272">        List&lt;RowFilter&lt;Model, Integer&gt;&gt; filters = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L273">        String text = search.getText().strip();</span>
+<span class="nc bnc" id="L274" title="All 2 branches missed.">        if (!text.isEmpty()) {</span>
+<span class="nc" id="L275">            filters.add(RowFilter.regexFilter(&quot;(?i)&quot; + Pattern.quote(text)));</span>
+        }
+<span class="nc" id="L277">        int lvl = levelFilter.getSelectedIndex();</span>
+<span class="nc bnc" id="L278" title="All 2 branches missed.">        if (lvl &gt; 0) {</span>
+<span class="nc" id="L279">            String name = QuestionLevel.values()[lvl - 1].displayName();</span>
+<span class="nc" id="L280">            filters.add(RowFilter.regexFilter(&quot;^&quot; + Pattern.quote(name) + &quot;$&quot;, 1));</span>
+        }
+<span class="nc bnc" id="L282" title="All 2 branches missed.">        sorter.setRowFilter(filters.isEmpty() ? null : RowFilter.andFilter(filters));</span>
+<span class="nc" id="L283">    }</span>
+
+<span class="fc" id="L285">    private static final class Model extends AbstractTableModel {</span>
+        private static final long serialVersionUID = 1L;
+<span class="fc" id="L287">        private static final String[] COLUMNS = {&quot;ID&quot;, &quot;Level&quot;, &quot;Topic&quot;, &quot;Question&quot;, &quot;Correct answer&quot;};</span>
+<span class="fc" id="L288">        private transient List&lt;Question&gt; rows = new ArrayList&lt;&gt;();</span>
+
+        @Override
+        public int getRowCount() {
+<span class="fc" id="L292">            return rows.size();</span>
+        }
+
+        @Override
+        public int getColumnCount() {
+<span class="fc" id="L297">            return COLUMNS.length;</span>
+        }
+
+        @Override
+        public String getColumnName(int c) {
+<span class="fc" id="L302">            return COLUMNS[c];</span>
+        }
+
+        @Override
+        public Class&lt;?&gt; getColumnClass(int c) {
+<span class="fc bfc" id="L307" title="All 2 branches covered.">            return c == 0 ? Integer.class : String.class;</span>
+        }
+
+        @Override
+        public Object getValueAt(int r, int c) {
+<span class="fc" id="L312">            Question q = rows.get(r);</span>
+<span class="fc bfc" id="L313" title="All 5 branches covered.">            return switch (c) {</span>
+<span class="fc" id="L314">                case 0 -&gt; q.id();</span>
+<span class="fc" id="L315">                case 1 -&gt; q.level().displayName();</span>
+<span class="fc" id="L316">                case 2 -&gt; q.topic();</span>
+<span class="fc" id="L317">                case 3 -&gt; q.text();</span>
+<span class="fc" id="L318">                default -&gt; (char) ('A' + q.correctIndex()) + &quot;. &quot; + q.options().get(q.correctIndex());</span>
+            };
+        }
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

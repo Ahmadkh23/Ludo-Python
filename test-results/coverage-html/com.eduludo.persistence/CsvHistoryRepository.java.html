@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CsvHistoryRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">CsvHistoryRepository.java</span></div><h1>CsvHistoryRepository.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameRecord;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Stores finished games using the course history CSV schema.
+ * Names, colors, and computer-seat flags not represented by the course schema are not reconstructed
+ * when reading existing rows.
+ */
+public final class CsvHistoryRepository implements HistoryRepository {
+
+    static final String HEADER = &quot;gameID,difficulty,timestamp(DD/MM/YYYY; HH:MM:SS),1st_place_name,&quot;
+            + &quot;2nd_place_name,3rd_place_name,4rd_place_name,game_duration(HH:MM:SS)&quot;;
+<span class="fc" id="L29">    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern(&quot;dd/MM/uuuu;HH:mm:ss&quot;);</span>
+
+    private final Path file;
+
+<span class="fc" id="L33">    public CsvHistoryRepository(Path file) {</span>
+<span class="fc" id="L34">        this.file = file;</span>
+<span class="fc" id="L35">    }</span>
+
+    /** The lecturer's history CSV, bundled unchanged inside the JAR. */
+    public static final String COURSE_TEMPLATE_RESOURCE = &quot;/com/eduludo/history-template.csv&quot;;
+
+    /**
+     * On first run, starts the history file from the lecturer's CSV (bundled in the JAR) so the game uses that
+     * exact file; later games are appended to it. An existing history file is never touched.
+     * Returns true if the file was created.
+     */
+    public static boolean seedFromCourseTemplate(Path file) {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (Files.exists(file)) {</span>
+<span class="fc" id="L47">            return false;</span>
+        }
+<span class="fc" id="L49">        try (var in = CsvHistoryRepository.class.getResourceAsStream(COURSE_TEMPLATE_RESOURCE)) {</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            if (in == null) {</span>
+<span class="nc" id="L51">                throw new IllegalStateException(&quot;Missing bundled resource &quot; + COURSE_TEMPLATE_RESOURCE);</span>
+            }
+<span class="fc" id="L53">            Files.createDirectories(file.toAbsolutePath().getParent());</span>
+<span class="fc" id="L54">            Files.copy(in, file);</span>
+<span class="fc" id="L55">            return true;</span>
+<span class="nc" id="L56">        } catch (IOException e) {</span>
+<span class="nc" id="L57">            throw new UncheckedIOException(&quot;Could not create the game history file&quot;, e);</span>
+        }
+    }
+
+    @Override
+    public synchronized void save(GameRecord r) {
+        try {
+<span class="fc" id="L64">            Files.createDirectories(file.toAbsolutePath().getParent());</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">            if (isMissingOrEmpty()) {</span>
+                // An interrupted first write can leave a 0-byte file behind; it still needs its header.
+<span class="fc" id="L67">                Files.writeString(file, HEADER + System.lineSeparator(), StandardCharsets.UTF_8,</span>
+                        StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            }
+<span class="fc" id="L70">            List&lt;String&gt; lines = readValidatedLines();</span>
+<span class="fc" id="L71">            long gameId = nextGameId(lines);</span>
+<span class="fc" id="L72">            String line = formatRecord(r, gameId);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">            String separator = endsWithLineBreak() ? &quot;&quot; : System.lineSeparator();</span>
+<span class="fc" id="L74">            Files.writeString(file, separator + line + System.lineSeparator(), StandardCharsets.UTF_8,</span>
+                    StandardOpenOption.APPEND);
+<span class="nc" id="L76">        } catch (IOException e) {</span>
+<span class="nc" id="L77">            throw new UncheckedIOException(&quot;Could not save the game history&quot;, e);</span>
+<span class="fc" id="L78">        }</span>
+<span class="fc" id="L79">    }</span>
+
+    @Override
+    public synchronized List&lt;GameRecord&gt; findAll() {
+<span class="fc" id="L83">        List&lt;GameRecord&gt; result = new ArrayList&lt;&gt;();</span>
+        try {
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (isMissingOrEmpty()) {</span>
+<span class="fc" id="L86">                return result;</span>
+            }
+<span class="nc" id="L88">        } catch (IOException e) {</span>
+<span class="nc" id="L89">            throw new UncheckedIOException(&quot;Could not read the game history&quot;, e);</span>
+<span class="fc" id="L90">        }</span>
+        List&lt;String&gt; lines;
+        try {
+<span class="fc" id="L93">            lines = readValidatedLines();</span>
+<span class="nc" id="L94">        } catch (IOException e) {</span>
+<span class="nc" id="L95">            throw new UncheckedIOException(&quot;Could not read the game history&quot;, e);</span>
+<span class="fc" id="L96">        }</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        for (int i = 1; i &lt; lines.size(); i++) {</span>
+<span class="fc" id="L98">            String line = lines.get(i);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            if (line.isBlank()) {</span>
+<span class="fc" id="L100">                continue;</span>
+            }
+            try {
+<span class="fc" id="L103">                result.add(parseRecord(parseCsvLine(line)));</span>
+<span class="fc" id="L104">            } catch (RuntimeException ex) {</span>
+                // Skip a damaged line instead of losing the whole history.
+<span class="fc" id="L106">            }</span>
+        }
+<span class="fc" id="L108">        result.sort(Comparator.comparing(GameRecord::startedAt).reversed());</span>
+<span class="fc" id="L109">        return result;</span>
+    }
+
+    /** A byte-order mark, which Excel writes in front of the header when it saves a file as &quot;CSV UTF-8&quot;. */
+    private static final String BYTE_ORDER_MARK = &quot;\uFEFF&quot;;
+
+    private List&lt;String&gt; readValidatedLines() throws IOException {
+<span class="fc" id="L116">        List&lt;String&gt; lines = Files.readAllLines(file, StandardCharsets.UTF_8);</span>
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">        if (!lines.isEmpty() &amp;&amp; lines.get(0).startsWith(BYTE_ORDER_MARK)) {</span>
+            // Same header, only marked with the encoding: decode it, do not treat the file as damaged.
+<span class="fc" id="L119">            lines.set(0, lines.get(0).substring(BYTE_ORDER_MARK.length()));</span>
+        }
+<span class="pc bpc" id="L121" title="1 of 4 branches missed.">        if (lines.isEmpty() || !HEADER.equals(lines.get(0))) {</span>
+<span class="fc" id="L122">            throw new IllegalStateException(&quot;The history CSV header does not match the course template. &quot;</span>
+                    + &quot;The file was left unchanged; expected: &quot; + HEADER);
+        }
+<span class="fc" id="L125">        return lines;</span>
+    }
+
+    /** True when no history file exists yet, or it exists but is still empty (no header row). */
+    private boolean isMissingOrEmpty() throws IOException {
+<span class="fc bfc" id="L130" title="All 4 branches covered.">        return !Files.exists(file) || Files.size(file) == 0;</span>
+    }
+
+    private boolean endsWithLineBreak() throws IOException {
+<span class="fc" id="L134">        byte[] contents = Files.readAllBytes(file);</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (contents.length == 0) {</span>
+<span class="nc" id="L136">            return false;</span>
+        }
+<span class="fc" id="L138">        byte last = contents[contents.length - 1];</span>
+<span class="pc bpc" id="L139" title="3 of 4 branches missed.">        return last == '\n' || last == '\r';</span>
+    }
+
+    private static long nextGameId(List&lt;String&gt; lines) {
+<span class="fc" id="L143">        long max = 0;</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        for (int i = 1; i &lt; lines.size(); i++) {</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">            if (lines.get(i).isBlank()) {</span>
+<span class="nc" id="L146">                continue;</span>
+            }
+<span class="fc" id="L148">            List&lt;String&gt; fields = parseCsvLine(lines.get(i));</span>
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">            if (fields.isEmpty()) {</span>
+<span class="nc" id="L150">                continue;</span>
+            }
+            try {
+<span class="fc" id="L153">                long id = Long.parseLong(fields.get(0));</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">                if (id &gt; max) {</span>
+<span class="fc" id="L155">                    max = id;</span>
+                }
+<span class="nc" id="L157">            } catch (NumberFormatException ignored) {</span>
+                // A damaged record is skipped by findAll and does not determine the next identifier.
+<span class="fc" id="L159">            }</span>
+        }
+<span class="fc" id="L161">        return Math.addExact(max, 1);</span>
+    }
+
+    private static String formatRecord(GameRecord record, long gameId) {
+<span class="fc" id="L165">        String[] places = {&quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;};</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        for (GameRecord.RankedPlayer player : record.ranking()) {</span>
+<span class="pc bpc" id="L167" title="3 of 6 branches missed.">            if (player.place() &lt; 1 || player.place() &gt; places.length || !places[player.place() - 1].isEmpty()) {</span>
+<span class="nc" id="L168">                throw new IllegalArgumentException(&quot;History ranking places must be unique values from 1 to 4&quot;);</span>
+            }
+<span class="fc" id="L170">            validateCsvName(player.name());</span>
+<span class="fc" id="L171">            places[player.place() - 1] = player.name();</span>
+<span class="fc" id="L172">        }</span>
+<span class="pc bpc" id="L173" title="1 of 4 branches missed.">        if (places[0].isEmpty() || places[1].isEmpty()) {</span>
+<span class="fc" id="L174">            throw new IllegalArgumentException(&quot;The course history record requires first- and second-place names&quot;);</span>
+        }
+<span class="fc" id="L176">        return String.join(&quot;,&quot;,</span>
+<span class="fc" id="L177">                Long.toString(gameId),</span>
+<span class="fc" id="L178">                record.difficulty().name().toLowerCase(Locale.ROOT),</span>
+<span class="fc" id="L179">                TIMESTAMP.format(record.startedAt()),</span>
+<span class="fc" id="L180">                quote(places[0]),</span>
+<span class="fc" id="L181">                quote(places[1]),</span>
+<span class="fc" id="L182">                quote(places[2]),</span>
+<span class="fc" id="L183">                quote(places[3]),</span>
+<span class="fc" id="L184">                formatDuration(record.durationSeconds()));</span>
+    }
+
+    private static void validateCsvName(String name) {
+<span class="pc bpc" id="L188" title="3 of 8 branches missed.">        if (name == null || name.isBlank() || name.length() &gt; 20 || name.indexOf(',') &gt;= 0</span>
+<span class="pc bpc" id="L189" title="3 of 6 branches missed.">                || name.indexOf('&quot;') &gt;= 0 || name.indexOf('\n') &gt;= 0 || name.indexOf('\r') &gt;= 0) {</span>
+<span class="fc" id="L190">            throw new IllegalArgumentException(&quot;Player names must be 1–20 characters and cannot contain commas, &quot;</span>
+                    + &quot;quotation marks or line breaks&quot;);
+        }
+<span class="fc" id="L193">    }</span>
+
+    private static String formatDuration(long durationSeconds) {
+<span class="pc bpc" id="L196" title="1 of 2 branches missed.">        if (durationSeconds &lt; 0) {</span>
+<span class="nc" id="L197">            throw new IllegalArgumentException(&quot;Game duration cannot be negative&quot;);</span>
+        }
+<span class="fc" id="L199">        long hours = durationSeconds / 3600;</span>
+<span class="fc" id="L200">        long minutes = durationSeconds / 60 % 60;</span>
+<span class="fc" id="L201">        long seconds = durationSeconds % 60;</span>
+<span class="fc" id="L202">        return String.format(Locale.ROOT, &quot;%02d:%02d:%02d&quot;, hours, minutes, seconds);</span>
+    }
+
+    private static GameRecord parseRecord(List&lt;String&gt; fields) {
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        if (fields.size() != 8) {</span>
+<span class="fc" id="L207">            throw new IllegalArgumentException(&quot;History row must contain 8 fields&quot;);</span>
+        }
+<span class="fc" id="L209">        long id = Long.parseLong(fields.get(0).trim());</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">        if (id &lt; 1) {</span>
+<span class="nc" id="L211">            throw new IllegalArgumentException(&quot;Game ID must be positive&quot;);</span>
+        }
+<span class="fc" id="L213">        Difficulty difficulty = Difficulty.valueOf(fields.get(1).trim().toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L214">        String timestamp = fields.get(2).trim().replaceFirst(&quot;;\\s*&quot;, &quot;;&quot;);</span>
+        LocalDateTime startedAt;
+        try {
+<span class="fc" id="L217">            startedAt = LocalDateTime.parse(timestamp, TIMESTAMP);</span>
+<span class="nc" id="L218">        } catch (DateTimeParseException e) {</span>
+<span class="nc" id="L219">            throw new IllegalArgumentException(&quot;Invalid course history timestamp: &quot; + fields.get(2), e);</span>
+<span class="fc" id="L220">        }</span>
+<span class="fc" id="L221">        List&lt;GameRecord.RankedPlayer&gt; ranking = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        for (int i = 3; i &lt;= 6; i++) {</span>
+<span class="fc" id="L223">            String name = fields.get(i).trim();</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">            if (!name.isEmpty()) {</span>
+<span class="fc" id="L225">                validateCsvName(name);</span>
+<span class="fc" id="L226">                ranking.add(new GameRecord.RankedPlayer(i - 2, name, null, false));</span>
+            }
+        }
+<span class="fc" id="L229">        long duration = parseDuration(fields.get(7).trim());</span>
+<span class="fc" id="L230">        return new GameRecord(Long.toString(id), startedAt, difficulty, duration, ranking);</span>
+    }
+
+    private static long parseDuration(String text) {
+<span class="fc" id="L234">        String[] parts = text.split(&quot;:&quot;, -1);</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">        if (parts.length != 3) {</span>
+<span class="nc" id="L236">            throw new IllegalArgumentException(&quot;Game duration must use HH:MM:SS&quot;);</span>
+        }
+<span class="fc" id="L238">        long hours = Long.parseLong(parts[0]);</span>
+<span class="fc" id="L239">        int minutes = Integer.parseInt(parts[1]);</span>
+<span class="fc" id="L240">        int seconds = Integer.parseInt(parts[2]);</span>
+<span class="pc bpc" id="L241" title="5 of 10 branches missed.">        if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {</span>
+<span class="nc" id="L242">            throw new IllegalArgumentException(&quot;Invalid HH:MM:SS game duration&quot;);</span>
+        }
+<span class="fc" id="L244">        return Math.addExact(Math.multiplyExact(hours, 3600), minutes * 60L + seconds);</span>
+    }
+
+    private static String quote(String value) {
+<span class="pc bpc" id="L248" title="4 of 8 branches missed.">        if (value.contains(&quot;,&quot;) || value.contains(&quot;\&quot;&quot;) || value.contains(&quot;\n&quot;) || value.contains(&quot;\r&quot;)) {</span>
+<span class="nc" id="L249">            return &quot;\&quot;&quot; + value.replace(&quot;\&quot;&quot;, &quot;\&quot;\&quot;&quot;) + &quot;\&quot;&quot;;</span>
+        }
+<span class="fc" id="L251">        return value;</span>
+    }
+
+    static List&lt;String&gt; parseCsvLine(String line) {
+<span class="fc" id="L255">        List&lt;String&gt; fields = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L256">        StringBuilder cur = new StringBuilder();</span>
+<span class="fc" id="L257">        boolean inQuotes = false;</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        for (int i = 0; i &lt; line.length(); i++) {</span>
+<span class="fc" id="L259">            char c = line.charAt(i);</span>
+<span class="pc bpc" id="L260" title="1 of 2 branches missed.">            if (inQuotes) {</span>
+<span class="nc bnc" id="L261" title="All 2 branches missed.">                if (c == '&quot;') {</span>
+<span class="nc bnc" id="L262" title="All 4 branches missed.">                    if (i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == '&quot;') {</span>
+<span class="nc" id="L263">                        cur.append('&quot;');</span>
+<span class="nc" id="L264">                        i++;</span>
+                    } else {
+<span class="nc" id="L266">                        inQuotes = false;</span>
+                    }
+                } else {
+<span class="nc" id="L269">                    cur.append(c);</span>
+                }
+<span class="pc bpc" id="L271" title="1 of 2 branches missed.">            } else if (c == '&quot;') {</span>
+<span class="nc" id="L272">                inQuotes = true;</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            } else if (c == ',') {</span>
+<span class="fc" id="L274">                fields.add(cur.toString());</span>
+<span class="fc" id="L275">                cur.setLength(0);</span>
+            } else {
+<span class="fc" id="L277">                cur.append(c);</span>
+            }
+        }
+<span class="fc" id="L280">        fields.add(cur.toString());</span>
+<span class="fc" id="L281">        return fields;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

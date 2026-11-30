@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MonthlyActivityReport.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.service.stats</a> &gt; <span class="el_source">MonthlyActivityReport.java</span></div><h1>MonthlyActivityReport.java</h1><pre class="source lang-java linenums">package com.eduludo.service.stats;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameRecord;
+
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/** One row per month: how much was played and who won most. The latest month comes first. */
+public final class MonthlyActivityReport extends StatisticsReport&lt;MonthlyActivityReport.Row&gt; {
+
+<span class="fc" id="L15">    private static final DateTimeFormatter LABEL = DateTimeFormatter.ofPattern(&quot;MMMM yyyy&quot;, Locale.ENGLISH);</span>
+
+    /** The games of one calendar month. */
+<span class="fc" id="L18">    public record Row(YearMonth month, int games, long totalSeconds, long averageSeconds, String mostWins) {</span>
+    }
+
+    public MonthlyActivityReport(Difficulty level) {
+<span class="fc" id="L22">        super(level);</span>
+<span class="fc" id="L23">    }</span>
+
+    @Override
+    protected List&lt;String&gt; groupKeys(GameRecord game) {
+<span class="fc" id="L27">        return List.of(YearMonth.from(game.startedAt()).toString());</span>
+    }
+
+    @Override
+    protected Row summarize(String key, List&lt;GameRecord&gt; games) {
+<span class="fc" id="L32">        long total = games.stream().mapToLong(GameRecord::durationSeconds).sum();</span>
+<span class="fc" id="L33">        return new Row(YearMonth.parse(key), games.size(), total, averageSeconds(games), mostWins(games));</span>
+    }
+
+    @Override
+    protected Comparator&lt;Row&gt; order() {
+<span class="fc" id="L38">        return Comparator.comparing(Row::month).reversed();</span>
+    }
+
+    @Override
+    public String title() {
+<span class="fc" id="L43">        return &quot;Months&quot;;</span>
+    }
+
+    @Override
+    public String description() {
+<span class="fc" id="L48">        return &quot;How many games were played each month, for how long, and who won most. The latest month is first.&quot;;</span>
+    }
+
+    @Override
+    public List&lt;Column&lt;Row&gt;&gt; columns() {
+<span class="fc" id="L53">        return List.of(</span>
+<span class="fc" id="L54">                new Column&lt;&gt;(&quot;Month&quot;, String.class, r -&gt; r.month().format(LABEL)),</span>
+                new Column&lt;&gt;(&quot;Games&quot;, Integer.class, Row::games),
+<span class="fc" id="L56">                new Column&lt;&gt;(&quot;Total time&quot;, String.class, r -&gt; GameRecord.formatSeconds(r.totalSeconds())),</span>
+<span class="fc" id="L57">                new Column&lt;&gt;(&quot;Average time&quot;, String.class, r -&gt; GameRecord.formatSeconds(r.averageSeconds())),</span>
+                new Column&lt;&gt;(&quot;Most wins&quot;, String.class, Row::mostWins));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

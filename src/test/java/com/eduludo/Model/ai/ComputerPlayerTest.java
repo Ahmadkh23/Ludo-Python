@@ -6,13 +6,13 @@ import com.eduludo.Model.Phase;
 import com.eduludo.Model.PlayerColor;
 import com.eduludo.Model.Question;
 import com.eduludo.Model.QuestionLevel;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Random;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The computer player always makes legal decisions, and full games between computers always finish. */
 public class ComputerPlayerTest {

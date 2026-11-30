@@ -37,5 +37,10 @@ public final class DataPaths {
     public Path adminCredentials() {
         return base.resolve("admin.properties");
     }
+
+    /** The interrupted game the player chose to save, if any. */
+    public Path savedGame() {
+        return base.resolve("saved-game.json");
+    }
 }
 

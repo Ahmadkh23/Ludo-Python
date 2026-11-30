@@ -11,6 +11,7 @@ import com.eduludo.Model.Player;
 import com.eduludo.Model.Question;
 import com.eduludo.Model.ai.ComputerPlayer;
 import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.SavedGameRepository;
 import com.eduludo.View.Dialogs;
 import com.eduludo.View.GamePanel;
 
@@ -21,7 +22,9 @@ import java.util.List;
 /**
  * Controller of one game: turns user actions (Roll, click a piece, answer) into calls on the {@link Game} model,
  * plays the computer seats, and saves the result to the history when the game ends.
- * It observes the model ({@link GameListener}) to update the view.
+ * It observes the model ({@link GameListener}) to update the view. Between turns the players can save the game
+ * and continue it later (Memento pattern: the game makes a {@link com.eduludo.Model.GameSnapshot}, the
+ * {@link SavedGameRepository} keeps it).
  */
 public final class GameController implements GameListener, GamePanel.Actions {
 
@@ -43,17 +46,20 @@ public final class GameController implements GameListener, GamePanel.Actions {
     private final GamePanel view;
     private final ComputerPlayer computer;
     private final HistoryRepository history;
+    private final SavedGameRepository savedGames;
     private final Exit exit;
     private final List<Timer> timers = new ArrayList<>();
     private boolean busy;
     private boolean stopped;
     private boolean saved;
 
-    public GameController(Game game, GamePanel view, ComputerPlayer computer, HistoryRepository history, Exit exit) {
+    public GameController(Game game, GamePanel view, ComputerPlayer computer, HistoryRepository history,
+                          SavedGameRepository savedGames, Exit exit) {
         this.game = game;
         this.view = view;
         this.computer = computer;
         this.history = history;
+        this.savedGames = savedGames;
         this.exit = exit;
     }
 
@@ -93,9 +99,36 @@ public final class GameController implements GameListener, GamePanel.Actions {
 
     @Override
     public void quit() {
-        if (Dialogs.confirm(view, "Quit game", "Quit this game? It will not be saved in the history.")) {
+        if (confirmLeave("Quit game")) {
             stop();
             exit.gameQuit();
+        }
+    }
+
+    /**
+     * Asks whether to save the running game before leaving it, and saves it if asked.
+     *
+     * @return true if the game may be left now, false if the player cancelled or saving failed
+     */
+    public boolean confirmLeave(String title) {
+        switch (Dialogs.leaveGame(view, title, game.canSave())) {
+            case SAVE_AND_QUIT -> {
+                try {
+                    savedGames.save(game.createSnapshot());
+                } catch (RuntimeException e) {
+                    Dialogs.error(view, e.getMessage());
+                    return false;
+                }
+                Dialogs.info(view, "Game saved", "The game was saved. Choose \"Resume saved game\" on the main menu "
+                        + "to continue it.");
+                return true;
+            }
+            case QUIT_WITHOUT_SAVING -> {
+                return true;
+            }
+            default -> {
+                return false;
+            }
         }
     }
 

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Piece.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Piece.java</span></div><h1>Piece.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+/**
+ * One of a player's four pieces.
+ * Its position is an index into the owner's path: -1 means &quot;in the castle&quot;, the last index means &quot;finished&quot;.
+ */
+public final class Piece {
+
+    public static final int IN_CASTLE = -1;
+
+    private final Player owner;
+    private final int number;
+    private final int finishIndex;
+<span class="fc" id="L14">    private int position = IN_CASTLE;</span>
+
+<span class="fc" id="L16">    Piece(Player owner, int number, int finishIndex) {</span>
+<span class="fc" id="L17">        this.owner = owner;</span>
+<span class="fc" id="L18">        this.number = number;</span>
+<span class="fc" id="L19">        this.finishIndex = finishIndex;</span>
+<span class="fc" id="L20">    }</span>
+
+    public Player owner() {
+<span class="fc" id="L23">        return owner;</span>
+    }
+
+    /** 1 to 4, for display. */
+    public int number() {
+<span class="fc" id="L28">        return number;</span>
+    }
+
+    public int position() {
+<span class="fc" id="L32">        return position;</span>
+    }
+
+    void setPosition(int position) {
+<span class="fc bfc" id="L36" title="All 4 branches covered.">        if (position &lt; IN_CASTLE || position &gt; finishIndex) {</span>
+<span class="fc" id="L37">            throw new IllegalArgumentException(&quot;Position out of range: &quot; + position);</span>
+        }
+<span class="fc" id="L39">        this.position = position;</span>
+<span class="fc" id="L40">    }</span>
+
+    public boolean isInCastle() {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        return position == IN_CASTLE;</span>
+    }
+
+    public boolean isFinished() {
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        return position == finishIndex;</span>
+    }
+
+    /** On the board and still able to move (not in the castle, not finished). */
+    public boolean isActive() {
+<span class="fc bfc" id="L52" title="All 4 branches covered.">        return !isInCastle() &amp;&amp; !isFinished();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="fc" id="L57">        return owner.name() + &quot; #&quot; + number;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

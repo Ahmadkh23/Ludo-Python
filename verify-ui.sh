@@ -1,4 +1,8 @@
 #!/usr/bin/env sh
+# Offscreen Swing interaction checks (Iteration 1 and 2). Run build.sh first. Screens go to test-results/ui.
 set -e
 cd "$(dirname "$0")"
-java -Djava.awt.headless=true -cp build/classes:build/test-classes com.eduludo.Model.Iteration1Check
+SEP=":"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac
+java -Djava.awt.headless=true -cp "build/classes${SEP}build/test-classes" com.eduludo.Model.Iteration1Check
+java -Djava.awt.headless=true -cp "build/classes${SEP}build/test-classes" com.eduludo.Model.Iteration2Check

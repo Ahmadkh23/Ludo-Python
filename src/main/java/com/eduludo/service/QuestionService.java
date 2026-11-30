@@ -102,6 +102,29 @@ public final class QuestionService implements QuestionProvider {
         commit(updated);
     }
 
+    /**
+     * Puts a question back with its own id, as it was before it was deleted (used to undo a delete and to redo
+     * an add, so the question keeps the same number).
+     *
+     * @throws IllegalStateException if a question with that id exists already
+     */
+    public synchronized void restore(AdminSession session, Question question) {
+        auth.requireValid(session);
+        if (questions.stream().anyMatch(q -> q.id() == question.id())) {
+            throw new IllegalStateException("Question #" + question.id() + " already exists");
+        }
+        List<Question> updated = new ArrayList<>(questions);
+        updated.add(question);
+        updated.sort(java.util.Comparator.comparingInt(Question::id));
+        commit(updated);
+    }
+
+    /** The stored question with this id. */
+    public synchronized Question find(AdminSession session, int questionId) {
+        auth.requireValid(session);
+        return questions.get(indexOf(questionId));
+    }
+
     public synchronized void delete(AdminSession session, int questionId) {
         auth.requireValid(session);
         if (questions.size() <= MIN_TOTAL) {

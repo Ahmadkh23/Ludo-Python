@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Surprise.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Surprise.java</span></div><h1>Surprise.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import java.util.Random;
+
+/**
+ * Strategy pattern: each surprise is a separate effect with its own probability (weights sum to 100),
+ * exactly as listed in the specification. {@link #apply} returns true when the game must wait for the
+ * player's input before the turn can continue.
+ */
+<span class="fc" id="L10">public enum Surprise {</span>
+
+    /** 10% - the piece jumps straight to the finish. */
+<span class="fc" id="L13">    ROCKET_TO_FINISH(10, &quot;Rocket! The piece jumps straight to the finish.&quot;) {</span>
+        @Override
+        boolean apply(Game game, Piece piece) {
+<span class="fc" id="L16">            game.surpriseSendToFinish(piece);</span>
+<span class="fc" id="L17">            return false;</span>
+        }
+    },
+    /** 10% - choose an opponent's piece, roll the normal die, move that piece back half the result. */
+<span class="fc" id="L21">    MOVE_OPPONENT(10, &quot;Sabotage! Choose an opponent's piece. It moves back half of a normal die roll.&quot;) {</span>
+        @Override
+        boolean apply(Game game, Piece piece) {
+<span class="fc" id="L24">            return game.surpriseRequestOpponent(piece);</span>
+        }
+    },
+    /** 10% - the piece that landed returns to its castle. */
+<span class="fc" id="L28">    BACK_TO_CASTLE(10, &quot;Oops! The piece goes back to its castle.&quot;) {</span>
+        @Override
+        boolean apply(Game game, Piece piece) {
+<span class="fc" id="L31">            game.surpriseSendToCastle(piece);</span>
+<span class="fc" id="L32">            return false;</span>
+        }
+    },
+    /** 30% - the piece moves back 3 squares. */
+<span class="fc" id="L36">    BACK_THREE(30, &quot;Slip! The piece moves back 3 squares.&quot;) {</span>
+        @Override
+        boolean apply(Game game, Piece piece) {
+<span class="fc" id="L39">            game.surpriseMoveBack(piece, 3);</span>
+<span class="fc" id="L40">            return false;</span>
+        }
+    },
+    /** 30% - the player loses their next turn. */
+<span class="fc" id="L44">    LOSE_NEXT_TURN(30, &quot;Sleepy! You lose your next turn.&quot;) {</span>
+        @Override
+        boolean apply(Game game, Piece piece) {
+<span class="fc" id="L47">            game.surpriseLoseNextTurn(piece.owner());</span>
+<span class="fc" id="L48">            return false;</span>
+        }
+    },
+    /** 10% - a bonus roll with the UltraBoost die + normal die (does not count toward the three-sixes rule). */
+<span class="fc" id="L52">    ULTRA_BONUS_ROLL(10, &quot;Jackpot! You get a bonus roll with the UltraBoost die.&quot;) {</span>
+        @Override
+        boolean apply(Game game, Piece piece) {
+<span class="fc" id="L55">            game.surpriseGrantBonusRoll();</span>
+<span class="fc" id="L56">            return false;</span>
+        }
+    };
+
+    private final int weightPercent;
+    private final String description;
+
+<span class="fc" id="L63">    Surprise(int weightPercent, String description) {</span>
+<span class="fc" id="L64">        this.weightPercent = weightPercent;</span>
+<span class="fc" id="L65">        this.description = description;</span>
+<span class="fc" id="L66">    }</span>
+
+    public int weightPercent() {
+<span class="fc" id="L69">        return weightPercent;</span>
+    }
+
+    public String description() {
+<span class="fc" id="L73">        return description;</span>
+    }
+
+    /** Applies the effect to the piece that landed on the surprise square. Returns true if input is needed. */
+    abstract boolean apply(Game game, Piece piece);
+
+    /** Draws a surprise according to the weights (10/10/10/30/30/10). */
+    public static Surprise draw(Random rng) {
+<span class="fc" id="L81">        int roll = rng.nextInt(100);</span>
+<span class="fc" id="L82">        int acc = 0;</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        for (Surprise s : values()) {</span>
+<span class="fc" id="L84">            acc += s.weightPercent;</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (roll &lt; acc) {</span>
+<span class="fc" id="L86">                return s;</span>
+            }
+        }
+<span class="nc" id="L89">        throw new IllegalStateException(&quot;Surprise weights must sum to 100&quot;);</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

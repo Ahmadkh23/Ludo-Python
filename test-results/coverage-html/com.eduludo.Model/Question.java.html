@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Question.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Question.java</span></div><h1>Question.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * A multiple-choice course question with exactly four answers, one of them correct.
+ *
+ * @param id           unique id
+ * @param level        difficulty (decides how many steps a right or wrong answer moves)
+ * @param topic        course topic, e.g. &quot;Agile&quot;, &quot;MVC&quot;, &quot;Design Patterns&quot;, &quot;QA&quot;
+ * @param text         the question text
+ * @param options      exactly 4 answers
+ * @param correctIndex index (0-3) of the correct answer
+ */
+public record Question(int id, QuestionLevel level, String topic, String text, List&lt;String&gt; options, int correctIndex) {
+
+    public static final int OPTION_COUNT = 4;
+
+<span class="fc" id="L20">    public Question {</span>
+<span class="fc" id="L21">        Objects.requireNonNull(level, &quot;level&quot;);</span>
+<span class="fc bfc" id="L22" title="All 2 branches covered.">        topic = topic == null ? &quot;&quot; : topic.strip();</span>
+<span class="fc" id="L23">        text = Objects.requireNonNull(text, &quot;text&quot;).strip();</span>
+<span class="fc" id="L24">        options = List.copyOf(Objects.requireNonNull(options, &quot;options&quot;)).stream().map(String::strip).toList();</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (text.isEmpty()) {</span>
+<span class="fc" id="L26">            throw new IllegalArgumentException(&quot;Question text must not be empty&quot;);</span>
+        }
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (options.size() != OPTION_COUNT) {</span>
+<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;A question needs exactly &quot; + OPTION_COUNT + &quot; answers&quot;);</span>
+        }
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (options.stream().anyMatch(String::isEmpty)) {</span>
+<span class="fc" id="L32">            throw new IllegalArgumentException(&quot;Answers must not be empty&quot;);</span>
+        }
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (options.stream().map(String::toLowerCase).distinct().count() != OPTION_COUNT) {</span>
+<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;The 4 answers must be different from each other&quot;);</span>
+        }
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (correctIndex &lt; 0 || correctIndex &gt;= OPTION_COUNT) {</span>
+<span class="fc" id="L38">            throw new IllegalArgumentException(&quot;Correct answer index must be between 0 and 3&quot;);</span>
+        }
+<span class="fc" id="L40">    }</span>
+
+    public boolean isCorrect(int answerIndex) {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        return answerIndex == correctIndex;</span>
+    }
+
+    public Question withId(int newId) {
+<span class="fc" id="L47">        return new Question(newId, level, topic, text, options, correctIndex);</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

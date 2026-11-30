@@ -2,16 +2,16 @@ package com.eduludo.persistence;
 
 import com.eduludo.Model.Question;
 import com.eduludo.Model.QuestionLevel;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Question JSON conversion, the data folder layout, and history edge cases. */
 public class QuestionJsonAndPathsTest {

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EduLudo Iteration 2 Report</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1d2a44; line-height: 1.45; }
+  h1 { font-size: 22pt; margin: 0 0 2px; color: #1f3b8a; }
+  h2 { font-size: 14.5pt; color: #1f3b8a; border-bottom: 2px solid #c9d6f2; padding-bottom: 3px; margin: 22px 0 8px; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; break-after: avoid; }
+  .sub { color: #51607d; margin: 0 0 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; break-inside: auto; }
+  th, td { border: 1px solid #cfd8ea; padding: 4px 7px; vertical-align: top; text-align: left; }
+  th { background: #2448a8; color: #fff; font-weight: 600; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f5f8fe; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #eef2fa; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9.5pt; background: #eef2fa; padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; }
+  .box { background: #eef4ff; border-left: 4px solid #2448a8; padding: 8px 12px; margin: 10px 0; }
+  .new { display: inline-block; background: #ffd23f; color: #5a4300; font-size: 8pt; font-weight: 700; padding: 0 5px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+  figure { margin: 10px 0 14px; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #cfd8ea; border-radius: 4px; }
+  figcaption { font-size: 9pt; color: #51607d; margin-top: 4px; }
+  .two { display: flex; gap: 10px; }
+  .two figure { flex: 1; }
+  .pass { color: #1b7a3d; font-weight: 600; }
+  .todo { color: #a35a00; font-weight: 600; }
+  .small { font-size: 9pt; color: #51607d; }
+</style>
+</head>
+<body>
+
+<h1>EduLudo — Iteration 2 System Report</h1>
+<p class="sub">Software Engineering and Software Quality Assurance · Exercise 5, Iteration 2 · Group: python<br>
+Repository: <a href="https://github.com/Ahmadkh23/Ludo-Python">https://github.com/Ahmadkh23/Ludo-Python</a> ·
+This report continues the Iteration 1 report; new or changed parts are marked <span class="new">NEW</span>.</p>
+
+<table>
+  <tr><th>Team member</th><th>Iteration 1 role</th><th>Iteration 2 role (SDP 5.2.1 rotation)</th><th>Iteration 2 design pattern</th></tr>
+  <tr><td>Ahmad Khawalid</td><td>Scrum Master + Backend Developer</td><td>Product Owner + Developer</td><td>Template Method</td></tr>
+  <tr><td>Kasem Hilf</td><td>Product Owner + Backend Developer</td><td>Backend Developer</td><td>Command</td></tr>
+  <tr><td>Mohamad Amara</td><td>Backend Developer</td><td>Frontend Developer</td><td>Memento</td></tr>
+  <tr><td>Omar Ahmad</td><td>Frontend Developer</td><td>Scrum Master + Developer</td><td>Adapter</td></tr>
+</table>
+
+<h3>The system</h3>
+<p>EduLudo is an offline Java 17+ Swing application for 2–4 local players: a Ludo board game in which some squares ask
+software-engineering questions. Iteration 1 delivered the MVC structure (packages <code>Model</code>, <code>View</code>,
+<code>Controller</code>), setup, board, dice, legal movement, turns, questions, surprises, history and question
+administration. <b>Iteration 2 adds:</b></p>
+<ul>
+  <li><b>Save and resume</b> an interrupted game (F1, Memento pattern).</li>
+  <li><b>Player statistics</b> from the game history (F2, Template Method) on a new <b>Statistics screen</b> (F3, Adapter).</li>
+  <li><b>Undo and redo</b> in the question manager (F4, Command).</li>
+  <li><b>JUnit 5</b> tests with measured <b>JaCoCo line coverage</b>, as planned in the SDP for Iteration 2.</li>
+  <li>New look: redesigned board and menu, day/night switch, and <b>3D block characters</b> that move, talk and get knocked out on a capture.</li>
+</ul>
+
+<div class="box"><b>Verification summary.</b> 172 JUnit 5 tests and 13 Swing interaction checks pass (9 from Iteration 1, 4 new).
+Line coverage measured with JaCoCo: <b>94.7%</b> of the model, services, persistence and security code (SDP target: 80%)
+and 71.0% of all code including the Swing screens. The save → quit → resume → statistics flow was also run on screen in
+the real application. <code>dist/EduLudo/EduLudo.exe</code> (Java bundled) was built and launched on computer 1;
+<span class="todo">the run of the submitted ZIP on a second computer is still to be recorded before submission.</span></div>
+
+<h2>1. How to run the system</h2>
+<h3>a. Running the executable <span class="new">NEW</span></h3>
+<table>
+  <tr><th>Option</th><th>What to do</th><th>Needs</th></tr>
+  <tr><td>1 (recommended)</td><td>Extract <code>iteration2_python.zip</code>, open <code>iteration2_python\dist\EduLudo</code> and <b>double-click <code>EduLudo.exe</code></b>.</td><td>Windows 10/11 only. Java is bundled; nothing to install.</td></tr>
+  <tr><td>2</td><td>Double-click <code>run.bat</code> in the project folder (starts the EXE, or the JAR if there is no EXE).</td><td>Windows</td></tr>
+  <tr><td>3</td><td><code>java -jar dist/EduLudo.jar</code> (or double-click the JAR when Java is installed).</td><td>Java 17 or newer, any OS</td></tr>
+</table>
+
+<h3>a.i Libraries and versions <span class="new">NEW</span></h3>
+<table>
+  <tr><th>Component</th><th>Version</th><th>Used for</th></tr>
+  <tr><td>Java (language level)</td><td>17 (<code>javac --release 17</code>)</td><td>the game; runs on Java 17 or newer</td></tr>
+  <tr><td>JDK used for the build and tests</td><td>Eclipse Temurin OpenJDK 21.0.11 (Windows 11)</td><td>compile, test, <code>jpackage</code></td></tr>
+  <tr><td>Bundled runtime in <code>EduLudo.exe</code></td><td>Java 21.0.11 (modules <code>java.desktop</code>, <code>java.prefs</code>)</td><td>running without a Java install</td></tr>
+  <tr><td>Swing / AWT</td><td>part of the JDK</td><td>user interface</td></tr>
+  <tr><td>Third-party runtime libraries</td><td>none</td><td>—</td></tr>
+  <tr><td>JUnit 5 (Jupiter + Platform console launcher)</td><td>5.11.4 / 1.11.4, <code>lib/junit-platform-console-standalone-1.11.4.jar</code></td><td>tests only</td></tr>
+  <tr><td>JaCoCo (agent + command line)</td><td>0.8.12, <code>lib/org.jacoco.*-0.8.12*.jar</code></td><td>coverage report only</td></tr>
+</table>
+
+<h3>Build from source</h3>
+<p><code>build.bat</code> on Windows or <code>sh build.sh</code> on macOS/Linux. The build compiles the application and the
+tests, runs <b>all JUnit 5 tests</b> and the <b>Swing interaction checks</b> under the JaCoCo agent, writes the coverage report
+(<code>build/coverage/index.html</code>, summary in <code>build/coverage/summary.txt</code>) and creates
+<code>dist/EduLudo.jar</code> <b>only if every test passes</b>. <code>build.bat exe</code> also creates
+<code>dist/EduLudo/EduLudo.exe</code>. No internet is needed: the test tools are in <code>lib/</code>.</p>
+
+<h3>Data files</h3>
+<p>Data is stored in <code>&lt;user home&gt;/.eduludo/</code>. A separate folder can be used with
+<code>java -Deduludo.data=./test-data -jar dist/EduLudo.jar</code>.</p>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td><code>questions.dat</code></td><td>Encrypted question bank (AES-GCM), created from 42 built-in questions on first run.</td></tr>
+  <tr><td><code>history.csv</code></td><td>Game history in the course's eight-column CSV format; started from the lecturer's CSV on first run.</td></tr>
+  <tr><td><code>admin.properties</code></td><td>Salted PBKDF2 hash of the question-manager password.</td></tr>
+  <tr><td><code>saved-game.json</code> <span class="new">NEW</span></td><td>The game saved with “Save and quit”, until it is resumed (readable JSON, written atomically).</td></tr>
+  <tr><td><code>error.log</code></td><td>Details of unexpected errors, if any.</td></tr>
+</table>
+
+<h2>2. Inputs and expected results</h2>
+<table>
+  <tr><th style="width:30%">User action / input</th><th>Expected result</th></tr>
+  <tr><td>Start a new game</td><td>Setup screen: 2–4 players, Easy / Medium / Hard (Easy is the default).</td></tr>
+  <tr><td>Player names and colours</td><td>Names non-empty, at most 20 characters, unique (ignoring case); commas, quotes and line breaks rejected. Each player needs a different colour. Invalid input shows an error and the game does not start.</td></tr>
+  <tr><td>Computer (AI) checkbox</td><td>Optionally makes a seat a computer player.</td></tr>
+  <tr><td>Roll dice / click a piece</td><td>Roll only on the player's turn; legal pieces are highlighted (and bounce); a legal piece walks to its square. Acting out of turn is rejected.</td></tr>
+  <tr><td>Quit game <span class="new">NEW</span></td><td>Between turns: <b>Save and quit</b> / Quit without saving / Cancel. In the middle of a turn only quitting is offered, with the reason. Exit from the window asks the same.</td></tr>
+  <tr><td>Resume saved game <span class="new">NEW</span></td><td>Enabled only when a game is saved; its tooltip names the level, the players and the play time. Continues the game exactly where it stopped; the save is then used up.</td></tr>
+  <tr><td>Statistics <span class="new">NEW</span></td><td>Headline numbers and three reports (Players, Levels, Months) with a wins-per-player chart; “Show” filters by level.</td></tr>
+  <tr><td>Game history</td><td>Completed games with date, level, duration (HH:MM:SS) and ranking; filter by level.</td></tr>
+  <tr><td>Question manager</td><td>Admin password created on first use, then required (5 wrong attempts lock login for 60 s). List, search, add, edit, delete.</td></tr>
+  <tr><td>Undo / Redo in the question manager <span class="new">NEW</span></td><td>Buttons and Ctrl+Z / Ctrl+Y. The tooltip says what will be undone (e.g. “Undo delete question #12”). Cleared at log-out.</td></tr>
+  <tr><td>Day/night switch</td><td>Switches every screen between the light and the dark palette.</td></tr>
+</table>
+
+<h2>3. Expected behaviour in different scenarios</h2>
+<h3>Game rules (unchanged from Iteration 1)</h3>
+<table>
+  <tr><th style="width:30%">Scenario</th><th>Expected behaviour</th></tr>
+  <tr><td>Roll a 6</td><td>A castle piece may enter or an active piece may move; the player rolls again. A third six in a row cancels the roll and passes the turn.</td></tr>
+  <tr><td>Opponent double block</td><td>A piece cannot pass or land on it; if no full move exists it may stop just before the block.</td></tr>
+  <tr><td>Capture</td><td>A single opponent piece on an unprotected square is sent back to its castle — now shown as a knockout: the attacker punches, the piece tumbles home and lands dizzy.</td></tr>
+  <tr><td>Question / surprise squares</td><td>Correct answer +1/+2/+3, wrong −1/−2/−3; capture and special-square effects then apply on the new square.</td></tr>
+  <tr><td>End of game</td><td>When all players but one have finished; ranking, level, start time and duration are saved to the history.</td></tr>
+</table>
+<h3>Iteration 2 scenarios <span class="new">NEW</span></h3>
+<table>
+  <tr><th style="width:30%">Scenario</th><th>Expected behaviour</th></tr>
+  <tr><td>Save between turns, resume later (even the next day)</td><td>Same board (the random safe/question/surprise squares too), same piece positions, same player to roll, same pending extra roll, bonus roll, sixes in a row and lost turns. The timer continues from the saved play time (the pause does not count); the history keeps the original start date.</td></tr>
+  <tr><td>Quit while a question or a move choice is open</td><td>“Save and quit” is not offered; the dialog explains that a game can be saved between turns.</td></tr>
+  <tr><td>Save again</td><td>The new save replaces the old one (one saved game at a time).</td></tr>
+  <tr><td>Saved file damaged or edited</td><td>Resuming shows the reason and offers to delete the file; the menu stays usable. Invalid content (unknown version, a special square on a START square, a position beyond the finish, a finishing order that does not match the pieces) is refused.</td></tr>
+  <tr><td>Statistics with an empty history / a level without games</td><td>Zeros and “-” in the headline cards, empty tables, “No wins on this level yet.” in the chart.</td></tr>
+  <tr><td>Statistics ranking</td><td>Players by wins, then win rate, then average place; levels in Easy → Hard order; months newest first. Ties for “most wins” go to the alphabetically first name.</td></tr>
+  <tr><td>Undo an add / edit / delete</td><td>The bank is exactly as before; a deleted question comes back with its own number and answers; Redo carries the change out again. A new change empties the Redo list.</td></tr>
+  <tr><td>Undo that would break a bank rule</td><td>Refused with the rule's message (e.g. the bank keeps at least 30 questions); the Undo/Redo lists stay unchanged.</td></tr>
+  <tr><td>Admin session expired or logged out</td><td>Undo and Redo are refused by the question service; at log-out the history is cleared.</td></tr>
+</table>
+
+<h2>4. What the player can do</h2>
+<div class="two">
+  <figure><img src="img/menu-iteration2.png"><figcaption>Main menu with the new “Resume saved game” and “Statistics” buttons</figcaption></figure>
+  <figure><img src="img/real-save-dialog.png"><figcaption>Quit game: Save and quit (real application, dark theme)</figcaption></figure>
+</div>
+<div class="two">
+  <figure><img src="img/real-menu-with-save.png"><figcaption>After saving, “Resume saved game” is enabled</figcaption></figure>
+  <figure><img src="img/real-resumed-game.png"><figcaption>The resumed game: same board and pieces, the timer continues</figcaption></figure>
+</div>
+<figure><img src="img/statistics.png" style="max-width:88%"><figcaption>Statistics — Players: headline numbers, standings table (through the Adapter) and wins-per-player chart</figcaption></figure>
+<div class="two">
+  <figure><img src="img/statistics-levels.png"><figcaption>Statistics — Levels report</figcaption></figure>
+  <figure><img src="img/admin-undo.png"><figcaption>Question manager with Undo / Redo (Ctrl+Z / Ctrl+Y)</figcaption></figure>
+</div>
+<figure><img src="img/characters.png" style="max-width:80%"><figcaption>The 3D block characters: four different characters per player, the shirt in the player's colour; standing, waving, “pick me”, jumping jacks, walking, spinning and knocked out</figcaption></figure>
+<figure><img src="img/knockout.png"><figcaption>A capture as a knockout, frame by frame: burst, tumble back to the castle, dizzy landing, and the trash talk in speech bubbles</figcaption></figure>
+
+<h2>5. How we tested the system</h2>
+<h3>Automated tests: JUnit 5 (172, all passing) <span class="new">NEW</span></h3>
+<p>All tests moved from the team's own runner to JUnit 5.11.4 and run in every build (<code>build.bat</code> stops if one
+fails). Output: <code>test-results/iteration2-junit-tests.txt</code>.</p>
+<table>
+  <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
+  <tr><td>Game rules and model</td><td>GameRulesTest (42), ModelValuesTest (10), BoardFactoryTest (8), PlayerAndPieceTest (7), SquareAndCellTest (7), Iteration1RegressionTest (5), BoardInvariantTest (4), ReviewRegressionTest (3), GameInvariantTest (2), CombinedValidationTest (2), DiceStrategyTest (8), ComputerPlayerTest (2)</td></tr>
+  <tr><td>Persistence and security</td><td>PersistenceTest (11), MiniJsonTest (10), QuestionJsonAndPathsTest (6), SecurityTest (7), PasswordHasherTest (4), QuestionServiceTest (5)</td></tr>
+  <tr><td><b>New in Iteration 2</b></td><td><b>GameSnapshotTest (8), JsonSavedGameRepositoryTest (4)</b> – Memento; <b>StatisticsReportTest (7)</b> – Template Method; <b>ReportTableAdapterTest (3)</b> – Adapter; <b>QuestionCommandTest (7)</b> – Command</td></tr>
+</table>
+
+<h3>Line coverage (JaCoCo 0.8.12) <span class="new">NEW</span></h3>
+<table>
+  <tr><th>Package</th><th>Line coverage</th><th>Package</th><th>Line coverage</th></tr>
+  <tr><td>Model</td><td>97.9% (810/827)</td><td>service</td><td>88.9% (64/72)</td></tr>
+  <tr><td>Model.ai / Model.dice</td><td>100% / 100%</td><td>service.command</td><td>98.5% (65/66)</td></tr>
+  <tr><td>persistence</td><td>89.7% (445/496)</td><td>service.stats</td><td>99.1% (112/113)</td></tr>
+  <tr><td>security</td><td>89.5% (154/172)</td><td>View (Swing screens)</td><td>63.8% (2045/3204)</td></tr>
+  <tr><td>Controller</td><td>21.4% (72/337)</td><td>App (entry point)</td><td>0% (needs a display)</td></tr>
+  <tr><td colspan="2"><b>Model, services, persistence, security: 94.7% (1723/1819)</b> — SDP target 80% met</td><td colspan="2"><b>All code: 71.0% (3840/5412)</b></td></tr>
+</table>
+<p class="small">Coverage counts the JUnit tests and the Swing interaction checks together. The controllers open modal
+dialogs and the main window, which headless tests cannot click; those paths were checked by the on-screen run below.
+HTML report: <code>test-results/coverage-html/index.html</code>.</p>
+
+<h3>Swing interaction checks (13, all passing)</h3>
+<p><code>verify-ui.bat</code> / <code>verify-ui.sh</code> drive the real Swing panels and controllers headless:
+Iteration1Check (9 checks, unchanged) and <b>Iteration2Check (4 new)</b>: the resume and statistics menu buttons; saving
+to disk and resuming into the real game screen and controller; the statistics screen with three adapted tables, tab
+switching and the level filter; the Undo/Redo buttons. Log: <code>test-results/iteration2-ui-checks.txt</code>.</p>
+
+<h3>On-screen run of the real application <span class="new">NEW</span></h3>
+<p>On 30/11/2026 the real application (computer 1, Windows 11) was driven on screen with a fresh data folder:
+start a Medium game with four players → Quit game → <b>Save and quit</b> (file written, menu shown, “Resume saved game”
+enabled) → <b>Resume saved game</b> (same board and pieces, timer continued, save file deleted) → Quit without saving
+(no file written) → Statistics. The screenshots in section 4 marked “real application” come from this run.
+<code>dist/EduLudo/EduLudo.exe</code> was launched with a double-click and opened the main window.</p>
+
+<h3>Executed test cases (Iteration 2)</h3>
+<table>
+  <tr><th>#</th><th>Input / action</th><th>Expected result</th><th>Result</th></tr>
+  <tr><td>11</td><td>Play 120 moves on Medium, save, restore an hour later</td><td>Restored snapshot equals the saved one; every square type equal</td><td class="pass">Pass</td></tr>
+  <tr><td>12</td><td>Save after 125 s, resume the next day, wait 10 s</td><td>Timer shows 125 s, then 135 s; start date unchanged</td><td class="pass">Pass</td></tr>
+  <tr><td>13</td><td>Roll a 6, then try to save</td><td>Save refused in the middle of a turn</td><td class="pass">Pass</td></tr>
+  <tr><td>14</td><td>Resume a Hard game and let the computer finish it</td><td>The game reaches game over with every player ranked</td><td class="pass">Pass</td></tr>
+  <tr><td>15</td><td>Load damaged save files (bad JSON, missing fields, unknown level, wrong version, bad squares)</td><td>Clear “damaged” message; nothing restored</td><td class="pass">Pass</td></tr>
+  <tr><td>16</td><td>Statistics of 4 games on 3 levels</td><td>Wins, win rate, average place, fastest win, per-level and per-month numbers as computed by hand</td><td class="pass">Pass</td></tr>
+  <tr><td>17</td><td>Choose “Medium” in the statistics filter</td><td>The controller recomputes for Medium only</td><td class="pass">Pass</td></tr>
+  <tr><td>18</td><td>Add a question, Undo, Redo</td><td>Removed, then back with the same number (#34)</td><td class="pass">Pass</td></tr>
+  <tr><td>19</td><td>Delete question #12, Undo</td><td>Back with its number and answers, list still in number order</td><td class="pass">Pass</td></tr>
+  <tr><td>20</td><td>Delete a 4th question when only 30 are left; Undo when the question already exists</td><td>Refused by the bank rule; Undo/Redo lists unchanged</td><td class="pass">Pass</td></tr>
+  <tr><td>21</td><td>Real app: Save and quit → Resume → Quit without saving → Statistics</td><td>See the on-screen run above</td><td class="pass">Pass</td></tr>
+  <tr><td>22</td><td>Run the submitted ZIP on a second computer</td><td>Window opens; a short game, save and resume work</td><td class="todo">To do before submission</td></tr>
+</table>
+
+<h3>Defects found and fixed in Iteration 2</h3>
+<table>
+  <tr><th>Defect</th><th>Fix</th></tr>
+  <tr><td>Table headers were missing in screens drawn before the window is shown (found while making the report screenshots)</td><td>StatisticsPanel, AdminPanel and HistoryPanel attach the header themselves.</td></tr>
+  <tr><td>A JSON file nested thousands of levels deep ended the parser with a StackOverflowError (PR #6)</td><td>MiniJson rejects nesting deeper than 64 levels with a clear error.</td></tr>
+  <tr><td>Setup screen player-count dropdown had unreadable colours (PR #10)</td><td>Dropdown colours fixed for both palettes.</td></tr>
+</table>
+
+<h3>Evidence per Iteration 2 task</h3>
+<table>
+  <tr><th>Task</th><th>Owner</th><th>Evidence</th></tr>
+  <tr><td>F1 Save and resume (Memento)</td><td>Mohamad Amara</td><td>GameSnapshotTest, JsonSavedGameRepositoryTest, Iteration2Check T2.1, on-screen run</td></tr>
+  <tr><td>F2 Statistics service (Template Method)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest</td></tr>
+  <tr><td>F3 Statistics screen (Adapter)</td><td>Omar Ahmad</td><td>ReportTableAdapterTest, Iteration2Check T2.2/T2.3</td></tr>
+  <tr><td>F4 Undo/redo in the question manager (Command)</td><td>Kasem Hilf</td><td>QuestionCommandTest, Iteration2Check T2.4</td></tr>
+  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>172/172 tests, coverage report</td></tr>
+  <tr><td>T2.6–T2.10 Visual redesign, characters, theme switch, JSON fix, invariant tests</td><td>All</td><td>PRs #5–#12, build and all checks green</td></tr>
+  <tr><td>T2.11 Executable</td><td>Kasem Hilf</td><td>EduLudo.exe launched on computer 1; second computer to do</td></tr>
+</table>
+
+<h2>6. Sources</h2>
+<ol>
+  <li>Exercise5-Iter2.pdf — Iteration 2 deliverables (code + executable, design patterns, system report, Scrum report).</li>
+  <li>Exercises-4-Iter1.pdf and the Iteration 1 report — report structure, MVC package names, CSV history.</li>
+  <li>SDP_python.pdf — Iteration 2 goals (rules, JUnit 5 with an 80% line-coverage target, save/resume), roles and risk R6.</li>
+  <li>E. Gamma, R. Helm, R. Johnson, J. Vlissides, <i>Design Patterns: Elements of Reusable Object-Oriented Software</i>, 1994 — Memento, Template Method, Adapter, Command.</li>
+  <li>JUnit 5 User Guide (junit.org/junit5) and JaCoCo documentation (jacoco.org) — test and coverage tools.</li>
+</ol>
+</body>
+</html>

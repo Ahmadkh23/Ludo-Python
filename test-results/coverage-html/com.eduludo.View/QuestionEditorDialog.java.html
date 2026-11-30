@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionEditorDialog.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">QuestionEditorDialog.java</span></div><h1>QuestionEditorDialog.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Question;
+import com.eduludo.Model.QuestionLevel;
+
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Add / edit one question: level, topic, text, four answers and which one is correct. */
+public final class QuestionEditorDialog extends JDialog {
+
+    private static final long serialVersionUID = 1L;
+
+    private transient Question result;
+
+    private QuestionEditorDialog(Window owner, Question existing) {
+<span class="nc bnc" id="L35" title="All 2 branches missed.">        super(owner, existing == null ? &quot;Add question&quot; : &quot;Edit question #&quot; + existing.id(), ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L36">        JPanel root = new JPanel(new BorderLayout(0, 12));</span>
+<span class="nc" id="L37">        root.setBackground(Theme.PANEL);</span>
+<span class="nc" id="L38">        root.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));</span>
+
+<span class="nc" id="L40">        JComboBox&lt;QuestionLevel&gt; level = new JComboBox&lt;&gt;(QuestionLevel.values());</span>
+<span class="nc" id="L41">        JTextField topic = new JTextField(20);</span>
+<span class="nc" id="L42">        JTextArea text = new JTextArea(3, 40);</span>
+<span class="nc" id="L43">        text.setLineWrap(true);</span>
+<span class="nc" id="L44">        text.setWrapStyleWord(true);</span>
+<span class="nc" id="L45">        text.setFont(Theme.BODY);</span>
+<span class="nc" id="L46">        List&lt;JTextField&gt; answers = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L47">        JRadioButton[] correct = new JRadioButton[Question.OPTION_COUNT];</span>
+<span class="nc" id="L48">        ButtonGroup group = new ButtonGroup();</span>
+
+<span class="nc" id="L50">        JPanel form = new JPanel(new GridBagLayout());</span>
+<span class="nc" id="L51">        form.setOpaque(false);</span>
+<span class="nc" id="L52">        GridBagConstraints c = new GridBagConstraints();</span>
+<span class="nc" id="L53">        c.insets = new Insets(4, 4, 4, 4);</span>
+<span class="nc" id="L54">        c.anchor = GridBagConstraints.WEST;</span>
+<span class="nc" id="L55">        c.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="nc" id="L56">        c.gridy = 0;</span>
+<span class="nc" id="L57">        addRow(form, c, &quot;Level&quot;, level);</span>
+<span class="nc" id="L58">        addRow(form, c, &quot;Topic&quot;, topic);</span>
+<span class="nc" id="L59">        JScrollPane textScroll = new JScrollPane(text);</span>
+<span class="nc" id="L60">        addRow(form, c, &quot;Question&quot;, textScroll);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        for (int i = 0; i &lt; Question.OPTION_COUNT; i++) {</span>
+<span class="nc" id="L62">            JTextField f = new JTextField(36);</span>
+<span class="nc" id="L63">            answers.add(f);</span>
+<span class="nc" id="L64">            correct[i] = new JRadioButton(&quot;correct&quot;);</span>
+<span class="nc" id="L65">            correct[i].setOpaque(false);</span>
+<span class="nc" id="L66">            group.add(correct[i]);</span>
+<span class="nc" id="L67">            JPanel row = new JPanel(new BorderLayout(8, 0));</span>
+<span class="nc" id="L68">            row.setOpaque(false);</span>
+<span class="nc" id="L69">            row.add(f, BorderLayout.CENTER);</span>
+<span class="nc" id="L70">            row.add(correct[i], BorderLayout.EAST);</span>
+<span class="nc" id="L71">            addRow(form, c, &quot;Answer &quot; + (char) ('A' + i), row);</span>
+        }
+<span class="nc" id="L73">        correct[0].setSelected(true);</span>
+
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (existing != null) {</span>
+<span class="nc" id="L76">            level.setSelectedItem(existing.level());</span>
+<span class="nc" id="L77">            topic.setText(existing.topic());</span>
+<span class="nc" id="L78">            text.setText(existing.text());</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">            for (int i = 0; i &lt; Question.OPTION_COUNT; i++) {</span>
+<span class="nc" id="L80">                answers.get(i).setText(existing.options().get(i));</span>
+            }
+<span class="nc" id="L82">            correct[existing.correctIndex()].setSelected(true);</span>
+        }
+<span class="nc" id="L84">        root.add(form, BorderLayout.CENTER);</span>
+
+<span class="nc" id="L86">        JLabel error = Theme.label(&quot; &quot;, Theme.BODY_BOLD, Theme.DANGER);</span>
+<span class="nc" id="L87">        JPanel south = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L88">        south.setOpaque(false);</span>
+<span class="nc" id="L89">        south.add(error, BorderLayout.CENTER);</span>
+<span class="nc" id="L90">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="nc" id="L91">        buttons.setOpaque(false);</span>
+<span class="nc" id="L92">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
+<span class="nc" id="L93">        RoundButton save = RoundButton.primary(&quot;Save&quot;);</span>
+<span class="nc" id="L94">        cancel.addActionListener(e -&gt; dispose());</span>
+<span class="nc" id="L95">        save.addActionListener(e -&gt; {</span>
+<span class="nc" id="L96">            int idx = 0;</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">            for (int i = 0; i &lt; correct.length; i++) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                if (correct[i].isSelected()) {</span>
+<span class="nc" id="L99">                    idx = i;</span>
+                }
+            }
+<span class="nc" id="L102">            List&lt;String&gt; opts = answers.stream().map(JTextField::getText).toList();</span>
+            try {
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                result = new Question(existing == null ? 0 : existing.id(), (QuestionLevel) level.getSelectedItem(),</span>
+<span class="nc" id="L105">                        topic.getText(), text.getText(), opts, idx);</span>
+<span class="nc" id="L106">                dispose();</span>
+<span class="nc" id="L107">            } catch (IllegalArgumentException | NullPointerException ex) {</span>
+<span class="nc" id="L108">                error.setText(ex.getMessage());</span>
+<span class="nc" id="L109">            }</span>
+<span class="nc" id="L110">        });</span>
+<span class="nc" id="L111">        buttons.add(cancel);</span>
+<span class="nc" id="L112">        buttons.add(save);</span>
+<span class="nc" id="L113">        south.add(buttons, BorderLayout.EAST);</span>
+<span class="nc" id="L114">        root.add(south, BorderLayout.SOUTH);</span>
+<span class="nc" id="L115">        setContentPane(root);</span>
+<span class="nc" id="L116">        pack();</span>
+<span class="nc" id="L117">        setLocationRelativeTo(owner);</span>
+<span class="nc" id="L118">    }</span>
+
+    private static void addRow(JPanel form, GridBagConstraints c, String label, Component field) {
+<span class="nc" id="L121">        c.gridx = 0;</span>
+<span class="nc" id="L122">        c.weightx = 0;</span>
+<span class="nc" id="L123">        form.add(Theme.label(label, Theme.BODY_BOLD, Theme.TEXT), c);</span>
+<span class="nc" id="L124">        c.gridx = 1;</span>
+<span class="nc" id="L125">        c.weightx = 1;</span>
+<span class="nc" id="L126">        form.add(field, c);</span>
+<span class="nc" id="L127">        c.gridy++;</span>
+<span class="nc" id="L128">    }</span>
+
+    /** Returns the edited question, or null if cancelled. The id is 0 for a new question. */
+    public static Question edit(Component parent, Question existing) {
+<span class="nc" id="L132">        Window owner = SwingUtilities.getWindowAncestor(parent);</span>
+<span class="nc" id="L133">        QuestionEditorDialog d = new QuestionEditorDialog(owner, existing);</span>
+<span class="nc" id="L134">        d.setVisible(true);</span>
+<span class="nc" id="L135">        return d.result;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

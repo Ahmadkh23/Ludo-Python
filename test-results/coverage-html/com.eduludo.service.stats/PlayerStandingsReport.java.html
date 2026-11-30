@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PlayerStandingsReport.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.service.stats</a> &gt; <span class="el_source">PlayerStandingsReport.java</span></div><h1>PlayerStandingsReport.java</h1><pre class="source lang-java linenums">package com.eduludo.service.stats;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameRecord;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.OptionalLong;
+
+/**
+ * Standings of every player in the history: games played, wins, win rate, average finishing place and
+ * fastest win. The best player comes first.
+ */
+public final class PlayerStandingsReport extends StatisticsReport&lt;PlayerStandingsReport.Row&gt; {
+
+    /**
+     * One player's results.
+     *
+     * @param winRate         wins as a percentage of games played, 0 to 100
+     * @param averagePlace    average finishing place (1 = always won)
+     * @param fastestWinSeconds play time of the player's quickest win, or -1 if they never won
+     */
+<span class="fc" id="L23">    public record Row(String player, int games, int wins, int winRate, double averagePlace, long fastestWinSeconds) {</span>
+    }
+
+    public PlayerStandingsReport(Difficulty level) {
+<span class="fc" id="L27">        super(level);</span>
+<span class="fc" id="L28">    }</span>
+
+    @Override
+    protected List&lt;String&gt; groupKeys(GameRecord game) {
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        return game.ranking().stream().map(GameRecord.RankedPlayer::name).filter(n -&gt; !n.isBlank()).toList();</span>
+    }
+
+    @Override
+    protected Row summarize(String player, List&lt;GameRecord&gt; games) {
+<span class="fc" id="L37">        int wins = 0;</span>
+<span class="fc" id="L38">        int places = 0;</span>
+<span class="fc" id="L39">        OptionalLong fastest = OptionalLong.empty();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        for (GameRecord g : games) {</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">            for (GameRecord.RankedPlayer p : g.ranking()) {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                if (p.name().equals(player)) {</span>
+<span class="fc" id="L43">                    places += p.place();</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">                    if (p.place() == 1) {</span>
+<span class="fc" id="L45">                        wins++;</span>
+<span class="fc bfc" id="L46" title="All 4 branches covered.">                        if (fastest.isEmpty() || g.durationSeconds() &lt; fastest.getAsLong()) {</span>
+<span class="fc" id="L47">                            fastest = OptionalLong.of(g.durationSeconds());</span>
+                        }
+                    }
+                    break;
+                }
+<span class="fc" id="L52">            }</span>
+<span class="fc" id="L53">        }</span>
+<span class="fc" id="L54">        int rate = (int) Math.round(100.0 * wins / games.size());</span>
+<span class="fc" id="L55">        double averagePlace = Math.round(10.0 * places / games.size()) / 10.0;</span>
+<span class="fc" id="L56">        return new Row(player, games.size(), wins, rate, averagePlace, fastest.orElse(-1));</span>
+    }
+
+    @Override
+    protected Comparator&lt;Row&gt; order() {
+<span class="fc" id="L61">        return Comparator.comparingInt(Row::wins).reversed()</span>
+<span class="fc" id="L62">                .thenComparing(Comparator.comparingInt(Row::winRate).reversed())</span>
+<span class="fc" id="L63">                .thenComparingDouble(Row::averagePlace)</span>
+<span class="fc" id="L64">                .thenComparing(Row::player, String.CASE_INSENSITIVE_ORDER);</span>
+    }
+
+    @Override
+    public String title() {
+<span class="fc" id="L69">        return &quot;Players&quot;;</span>
+    }
+
+    @Override
+    public String description() {
+<span class="fc" id="L74">        return &quot;Wins, win rate and average finishing place of every player. The best player is on top.&quot;;</span>
+    }
+
+    @Override
+    public List&lt;Column&lt;Row&gt;&gt; columns() {
+<span class="fc" id="L79">        return List.of(</span>
+                new Column&lt;&gt;(&quot;Player&quot;, String.class, Row::player),
+                new Column&lt;&gt;(&quot;Games&quot;, Integer.class, Row::games),
+                new Column&lt;&gt;(&quot;Wins&quot;, Integer.class, Row::wins),
+<span class="fc" id="L83">                new Column&lt;&gt;(&quot;Win rate&quot;, String.class, r -&gt; r.winRate() + &quot;%&quot;),</span>
+                new Column&lt;&gt;(&quot;Average place&quot;, Double.class, Row::averagePlace),
+                new Column&lt;&gt;(&quot;Fastest win&quot;, String.class,
+<span class="fc bfc" id="L86" title="All 2 branches covered.">                        r -&gt; r.fastestWinSeconds() &lt; 0 ? &quot;-&quot; : GameRecord.formatSeconds(r.fastestWinSeconds())));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

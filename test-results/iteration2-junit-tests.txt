@@ -1,0 +1,217 @@
+EduLudo Iteration 2 - JUnit 5 test run (30/11/2026 09:22, openjdk version "21.0.11" 2026-04-21 LTS)
+Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4)
+
+╷
+├─ JUnit Platform Suite ✔
+├─ JUnit Jupiter ✔
+│  ├─ SquareAndCellTest ✔
+│  │  ├─ squareDescriptionShowsTypeOwnerLevelAndPosition() ✔
+│  │  ├─ everySurpriseHasADescription() ✔
+│  │  ├─ surpriseDrawFollowsTheWeightBoundariesExactly() ✔
+│  │  ├─ fourQuarterTurnsBringACellBackToWhereItStarted() ✔
+│  │  ├─ shiftMovesDiagonallyAndTouchesFindsTheEightNeighbours() ✔
+│  │  ├─ onlySafeStartHomeAndSurpriseSquaresAreProtected() ✔
+│  │  └─ changingASquareClearsItsOldOwnerAndLevel() ✔
+│  ├─ JsonSavedGameRepositoryTest ✔
+│  │  ├─ theFileIsPlainReadableJson() ✔
+│  │  ├─ aDamagedFileIsReportedClearly() ✔
+│  │  ├─ savingAgainReplacesTheOldGameAndDeleteForgetsIt() ✔
+│  │  └─ aSavedGameIsReadBackUnchanged() ✔
+│  ├─ GameRulesTest ✔
+│  │  ├─ aPieceMovedBackBySabotageStillCaptures() ✔
+│  │  ├─ surpriseUltraBoostBonusRollDoesNotCountTowardThreeSixes() ✔
+│  │  ├─ theFinishNeedsAnExactRoll() ✔
+│  │  ├─ aDoubleBlockOnTheStartSquareStopsEntering() ✔
+│  │  ├─ surpriseBackThreeSquares() ✔
+│  │  ├─ ownPiecesFormABlockAndCanShareASquare() ✔
+│  │  ├─ piecesOnAStartSquareCannotBeCaptured() ✔
+│  │  ├─ movingInFrontOfADoubleBlockIsAllowed() ✔
+│  │  ├─ enteringPutsThePieceOnTheStartSquareAndASixGivesAnotherRoll() ✔
+│  │  ├─ boostOfOneGivesZeroStepsAndNoMove() ✔
+│  │  ├─ aCorrectAnswerStopsBeforeAnOpponentBlock() ✔
+│  │  ├─ aWrongAnswerNeverMovesBehindTheStartSquare() ✔
+│  │  ├─ theGameEndsWhenAllPlayersButOneHaveFinished() ✔
+│  │  ├─ aSixCanMoveAPieceAlreadyOnTheBoard() ✔
+│  │  ├─ surpriseWeightsMatchTheSpecification() ✔
+│  │  ├─ tooBigARollMustBeUsedByAnotherPiece() ✔
+│  │  ├─ aPieceLeavesTheCastleOnlyWithASix() ✔
+│  │  ├─ landingOnASingleOpponentPieceCapturesIt() ✔
+│  │  ├─ surpriseMoveOpponentPushesTheChosenPieceBackHalfARoll() ✔
+│  │  ├─ aDoubleBlockCannotBeLandedOn() ✔
+│  │  ├─ aDoubleBlockCannotBePassed() ✔
+│  │  ├─ aWrongAnswerMovesBackByTheQuestionLevel() ✔
+│  │  ├─ aDoubleBlockIsBrokenWhenOnePieceMoves() ✔
+│  │  ├─ aSixWithBoostZeroStillEntersAPiece() ✔
+│  │  ├─ setupRulesAreEnforced() ✔
+│  │  ├─ aCorrectAnswerStopsAtTheFinish() ✔
+│  │  ├─ theThirdSixInARowIsCancelledAndTheTurnPasses() ✔
+│  │  ├─ surpriseBackToCastle() ✔
+│  │  ├─ aPieceMovedBackBySabotageDoesNotTriggerItsNewSquare() ✔
+│  │  ├─ surpriseLoseNextTurn() ✔
+│  │  ├─ hardLevelUsesUltraBoostWithMultipliersUpToFive() ✔
+│  │  ├─ aSixWithBoostOffersEnterOrTheMultipliedMove() ✔
+│  │  ├─ surpriseRocketSendsThePieceToTheFinish() ✔
+│  │  ├─ aCorrectAnswerMovesForwardByTheQuestionLevel() ✔
+│  │  ├─ enteringFromCastleTakesPriorityOverAPartialBlockedMove() ✔
+│  │  ├─ listenersReceiveEvents() ✔
+│  │  ├─ actionsAreRejectedInTheWrongPhase() ✔
+│  │  ├─ piecesOnASafeSquareCannotBeCaptured() ✔
+│  │  ├─ allPartialChoicesAreAvailableWhenNoFullMoveExists() ✔
+│  │  ├─ anAdjacentBlockDoesNotOfferAZeroLengthMove() ✔
+│  │  ├─ aFullMoveTakesPriorityOverAPartialBlockedMove() ✔
+│  │  └─ boostMultipliesTheNormalDieByNMinusOne() ✔
+│  ├─ QuestionJsonAndPathsTest ✔
+│  │  ├─ levelNamesAreCaseInsensitiveAndTopicIsOptional() ✔
+│  │  ├─ theRootMustBeAnArrayOfObjects() ✔
+│  │  ├─ questionsRoundTripThroughJson() ✔
+│  │  ├─ historyIsEmptyWhenNoGameWasPlayedYet() ✔
+│  │  ├─ theDataFolderCanBeOverriddenWithASystemProperty() ✔
+│  │  └─ dataFilesLiveInsideTheBaseFolder() ✔
+│  ├─ PasswordHasherTest ✔
+│  │  ├─ hashingIsRepeatableForTheSameSaltAndIterations() ✔
+│  │  ├─ theSaltAndIterationCountChangeTheHash() ✔
+│  │  ├─ theRightPasswordVerifiesAndAWrongOneDoesNot() ✔
+│  │  └─ encryptingTheSameTextTwiceGivesDifferentCiphertext() ✔
+│  ├─ ReportTableAdapterTest ✔
+│  │  ├─ oneAdapterClassServesEveryReport() ✔
+│  │  ├─ updateRecomputesTheRowsAndTellsTheTable() ✔
+│  │  └─ theAdapterAnswersTableQuestionsFromTheReport() ✔
+│  ├─ GameInvariantTest ✔
+│  │  ├─ aGameRecordAlwaysRanksEveryPlayerOnce() ✔
+│  │  └─ theRulesHoldAfterEveryActionOfCompleteGames() ✔
+│  ├─ PersistenceTest ✔
+│  │  ├─ questionsAreStoredEncryptedAndCreatedFromDefaultsOnFirstRun() ✔
+│  │  ├─ historyIsSavedAndReadBackNewestFirst() ✔
+│  │  ├─ anEmptyHistoryFileGetsItsHeaderBackInsteadOfFailingForever() ✔
+│  │  ├─ aDamagedHistoryLineIsSkipped() ✔
+│  │  ├─ aMismatchedHistoryHeaderIsNotOverwritten() ✔
+│  │  ├─ jsonRoundTripsAllValueTypes() ✔
+│  │  ├─ courseHistoryNeedsTwoNamesAndCsvSafeNames() ✔
+│  │  ├─ aHistoryFileSavedByExcelWithAByteOrderMarkIsStillUsable() ✔
+│  │  ├─ theDefaultQuestionBankIsValidAndLargeEnough() ✔
+│  │  ├─ firstRunStartsTheHistoryFromTheBundledLecturerCsv() ✔
+│  │  └─ attachedCourseTemplateSampleIsRead() ✔
+│  ├─ BoardFactoryTest ✔
+│  │  ├─ trackSizesAre52Then64Then72() ✔
+│  │  ├─ pathLengthsMatchTheSpecification() ✔
+│  │  ├─ everyPathIsContinuousUniqueAndInsideTheGrid() ✔
+│  │  ├─ randomSquaresChangeBetweenGamesButNeverReplaceFixedSquares() ✔
+│  │  ├─ eachColourHasItsOwnArrowsOnItsPathAndItsOwnFinish() ✔
+│  │  ├─ protectionRulesFollowTheSpecification() ✔
+│  │  ├─ fixedSquareCountsPerLevel() ✔
+│  │  └─ startSquaresAreOwnedAndInTheCornerOnMediumAndHard() ✔
+│  ├─ DiceStrategyTest ✔
+│  │  ├─ diceRollWithoutAMultiplierReportsNoMultiplierAndStepsEqualNormal() ✔
+│  │  ├─ diceRollWithAMultiplierComputesTheRightStepsAndDescription() ✔
+│  │  ├─ rollNeverExceedsTheDiesFaceCount() ✔
+│  │  ├─ ultraBoostDiceHasSixFacesAllReachable() ✔
+│  │  ├─ oneStepIsDescribedInSingular() ✔
+│  │  ├─ boostDiceHasThreeFacesAllReachable() ✔
+│  │  ├─ diceRollSixIsDetectedOnlyFromTheNormalFace() ✔
+│  │  └─ normalDiceHasSixFacesAllReachable() ✔
+│  ├─ GameSnapshotTest ✔
+│  │  ├─ theTimerContinuesFromTheSavedPlayTimeAndTheStartDateIsKept() ✔
+│  │  ├─ aRestoredGameHasExactlyTheStateThatWasSaved() ✔
+│  │  ├─ finishedPlayersAndTheirOrderAreRestored() ✔
+│  │  ├─ aGameCanOnlyBeSavedBetweenTurns() ✔
+│  │  ├─ theSnapshotIsACopyThatLaterMovesDoNotChange() ✔
+│  │  ├─ theStartMessageSaysTheGameWasResumed() ✔
+│  │  ├─ aDamagedSnapshotIsRefused() ✔
+│  │  └─ aResumedGameCanBePlayedToTheEnd() ✔
+│  ├─ Iteration1RegressionTest ✔
+│  │  ├─ surpriseBackThreeCanTriggerAQuestion() ✔
+│  │  ├─ homePathUsesNormalDieEvenWhenBoostIsZero() ✔
+│  │  ├─ answeringQuestionCanCaptureAndTriggerAnotherQuestion() ✔
+│  │  ├─ homePathIgnoresLargeMultiplier() ✔
+│  │  └─ wrongAnswerCapturesOnBackwardLanding() ✔
+│  ├─ SecurityTest ✔
+│  │  ├─ encryptedDataRoundTripsAndTamperingIsDetected() ✔
+│  │  ├─ weakPasswordsAreRejectedAndSetupHappensOnce() ✔
+│  │  ├─ thePasswordIsStoredOnlyAsASaltedHash() ✔
+│  │  ├─ thePasswordCanBeChanged() ✔
+│  │  ├─ loginWorksOnlyWithTheRightPassword() ✔
+│  │  ├─ fiveWrongPasswordsLockTheLogin() ✔
+│  │  └─ sessionsExpire() ✔
+│  ├─ ReviewRegressionTest ✔
+│  │  ├─ blockedOnlyMoveMustStopBeforeBlock() ✔
+│  │  ├─ homeLaneUsesNormalWhenMultiplierZero() ✔
+│  │  └─ oddOpponentSurpriseRoundsUp() ✔
+│  ├─ ComputerPlayerTest ✔
+│  │  ├─ computerOnlyGamesAlwaysFinishOnEveryLevel() ✔
+│  │  └─ computerAnswersMatchTheConfiguredAccuracy() ✔
+│  ├─ QuestionCommandTest ✔
+│  │  ├─ theHistoryHasALimitAndCanBeCleared() ✔
+│  │  ├─ commandsUseTheCurrentSessionSoALoggedOutAdminCannotUndo() ✔
+│  │  ├─ deleteCanBeUndoneAndTheQuestionKeepsItsNumber() ✔
+│  │  ├─ aRefusedChangeIsNotRecordedAndAFailedUndoKeepsTheStacks() ✔
+│  │  ├─ addCanBeUndoneAndRedoneWithTheSameNumber() ✔
+│  │  ├─ aNewChangeClearsTheRedoStack() ✔
+│  │  └─ editCanBeUndone() ✔
+│  ├─ QuestionServiceTest ✔
+│  │  ├─ drawReturnsTheRequestedLevelWithoutRepeatsUntilAllAreUsed() ✔
+│  │  ├─ adminOperationsNeedAValidSession() ✔
+│  │  ├─ invalidQuestionsAreRejected() ✔
+│  │  ├─ theBankKeepsAtLeastThirtyQuestionsAndEveryLevel() ✔
+│  │  └─ adminCanAddEditAndDelete() ✔
+│  ├─ StatisticsReportTest ✔
+│  │  ├─ everyReportDescribesItsColumnsForTheScreen() ✔
+│  │  ├─ levelSummaryHasOneRowPerLevelInLevelOrder() ✔
+│  │  ├─ playerStandingsCountGamesWinsAndPlaces() ✔
+│  │  ├─ theTemplateMethodCannotBeOverridden() ✔
+│  │  ├─ theOverviewSumsUpTheChosenLevel() ✔
+│  │  ├─ monthlyActivityPutsTheLatestMonthFirst() ✔
+│  │  └─ theLevelHookSelectsOnlyGamesOfThatLevel() ✔
+│  ├─ PlayerAndPieceTest ✔
+│  │  ├─ thePlayerHasFinishedOnlyWhenAllFourPiecesHave() ✔
+│  │  ├─ aNewPlayerHasFourNumberedPiecesAllInTheCastle() ✔
+│  │  ├─ thePieceListCannotBeChangedFromOutside() ✔
+│  │  ├─ positionsOutsideThePathAreRejected() ✔
+│  │  ├─ aPieceCanBeSentBackToTheCastle() ✔
+│  │  ├─ aPieceOnTheBoardIsActiveUntilItReachesTheFinish() ✔
+│  │  └─ skipNextTurnFlagAndDisplayText() ✔
+│  ├─ MiniJsonTest ✔
+│  │  ├─ errorsNameThePosition() ✔
+│  │  ├─ objectKeysKeepTheirOrder() ✔
+│  │  ├─ whitespaceAroundValuesIsIgnored() ✔
+│  │  ├─ unsupportedTypesCannotBeWritten() ✔
+│  │  ├─ wholeNumbersBecomeLongsAndDecimalsBecomeDoubles() ✔
+│  │  ├─ jsonNestedTooDeeplyIsRejectedInsteadOfEndingTheParser() ✔
+│  │  ├─ malformedJsonIsRejected() ✔
+│  │  ├─ allStringEscapesAreDecoded() ✔
+│  │  ├─ emptyContainersAndNestedValuesParse() ✔
+│  │  └─ controlCharactersAreEscapedWhenWriting() ✔
+│  ├─ BoardInvariantTest ✔
+│  │  ├─ surpriseWeightsCoverExactlyOneHundredPercent() ✔
+│  │  ├─ everyPathIsContinuousUniqueAndEndsOnItsOwnHomeSquares() ✔
+│  │  ├─ randomSquaresChangeEveryGameButNeverReplaceAFixedSquare() ✔
+│  │  └─ theFixedLayoutMatchesEveryLevel() ✔
+│  ├─ CombinedValidationTest ✔
+│  │  ├─ csvSafeNameBoundary() ✔
+│  │  └─ completedMatchSavesAndReloadsCourseCsv() ✔
+│  └─ ModelValuesTest ✔
+│     ├─ questionAnswersCannotBeChangedAfterCreation() ✔
+│     ├─ coloursAreSeatedClockwiseFromRed() ✔
+│     ├─ aValidQuestionIsTrimmedAndKnowsItsCorrectAnswer() ✔
+│     ├─ difficultySettingsMatchTheSpecification() ✔
+│     ├─ eachDifficultyUsesTheRightMultiplierDie() ✔
+│     ├─ invalidQuestionsAreRejectedByTheRecord() ✔
+│     ├─ questionLevelsMoveOneTwoOrThreeSteps() ✔
+│     ├─ withIdKeepsEverythingElse() ✔
+│     ├─ durationsAreFormattedAsMinutesOrHours() ✔
+│     └─ theGameRecordNamesTheWinnerAndCopiesTheRanking() ✔
+└─ JUnit Vintage ✔
+
+Test run finished after 2109 ms
+[        26 containers found      ]
+[         0 containers skipped    ]
+[        26 containers started    ]
+[         0 containers aborted    ]
+[        26 containers successful ]
+[         0 containers failed     ]
+[       172 tests found           ]
+[         0 tests skipped         ]
+[       172 tests started         ]
+[         0 tests aborted         ]
+[       172 tests successful      ]
+[         0 tests failed          ]
+

@@ -4,6 +4,11 @@ import com.eduludo.Model.Question;
 import com.eduludo.security.AdminSession;
 import com.eduludo.security.AuthService;
 import com.eduludo.service.QuestionService;
+import com.eduludo.service.command.AddQuestionCommand;
+import com.eduludo.service.command.CommandHistory;
+import com.eduludo.service.command.DeleteQuestionCommand;
+import com.eduludo.service.command.EditQuestionCommand;
+import com.eduludo.service.command.QuestionCommand;
 import com.eduludo.View.AdminPanel;
 import com.eduludo.View.ChangePasswordDialog;
 import com.eduludo.View.Dialogs;
@@ -18,6 +23,9 @@ import java.util.List;
  * Controller of the question management wizard. Opening it requires the admin password (created on first use).
  * Every action goes through {@link QuestionService} with the current {@link AdminSession}; if the session has
  * expired the admin is sent back to the start screen.
+ * <p>
+ * Every change is made through a {@link QuestionCommand} run by a {@link CommandHistory} (Command pattern),
+ * so the admin can undo and redo additions, edits and deletions while logged in.
  */
 public final class AdminController implements AdminPanel.Actions {
 
@@ -26,6 +34,7 @@ public final class AdminController implements AdminPanel.Actions {
     private final AdminPanel panel;
     private final MainFrame frame;
     private final Runnable backToStart;
+    private final CommandHistory changes = new CommandHistory();
     private AdminSession session;
 
     public AdminController(AuthService auth, QuestionService questions, AdminPanel panel, MainFrame frame,
@@ -61,7 +70,16 @@ public final class AdminController implements AdminPanel.Actions {
     }
 
     private boolean reload() {
+        panel.setUndoRedo(changes.undoDescription(), changes.redoDescription());
         return guarded(() -> panel.setQuestions(questions.listAll(session)));
+    }
+
+    /** Runs a change through the command history and refreshes the list. */
+    private void run(QuestionCommand command) {
+        guarded(() -> changes.execute(command));
+        if (session != null) { // still logged in (a refused session already closed the wizard)
+            reload();
+        }
     }
 
     /** Runs an admin action and shows a clear message if it is refused. */
@@ -84,10 +102,7 @@ public final class AdminController implements AdminPanel.Actions {
     public void add() {
         Question q = QuestionEditorDialog.edit(panel, null);
         if (q != null) {
-            guarded(() -> {
-                questions.add(session, q);
-                reload();
-            });
+            run(new AddQuestionCommand(questions, () -> session, q));
         }
     }
 
@@ -95,20 +110,34 @@ public final class AdminController implements AdminPanel.Actions {
     public void edit(Question existing) {
         Question q = QuestionEditorDialog.edit(panel, existing);
         if (q != null) {
-            guarded(() -> {
-                questions.update(session, q);
-                reload();
-            });
+            run(new EditQuestionCommand(questions, () -> session, existing, q));
         }
     }
 
     @Override
     public void delete(Question q) {
         if (Dialogs.confirm(panel, "Delete question", "Delete question #" + q.id() + "?\n\n" + q.text())) {
-            guarded(() -> {
-                questions.delete(session, q.id());
+            run(new DeleteQuestionCommand(questions, () -> session, q));
+        }
+    }
+
+    @Override
+    public void undo() {
+        if (changes.canUndo()) {
+            guarded(changes::undo);
+            if (session != null) {
                 reload();
-            });
+            }
+        }
+    }
+
+    @Override
+    public void redo() {
+        if (changes.canRedo()) {
+            guarded(changes::redo);
+            if (session != null) {
+                reload();
+            }
         }
     }
 
@@ -142,6 +171,8 @@ public final class AdminController implements AdminPanel.Actions {
     private void closeWizard() {
         auth.logout(session);
         session = null;
+        changes.clear();
+        panel.setUndoRedo(null, null);
         panel.setQuestions(List.of());
         backToStart.run();
     }

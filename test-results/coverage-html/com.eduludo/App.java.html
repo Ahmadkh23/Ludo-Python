@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>App.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo</a> &gt; <span class="el_source">App.java</span></div><h1>App.java</h1><pre class="source lang-java linenums">package com.eduludo;
+
+import com.eduludo.Controller.AppController;
+import com.eduludo.persistence.CsvHistoryRepository;
+import com.eduludo.persistence.DataPaths;
+import com.eduludo.persistence.EncryptedQuestionRepository;
+import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.JsonSavedGameRepository;
+import com.eduludo.persistence.QuestionRepository;
+import com.eduludo.security.AuthService;
+import com.eduludo.security.CryptoBox;
+import com.eduludo.service.QuestionService;
+import com.eduludo.View.Dialogs;
+
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import java.awt.GraphicsEnvironment;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Entry point. Wires the layers together (persistence, security, services, controllers, views) and opens the window.
+ * Any unexpected error is written to {@code error.log} in the data folder and shown to the user instead of a silent crash.
+ */
+public final class App {
+
+    /** Key material for the question-bank file encryption (see SECURITY.md for what this does and does not protect). */
+<span class="nc" id="L37">    private static final char[] QUESTION_FILE_SECRET = &quot;EduLudo/question-bank/AES-GCM/v1&quot;.toCharArray();</span>
+
+    private App() {
+    }
+
+    /** True while an error dialog is on screen, so a failure inside it cannot trigger another one. */
+<span class="nc" id="L43">    private static final AtomicBoolean showingCrashDialog = new AtomicBoolean(false);</span>
+
+    public static void main(String[] args) {
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if (GraphicsEnvironment.isHeadless()) {</span>
+<span class="nc" id="L47">            System.err.println(&quot;EduLudo is a desktop game and needs a graphical display.&quot;);</span>
+<span class="nc" id="L48">            System.exit(1);</span>
+<span class="nc" id="L49">            return;</span>
+        }
+<span class="nc" id="L51">        DataPaths paths = DataPaths.defaults();</span>
+<span class="nc" id="L52">        Thread.setDefaultUncaughtExceptionHandler((thread, error) -&gt; reportCrash(paths, error));</span>
+<span class="nc" id="L53">        SwingUtilities.invokeLater(() -&gt; launch(paths));</span>
+<span class="nc" id="L54">    }</span>
+
+    private static void launch(DataPaths paths) {
+        try {
+<span class="nc" id="L58">            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());</span>
+<span class="nc" id="L59">        } catch (Exception ignored) {</span>
+            // the default look and feel is fine too
+<span class="nc" id="L61">        }</span>
+<span class="nc" id="L62">        AuthService auth = new AuthService(paths.adminCredentials());</span>
+<span class="nc" id="L63">        QuestionService questions = openQuestionBank(paths, auth);</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if (questions == null) {</span>
+<span class="nc" id="L65">            System.exit(1);</span>
+<span class="nc" id="L66">            return;</span>
+        }
+<span class="nc" id="L68">        CsvHistoryRepository.seedFromCourseTemplate(paths.history());</span>
+<span class="nc" id="L69">        HistoryRepository history = new CsvHistoryRepository(paths.history());</span>
+<span class="nc" id="L70">        new AppController(questions, auth, history, new JsonSavedGameRepository(paths.savedGame())).show();</span>
+<span class="nc" id="L71">    }</span>
+
+    /** Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions. */
+    private static QuestionService openQuestionBank(DataPaths paths, AuthService auth) {
+<span class="nc" id="L75">        QuestionRepository repo = new EncryptedQuestionRepository(paths.questions(), new CryptoBox(QUESTION_FILE_SECRET));</span>
+        try {
+<span class="nc" id="L77">            return new QuestionService(repo, auth, new Random());</span>
+<span class="nc" id="L78">        } catch (SecurityException | IllegalArgumentException e) {</span>
+<span class="nc" id="L79">            boolean restore = Dialogs.confirm(null, &quot;Restore question bank?&quot;,</span>
+<span class="nc" id="L80">                    &quot;The question bank file is damaged or was changed outside the game:\n&quot; + e.getMessage()</span>
+                            + &quot;\n\nRestore the original questions? (The damaged file is kept as a backup.)&quot;);
+<span class="nc bnc" id="L82" title="All 2 branches missed.">            if (!restore) {</span>
+<span class="nc" id="L83">                return null;</span>
+            }
+            try {
+<span class="nc" id="L86">                String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd-HHmmss&quot;));</span>
+<span class="nc" id="L87">                Files.move(paths.questions(), paths.questions().resolveSibling(&quot;questions.dat.damaged-&quot; + stamp));</span>
+<span class="nc" id="L88">                return new QuestionService(repo, auth, new Random());</span>
+<span class="nc" id="L89">            } catch (IOException | RuntimeException ex) {</span>
+<span class="nc" id="L90">                Dialogs.error(null, &quot;The question bank could not be restored: &quot; + ex.getMessage());</span>
+<span class="nc" id="L91">                return null;</span>
+            }
+        }
+    }
+
+    private static void reportCrash(DataPaths paths, Throwable error) {
+<span class="nc" id="L97">        StringWriter sw = new StringWriter();</span>
+<span class="nc" id="L98">        error.printStackTrace(new PrintWriter(sw));</span>
+<span class="nc" id="L99">        Path logFile = paths.base().resolve(&quot;error.log&quot;);</span>
+        try {
+<span class="nc" id="L101">            Files.createDirectories(paths.base());</span>
+<span class="nc" id="L102">            Files.writeString(logFile, LocalDateTime.now() + System.lineSeparator() + sw + System.lineSeparator(),</span>
+                    StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+<span class="nc" id="L104">        } catch (IOException ignored) {</span>
+            // nothing more we can do
+<span class="nc" id="L106">        }</span>
+<span class="nc" id="L107">        System.err.println(sw);</span>
+        // Show at most one error dialog at a time. If showing it fails too (for example, no display),
+        // do not report that failure again: that would loop forever and keep growing error.log.
+<span class="nc bnc" id="L110" title="All 4 branches missed.">        if (GraphicsEnvironment.isHeadless() || !showingCrashDialog.compareAndSet(false, true)) {</span>
+<span class="nc" id="L111">            return;</span>
+        }
+<span class="nc" id="L113">        SwingUtilities.invokeLater(() -&gt; {</span>
+            try {
+<span class="nc" id="L115">                Dialogs.error(null, &quot;Unexpected error: &quot; + error + &quot;\nDetails were saved to &quot; + logFile);</span>
+<span class="nc" id="L116">            } catch (Throwable dialogFailure) {</span>
+<span class="nc" id="L117">                System.err.println(&quot;Could not show the error dialog: &quot; + dialogFailure);</span>
+            } finally {
+<span class="nc" id="L119">                showingCrashDialog.set(false);</span>
+            }
+<span class="nc" id="L121">        });</span>
+<span class="nc" id="L122">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

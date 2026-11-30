@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BoardFactory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">BoardFactory.java</span></div><h1>BoardFactory.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Factory pattern: builds the EASY, MEDIUM or HARD board.
+ * &lt;p&gt;
+ * Geometry (row, col with (0,0) at the top-left):
+ * &lt;ul&gt;
+ *   &lt;li&gt;The classic 15x15 cross holds the 52-square loop and four 6-square home paths.&lt;/li&gt;
+ *   &lt;li&gt;MEDIUM wraps it in one ring of 64 squares (17x17 grid). HARD adds a second ring of 72 squares (19x19).&lt;/li&gt;
+ *   &lt;li&gt;Red's castle is the top-left corner. The other colours are the same layout rotated clockwise
+ *       (Green top-right, Yellow bottom-right, Blue bottom-left), so the board is fair for everyone.&lt;/li&gt;
+ *   &lt;li&gt;START (#): EASY uses the classic start square on the loop. MEDIUM/HARD put it on the outermost ring,
+ *       in the corner next to the player's castle.&lt;/li&gt;
+ *   &lt;li&gt;ARROWS: the last square of a player's lap on each track. From there the path continues onto the next
+ *       inner track (ring to ring, ring to loop, loop to home path).&lt;/li&gt;
+ *   &lt;li&gt;SAFE, QUESTION and SURPRISE squares are placed at random on the shared tracks at the start of every game.&lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+public final class BoardFactory {
+
+    /** Red's start square on the classic loop is index 0. */
+<span class="fc" id="L29">    private static final List&lt;Cell&gt; LOOP = buildClassicLoop();</span>
+
+    private BoardFactory() {
+    }
+
+    /** Builds a board with random SAFE / QUESTION / SURPRISE squares, as required at the start of each game. */
+    public static Board create(Difficulty difficulty, Random rng) {
+<span class="fc" id="L36">        Board board = createLayout(difficulty);</span>
+<span class="fc" id="L37">        placeRandomSquares(board, difficulty, rng);</span>
+<span class="fc" id="L38">        return board;</span>
+    }
+
+    /**
+     * Rebuilds the board of a saved game: the fixed layout plus the random squares it had.
+     *
+     * @throws IllegalArgumentException if a saved square is not a free square of the shared tracks
+     */
+    public static Board restore(Difficulty difficulty, List&lt;GameSnapshot.SpecialSquare&gt; specialSquares) {
+<span class="fc" id="L47">        Board board = createLayout(difficulty);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        for (GameSnapshot.SpecialSquare s : specialSquares) {</span>
+<span class="fc" id="L49">            Square square = board.square(new Cell(s.row(), s.col()));</span>
+<span class="pc bpc" id="L50" title="2 of 6 branches missed.">            if (square == null || square.type() != SquareType.REGULAR || !board.trackCells().contains(square.cell())) {</span>
+<span class="fc" id="L51">                throw new IllegalArgumentException(&quot;The saved board has a special square in an invalid place: &quot;</span>
+<span class="fc" id="L52">                        + s.row() + &quot;,&quot; + s.col());</span>
+            }
+<span class="fc bfc" id="L54" title="All 3 branches covered.">            switch (s.type()) {</span>
+<span class="fc" id="L55">                case SAFE -&gt; square.makeSafe();</span>
+<span class="fc" id="L56">                case QUESTION -&gt; square.makeQuestion(s.level());</span>
+<span class="fc" id="L57">                default -&gt; square.makeSurprise();</span>
+            }
+<span class="fc" id="L59">        }</span>
+<span class="fc" id="L60">        return board;</span>
+    }
+
+    /** Builds only the fixed layout (tracks, START, ARROW and HOME squares) with no random squares. */
+    public static Board createLayout(Difficulty difficulty) {
+<span class="fc" id="L65">        int n = difficulty.gridSize();</span>
+<span class="fc" id="L66">        int rings = difficulty.outerRings();</span>
+
+        // 1. Red's path, its arrows and its home path, in grid coordinates.
+<span class="fc" id="L69">        List&lt;Cell&gt; redPath = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L70">        List&lt;Cell&gt; redArrows = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L71">        List&lt;Cell&gt; trackCells = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (int k = 0; k &lt; rings; k++) {</span>
+<span class="fc" id="L74">            List&lt;Cell&gt; ring = perimeter(k, n);</span>
+<span class="fc" id="L75">            trackCells.addAll(ring);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (k &lt; rings - 1) {</span>
+                // Full lap of an outer ring; it ends next to the corner where the next ring starts.
+<span class="fc" id="L78">                redPath.addAll(ring);</span>
+<span class="fc" id="L79">                redArrows.add(ring.get(ring.size() - 1));</span>
+            } else {
+                // Innermost ring: walk until the square next to the loop entry.
+<span class="fc" id="L82">                Cell arrow = new Cell(k + 7, k);</span>
+<span class="fc" id="L83">                int idx = ring.indexOf(arrow);</span>
+<span class="fc" id="L84">                redPath.addAll(ring.subList(0, idx + 1));</span>
+<span class="fc" id="L85">                redArrows.add(arrow);</span>
+            }
+        }
+
+<span class="fc" id="L89">        List&lt;Cell&gt; loop = LOOP.stream().map(c -&gt; c.shift(rings)).toList();</span>
+<span class="fc" id="L90">        trackCells.addAll(loop);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (rings &gt; 0) {</span>
+<span class="fc" id="L92">            redPath.add(loop.get(51)); // enter the loop just before red's classic start square</span>
+        }
+<span class="fc" id="L94">        redPath.addAll(loop.subList(0, 51));</span>
+<span class="fc" id="L95">        redArrows.add(loop.get(50)); // turn into the home path</span>
+
+<span class="fc" id="L97">        List&lt;Cell&gt; redHome = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (int c = 1; c &lt;= 6; c++) {</span>
+<span class="fc" id="L99">            redHome.add(new Cell(7, c).shift(rings));</span>
+        }
+<span class="fc" id="L101">        redPath.addAll(redHome);</span>
+
+<span class="fc" id="L103">        Board board = new Board(difficulty, n, trackCells);</span>
+
+        // 2. Every track cell starts as a regular square.
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (Cell c : trackCells) {</span>
+<span class="fc" id="L107">            board.addSquare(new Square(c, SquareType.REGULAR, null));</span>
+<span class="fc" id="L108">        }</span>
+
+        // 3. Rotate red's layout for each colour.
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        for (PlayerColor color : PlayerColor.values()) {</span>
+<span class="fc" id="L112">            int turns = color.quarterTurns();</span>
+<span class="fc" id="L113">            List&lt;Cell&gt; path = redPath.stream().map(c -&gt; c.rotate(n, turns)).toList();</span>
+<span class="fc" id="L114">            board.setPath(color, path);</span>
+
+<span class="fc" id="L116">            board.square(path.get(0)).makeOwned(SquareType.START, color);</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">            for (Cell a : redArrows) {</span>
+<span class="fc" id="L118">                board.square(a.rotate(n, turns)).makeOwned(SquareType.ARROW, color);</span>
+<span class="fc" id="L119">            }</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">            for (Cell h : redHome) {</span>
+<span class="fc" id="L121">                Cell hc = h.rotate(n, turns);</span>
+<span class="fc" id="L122">                board.addSquare(new Square(hc, SquareType.HOME, color));</span>
+<span class="fc" id="L123">            }</span>
+
+            // Castle = the 6x6 corner block of the classic board; rotate its centre point.
+<span class="fc" id="L126">            double r = rings + 3.0;</span>
+<span class="fc" id="L127">            double col = rings + 3.0;</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">            for (int t = 0; t &lt; turns; t++) {</span>
+<span class="fc" id="L129">                double nr = col;</span>
+<span class="fc" id="L130">                double nc = n - r;</span>
+<span class="fc" id="L131">                r = nr;</span>
+<span class="fc" id="L132">                col = nc;</span>
+            }
+<span class="fc" id="L134">            board.setCastleCenter(color, r, col);</span>
+        }
+<span class="fc" id="L136">        return board;</span>
+    }
+
+    /**
+     * Randomly places SAFE, QUESTION (per level) and SURPRISE squares on regular squares of the shared tracks.
+     * START and ARROW positions are fixed and never replaced.
+     */
+    static void placeRandomSquares(Board board, Difficulty difficulty, Random rng) {
+<span class="fc" id="L144">        List&lt;Cell&gt; free = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        for (Cell c : board.trackCells()) {</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            if (board.square(c).type() == SquareType.REGULAR) {</span>
+<span class="fc" id="L147">                free.add(c);</span>
+            }
+<span class="fc" id="L149">        }</span>
+<span class="fc" id="L150">        Collections.shuffle(free, rng);</span>
+<span class="fc" id="L151">        int i = 0;</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        for (int s = 0; s &lt; difficulty.safeSquares(); s++) {</span>
+<span class="fc" id="L153">            board.square(free.get(i++)).makeSafe();</span>
+        }
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        for (QuestionLevel level : QuestionLevel.values()) {</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">            for (int q = 0; q &lt; difficulty.questionsPerLevel(); q++) {</span>
+<span class="fc" id="L157">                board.square(free.get(i++)).makeQuestion(level);</span>
+            }
+        }
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        for (int s = 0; s &lt; difficulty.surpriseSquares(); s++) {</span>
+<span class="fc" id="L161">            board.square(free.get(i++)).makeSurprise();</span>
+        }
+<span class="fc" id="L163">    }</span>
+
+    /** Clockwise perimeter of the ring at offset k inside an n x n grid, starting at its top-left corner. */
+    static List&lt;Cell&gt; perimeter(int k, int n) {
+<span class="fc" id="L167">        int s = n - 2 * k;</span>
+<span class="fc" id="L168">        List&lt;Cell&gt; ring = new ArrayList&lt;&gt;(4 * s - 4);</span>
+<span class="fc" id="L169">        int last = k + s - 1;</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        for (int c = k; c &lt;= last; c++) {</span>
+<span class="fc" id="L171">            ring.add(new Cell(k, c));</span>
+        }
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        for (int r = k + 1; r &lt;= last; r++) {</span>
+<span class="fc" id="L174">            ring.add(new Cell(r, last));</span>
+        }
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        for (int c = last - 1; c &gt;= k; c--) {</span>
+<span class="fc" id="L177">            ring.add(new Cell(last, c));</span>
+        }
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        for (int r = last - 1; r &gt;= k + 1; r--) {</span>
+<span class="fc" id="L180">            ring.add(new Cell(r, k));</span>
+        }
+<span class="fc" id="L182">        return ring;</span>
+    }
+
+    /** The classic 52-square clockwise loop of a 15x15 Ludo board, starting at red's start square (6,1). */
+    private static List&lt;Cell&gt; buildClassicLoop() {
+<span class="fc" id="L187">        List&lt;Cell&gt; loop = new ArrayList&lt;&gt;(52);</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        for (int c = 1; c &lt;= 5; c++) loop.add(new Cell(6, c));</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        for (int r = 5; r &gt;= 0; r--) loop.add(new Cell(r, 6));</span>
+<span class="fc" id="L190">        loop.add(new Cell(0, 7));</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        for (int r = 0; r &lt;= 5; r++) loop.add(new Cell(r, 8));</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        for (int c = 9; c &lt;= 14; c++) loop.add(new Cell(6, c));</span>
+<span class="fc" id="L193">        loop.add(new Cell(7, 14));</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        for (int c = 14; c &gt;= 9; c--) loop.add(new Cell(8, c));</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        for (int r = 9; r &lt;= 14; r++) loop.add(new Cell(r, 8));</span>
+<span class="fc" id="L196">        loop.add(new Cell(14, 7));</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (int r = 14; r &gt;= 9; r--) loop.add(new Cell(r, 6));</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        for (int c = 5; c &gt;= 0; c--) loop.add(new Cell(8, c));</span>
+<span class="fc" id="L199">        loop.add(new Cell(7, 0));</span>
+<span class="fc" id="L200">        loop.add(new Cell(6, 0));</span>
+<span class="fc" id="L201">        Set&lt;Cell&gt; unique = new LinkedHashSet&lt;&gt;(loop);</span>
+<span class="pc bpc" id="L202" title="2 of 4 branches missed.">        if (loop.size() != 52 || unique.size() != 52) {</span>
+<span class="nc" id="L203">            throw new IllegalStateException(&quot;Classic loop must have 52 unique squares&quot;);</span>
+        }
+<span class="fc" id="L205">        return List.copyOf(loop);</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

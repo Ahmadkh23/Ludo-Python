@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EduLudo Design Patterns</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1d2a44; line-height: 1.45; }
+  h1 { font-size: 21pt; margin: 0 0 2px; color: #1f3b8a; }
+  h2 { font-size: 15pt; color: #fff; background: #2448a8; padding: 5px 10px; border-radius: 4px; margin: 0 0 10px; break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #1f3b8a; margin: 12px 0 5px; break-after: avoid; }
+  .sub { color: #51607d; margin: 0 0 12px; }
+  section { break-before: page; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+  th, td { border: 1px solid #cfd8ea; padding: 4px 7px; vertical-align: top; text-align: left; }
+  th { background: #e6edfb; }
+  tr { break-inside: avoid; }
+  code { font-family: Consolas, monospace; font-size: 9.3pt; background: #eef2fa; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.8pt; background: #f3f6fc; border: 1px solid #d8e1f3; padding: 7px 9px; border-radius: 4px; white-space: pre-wrap; break-inside: avoid; margin: 6px 0 10px; }
+  .who { font-size: 10pt; color: #51607d; margin: -4px 0 8px; }
+  .box { background: #eef4ff; border-left: 4px solid #2448a8; padding: 7px 11px; margin: 8px 0; }
+  svg { display: block; margin: 6px auto 10px; }
+  figure { margin: 8px 0; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; border: 1px solid #cfd8ea; border-radius: 4px; }
+  figcaption { font-size: 9pt; color: #51607d; }
+  .uml text { font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; fill: #1d2a44; }
+  .uml .t { font-weight: 700; }
+  .uml .i { font-style: italic; }
+  .uml rect { fill: #f7f9ff; stroke: #2448a8; stroke-width: 1.2; }
+  .uml line, .uml path { stroke: #2448a8; stroke-width: 1.2; fill: none; }
+  .uml .role { font-size: 10px; fill: #a35a00; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>EduLudo — Design Patterns, Iteration 2</h1>
+<p class="sub">Software Engineering and Software Quality Assurance · Exercise 5, Iteration 2 · Group: python ·
+Repository: https://github.com/Ahmadkh23/Ludo-Python</p>
+
+<p>Every team member implemented one design pattern from the course (Singleton and MVC are not counted). Each pattern
+was chosen because it solves a real problem of an Iteration 2 feature, not added for its own sake. All four live in the
+submitted source code, are covered by JUnit 5 tests, and are used by the running game.</p>
+
+<table>
+  <tr><th>Member</th><th>Pattern</th><th>Kind</th><th>Feature</th><th>Main files</th><th>Tests</th></tr>
+  <tr><td>Mohamad Amara</td><td><b>Memento</b></td><td>Behavioural</td><td>F1 Save and resume a game</td><td><code>Model/GameSnapshot</code>, <code>Model/Game</code>, <code>persistence/SavedGameRepository</code></td><td>GameSnapshotTest, JsonSavedGameRepositoryTest</td></tr>
+  <tr><td>Ahmad Khawalid</td><td><b>Template Method</b></td><td>Behavioural</td><td>F2 Player statistics</td><td><code>service/stats/StatisticsReport</code> + 3 reports</td><td>StatisticsReportTest</td></tr>
+  <tr><td>Omar Ahmad</td><td><b>Adapter</b></td><td>Structural</td><td>F3 Statistics screen</td><td><code>View/ReportTableAdapter</code>, <code>View/StatisticsPanel</code></td><td>ReportTableAdapterTest</td></tr>
+  <tr><td>Kasem Hilf</td><td><b>Command</b></td><td>Behavioural</td><td>F4 Undo/redo in the question manager</td><td><code>service/command/*</code>, <code>Controller/AdminController</code></td><td>QuestionCommandTest</td></tr>
+</table>
+
+<p>The code base also keeps the patterns of Iteration 1 (Factory – <code>BoardFactory</code>, Builder – <code>Game.Builder</code>,
+Strategy – dice and surprises, State – <code>Phase</code>, Observer – <code>GameListener</code>, Repository, Protection Proxy –
+<code>QuestionService</code>); they are listed in <code>docs/ARCHITECTURE.md</code> and are not part of this submission's four.</p>
+
+<!-- ================================================================== MEMENTO -->
+<section>
+<h2>1. Memento — save and resume a game</h2>
+<p class="who">Implemented by <b>Mohamad Amara</b> · Feature F1 · Package <code>com.eduludo.Model</code> and <code>com.eduludo.persistence</code></p>
+
+<h3>The problem</h3>
+<p>Players must be able to stop a game and continue it later — even after closing the program — exactly where they
+stopped. The game state is spread over many <b>private</b> fields of <code>Game</code>, <code>Player</code> and
+<code>Piece</code> (current player, sixes in a row, a pending extra roll or bonus roll, lost turns, the finishing order,
+the elapsed time, and the board whose safe/question/surprise squares were placed at random). Making all these fields
+public, or letting the file code read and write them directly, would break encapsulation: every change inside the game
+engine would also break saving, and saving code could put the game into an illegal state.</p>
+
+<h3>Why Memento</h3>
+<p>Memento captures an object's internal state <b>without violating encapsulation</b>, so the object can be restored to
+it later. The game itself (the originator) decides what goes into the snapshot and how to rebuild itself from it;
+the class that stores the snapshot (the caretaker) only keeps it. This is exactly the save/resume problem.</p>
+
+<h3>Roles in our code</h3>
+<table>
+  <tr><th>Role</th><th>Class</th><th>What it does</th></tr>
+  <tr><td>Originator</td><td><code>Model/Game</code></td><td><code>createSnapshot()</code> captures its own state; <code>restore(snapshot, …)</code> builds a game that continues from it and validates it (version, square positions, piece positions, finishing order).</td></tr>
+  <tr><td>Memento</td><td><code>Model/GameSnapshot</code> (record) with <code>PlayerState</code> and <code>SpecialSquare</code></td><td>Immutable copy of the state. Its lists are copied, so a stored snapshot can never change after it was taken.</td></tr>
+  <tr><td>Caretaker</td><td><code>persistence/SavedGameRepository</code>, implemented by <code>JsonSavedGameRepository</code></td><td>Keeps the snapshot in <code>saved-game.json</code> (written atomically) and gives it back; never changes it.</td></tr>
+  <tr><td>Client</td><td><code>Controller/GameController</code>, <code>Controller/AppController</code></td><td>“Save and quit” asks the game for a snapshot and hands it to the caretaker; “Resume saved game” loads it and asks <code>Game</code> to restore.</td></tr>
+</table>
+
+<svg class="uml" width="660" height="210" viewBox="0 0 660 210">
+  <rect x="10" y="20" width="200" height="88" rx="4"/><text class="t" x="110" y="38" text-anchor="middle">Game</text>
+  <text class="role" x="110" y="14" text-anchor="middle">Originator</text>
+  <line x1="10" y1="45" x2="210" y2="45"/>
+  <text x="18" y="62">+ canSave(): boolean</text><text x="18" y="78">+ createSnapshot(): GameSnapshot</text>
+  <text x="18" y="94">+ restore(GameSnapshot, …): Game</text>
+  <rect x="245" y="20" width="190" height="104" rx="4"/><text class="t" x="340" y="38" text-anchor="middle">«record» GameSnapshot</text>
+  <text class="role" x="340" y="14" text-anchor="middle">Memento</text>
+  <line x1="245" y1="45" x2="435" y2="45"/>
+  <text x="253" y="62">difficulty, elapsedSeconds</text><text x="253" y="78">currentPlayer, extraTurnOwed …</text>
+  <text x="253" y="94">players: List&lt;PlayerState&gt;</text><text x="253" y="110">specialSquares: List&lt;SpecialSquare&gt;</text>
+  <rect x="470" y="20" width="180" height="72" rx="4"/><text class="t i" x="560" y="38" text-anchor="middle">«interface» SavedGameRepository</text>
+  <text class="role" x="560" y="14" text-anchor="middle">Caretaker</text>
+  <line x1="470" y1="45" x2="650" y2="45"/>
+  <text x="478" y="62">+ save(GameSnapshot)</text><text x="478" y="78">+ load(): Optional&lt;…&gt;</text>
+  <rect x="470" y="140" width="180" height="40" rx="4"/><text class="t" x="560" y="164" text-anchor="middle">JsonSavedGameRepository</text>
+  <path d="M560 140 L560 92" stroke-dasharray="5,3"/><path d="M553 102 L560 92 L567 102 Z" style="fill:#fff"/>
+  <path d="M210 64 L245 64"/><path d="M237 59 L245 64 L237 69"/><text x="214" y="58" style="font-size:9px">creates</text>
+  <path d="M470 64 L435 64"/><path d="M443 59 L435 64 L443 69"/><text x="440" y="58" style="font-size:9px">keeps</text>
+  <rect x="10" y="140" width="200" height="40" rx="4"/><text class="t" x="110" y="158" text-anchor="middle">GameController /</text><text class="t" x="110" y="173" text-anchor="middle">AppController (client)</text>
+  <path d="M110 140 L110 108"/><path d="M105 116 L110 108 L115 116"/>
+  <path d="M210 160 L470 160"/><path d="M462 155 L470 160 L462 165"/>
+</svg>
+
+<h3>Where to find it in the code</h3>
+<pre>// Model/Game.java - originator: makes the memento
+public GameSnapshot createSnapshot() {
+    if (!canSave()) {
+        throw new IllegalStateException("A game can only be saved between turns, before the dice are rolled");
+    }
+    ... // copies every seat (name, colour, computer, lost turn, 4 positions) and every random square
+    return new GameSnapshot(GameSnapshot.CURRENT_VERSION, difficulty(), startedAt, elapsedSeconds(), currentIndex,
+            consecutiveSixes, extraTurnOwed, bonusRollPending, bonusRollActive, seats,
+            finishOrder.stream().map(Player::color).toList(), special);
+}
+
+// Model/Game.java - originator: continues from the memento
+public static Game restore(GameSnapshot snapshot, QuestionProvider questions, Random rng, LongSupplier clock) {
+    Builder builder = builder().board(BoardFactory.restore(snapshot.difficulty(), snapshot.specialSquares()))...;
+    ...
+    game.timeOrigin = clock.getAsLong() - snapshot.elapsedSeconds() * 1000;   // the timer goes on
+    game.resumed = true;
+    return game;
+}
+
+// Controller/GameController.java - client: "Save and quit"
+case SAVE_AND_QUIT -> savedGames.save(game.createSnapshot());
+
+// Controller/AppController.java - client: "Resume saved game"
+snapshot = savedGames.load().get();
+game = Game.restore(snapshot, questions, random, System::currentTimeMillis);
+savedGames.delete();   // the save is used up, the same game cannot be resumed twice</pre>
+
+<h3>Design decisions</h3>
+<ul>
+  <li>A game can be saved only <b>between turns</b> (<code>Phase.WAITING_FOR_ROLL</code>), so a snapshot never contains a rolled die, an open question or a half-finished surprise — the memento stays small and always valid.</li>
+  <li>The memento is a Java <b>record</b>: immutable, with value equality. The tests compare a restored game's snapshot with the saved one in one line.</li>
+  <li><code>restore</code> does not trust the file: it re-validates everything through the normal <code>Game.Builder</code> rules and rejects impossible states.</li>
+</ul>
+<h3>Tests</h3>
+<p><code>GameSnapshotTest</code> (8): restored state equals the saved state after 120 moves; the timer continues and the
+start date is kept; saving mid-turn is refused; a resumed Hard game is played to the end; finished players and their
+order are restored; damaged snapshots are refused; the memento does not change when the game moves on.
+<code>JsonSavedGameRepositoryTest</code> (4): round trip, replace and delete, damaged files, readable JSON.</p>
+<div style="display:flex;gap:10px">
+  <figure style="flex:1"><img src="img/real-save-dialog.png"><figcaption>“Save and quit” — the client asks for a memento</figcaption></figure>
+  <figure style="flex:1"><img src="img/real-resumed-game.png"><figcaption>The game restored from the memento</figcaption></figure>
+</div>
+</section>
+
+<!-- ================================================================== TEMPLATE METHOD -->
+<section>
+<h2>2. Template Method — player statistics</h2>
+<p class="who">Implemented by <b>Ahmad Khawalid</b> · Feature F2 · Package <code>com.eduludo.service.stats</code></p>
+
+<h3>The problem</h3>
+<p>The statistics feature needs several different reports from the same game history: standings per player, a summary
+per level, and activity per month — and more may be added later. Written separately, each report would repeat the same
+loop: pick the games of the chosen level, sort them into groups, compute one line per group, and order the lines. The
+duplicated loops would drift apart (for example, one report forgetting the level filter), and every new report would
+copy the code again.</p>
+
+<h3>Why Template Method</h3>
+<p>Template Method defines the <b>skeleton of an algorithm</b> in a base class and lets subclasses redefine certain steps
+<b>without changing the algorithm's structure</b>. Here the skeleton (select → group → summarise → order) is the same for
+every report and only the steps differ, which is precisely the situation this pattern is for.</p>
+
+<h3>Roles in our code</h3>
+<table>
+  <tr><th>Role</th><th>Class / method</th></tr>
+  <tr><td>Abstract class with the template method</td><td><code>StatisticsReport&lt;R&gt;</code>; <code>build(List&lt;GameRecord&gt;)</code> is <b>final</b>, so no report can skip or reorder the steps</td></tr>
+  <tr><td>Primitive operations (must be implemented)</td><td><code>groupKeys(GameRecord)</code>, <code>summarize(String, List&lt;GameRecord&gt;)</code>, plus <code>title()</code>, <code>description()</code>, <code>columns()</code></td></tr>
+  <tr><td>Hooks (may be overridden)</td><td><code>includes(GameRecord)</code> — default: the chosen level or all; <code>order()</code> — default: first-seen order</td></tr>
+  <tr><td>Concrete classes</td><td><code>PlayerStandingsReport</code>, <code>LevelSummaryReport</code>, <code>MonthlyActivityReport</code></td></tr>
+  <tr><td>Client</td><td><code>StatisticsService</code> (creates the reports and the overview), <code>AppController</code></td></tr>
+</table>
+
+<svg class="uml" width="660" height="230" viewBox="0 0 660 230">
+  <rect x="190" y="10" width="280" height="118" rx="4"/><text class="t i" x="330" y="28" text-anchor="middle">«abstract» StatisticsReport&lt;R&gt;</text>
+  <line x1="190" y1="35" x2="470" y2="35"/>
+  <text x="198" y="52" class="t">+ build(games): List&lt;R&gt;  {final}  ← template</text>
+  <text x="198" y="68"># includes(game): boolean   ← hook</text>
+  <text x="198" y="84" class="i"># groupKeys(game): List&lt;String&gt;   ← step</text>
+  <text x="198" y="100" class="i"># summarize(key, games): R   ← step</text>
+  <text x="198" y="116"># order(): Comparator&lt;R&gt;   ← hook</text>
+  <rect x="10" y="170" width="190" height="44" rx="4"/><text class="t" x="105" y="188" text-anchor="middle">PlayerStandingsReport</text><text x="105" y="204" text-anchor="middle">group by player</text>
+  <rect x="235" y="170" width="190" height="44" rx="4"/><text class="t" x="330" y="188" text-anchor="middle">LevelSummaryReport</text><text x="330" y="204" text-anchor="middle">group by level</text>
+  <rect x="460" y="170" width="190" height="44" rx="4"/><text class="t" x="555" y="188" text-anchor="middle">MonthlyActivityReport</text><text x="555" y="204" text-anchor="middle">group by month</text>
+  <path d="M105 170 L105 150 L555 150 L555 170"/><path d="M330 170 L330 128"/>
+  <path d="M322 140 L330 128 L338 140 Z" style="fill:#fff"/>
+</svg>
+
+<h3>Where to find it in the code</h3>
+<pre>// service/stats/StatisticsReport.java - the template method
+public final List&lt;R&gt; build(List&lt;GameRecord&gt; games) {
+    Map&lt;String, List&lt;GameRecord&gt;&gt; groups = new LinkedHashMap&lt;&gt;();
+    for (GameRecord game : games) {
+        if (!includes(game)) {                      // step 1: select (hook)
+            continue;
+        }
+        for (String key : groupKeys(game)) {        // step 2: group
+            groups.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(game);
+        }
+    }
+    List&lt;R&gt; rows = new ArrayList&lt;&gt;();
+    for (Map.Entry&lt;String, List&lt;GameRecord&gt;&gt; group : groups.entrySet()) {
+        rows.add(summarize(group.getKey(), List.copyOf(group.getValue())));   // step 3: summarise
+    }
+    rows.sort(order());                             // step 4: order (hook)
+    return List.copyOf(rows);
+}
+
+// service/stats/PlayerStandingsReport.java - one concrete report fills in the steps
+protected List&lt;String&gt; groupKeys(GameRecord game) {         // every player in the game
+    return game.ranking().stream().map(GameRecord.RankedPlayer::name).filter(n -&gt; !n.isBlank()).toList();
+}
+protected Comparator&lt;Row&gt; order() {                        // most wins first
+    return Comparator.comparingInt(Row::wins).reversed().thenComparing(...);
+}</pre>
+
+<h3>Benefit</h3>
+<p>Adding a new report (for example “head-to-head”) means writing one small class with two methods; the level filter,
+grouping and ordering come for free and behave the same as in the other reports. The level filter is implemented once,
+in the <code>includes</code> hook.</p>
+<h3>Tests</h3>
+<p><code>StatisticsReportTest</code> (7): standings (games, wins, win rate, average place, fastest win), the level hook,
+level summary, monthly report order, column types for the screen, the overview, and a reflection check that
+<code>build()</code> is final and the class abstract.</p>
+</section>
+
+<!-- ================================================================== ADAPTER -->
+<section>
+<h2>3. Adapter — the statistics screen</h2>
+<p class="who">Implemented by <b>Omar Ahmad</b> · Feature F3 · Package <code>com.eduludo.View</code></p>
+
+<h3>The problem</h3>
+<p>The statistics screen shows each report in a Swing <code>JTable</code>. A JTable can only read data through Swing's
+<code>TableModel</code> interface (<code>getRowCount</code>, <code>getColumnName</code>, <code>getValueAt</code>, …). Our reports have a
+different interface: they return a list of rows and a list of column definitions, and — on purpose — know nothing about
+Swing, so they can be tested without a window and stay in the service layer (MVC). Making the reports implement
+<code>TableModel</code> would pull Swing into the service layer; writing a separate table model for every report would
+duplicate code.</p>
+
+<h3>Why Adapter</h3>
+<p>Adapter converts the interface of a class into another interface clients expect, so classes with
+<b>incompatible interfaces</b> can work together. One <b>object adapter</b> wraps any report and answers the JTable's
+questions in report terms.</p>
+
+<h3>Roles in our code</h3>
+<table>
+  <tr><th>Role</th><th>Class</th></tr>
+  <tr><td>Target (the interface the client expects)</td><td><code>javax.swing.table.TableModel</code></td></tr>
+  <tr><td>Client</td><td><code>javax.swing.JTable</code> inside <code>StatisticsPanel</code></td></tr>
+  <tr><td>Adaptee (the incompatible interface)</td><td><code>StatisticsReport&lt;R&gt;</code>: <code>build()</code> → rows, <code>columns()</code> → <code>Column&lt;R&gt;(name, type, value-function)</code></td></tr>
+  <tr><td>Adapter</td><td><code>ReportTableAdapter&lt;R&gt; extends AbstractTableModel</code> — holds a report and its rows (composition)</td></tr>
+</table>
+
+<svg class="uml" width="660" height="200" viewBox="0 0 660 200">
+  <rect x="10" y="20" width="130" height="40" rx="4"/><text class="t" x="75" y="44" text-anchor="middle">JTable (client)</text>
+  <rect x="200" y="10" width="190" height="72" rx="4"/><text class="t i" x="295" y="28" text-anchor="middle">«interface» TableModel</text>
+  <text class="role" x="295" y="96" text-anchor="middle">Target</text>
+  <line x1="200" y1="35" x2="390" y2="35"/><text x="208" y="52">getRowCount(), getColumnName(c)</text><text x="208" y="68">getValueAt(r, c), getColumnClass(c)</text>
+  <path d="M140 40 L200 40"/><path d="M192 35 L200 40 L192 45"/>
+  <rect x="200" y="120" width="190" height="66" rx="4"/><text class="t" x="295" y="138" text-anchor="middle">ReportTableAdapter&lt;R&gt;</text>
+  <text class="role" x="295" y="114" text-anchor="middle" dy="-2"></text>
+  <line x1="200" y1="145" x2="390" y2="145"/><text x="208" y="162">- report, rows</text><text x="208" y="178">+ getValueAt(r,c) → column.value(row)</text>
+  <path d="M295 120 L295 82" stroke-dasharray="5,3"/><path d="M288 92 L295 82 L302 92 Z" style="fill:#fff"/>
+  <rect x="460" y="120" width="190" height="66" rx="4"/><text class="t i" x="555" y="138" text-anchor="middle">StatisticsReport&lt;R&gt;</text>
+  <text class="role" x="555" y="112" text-anchor="middle">Adaptee</text>
+  <line x1="460" y1="145" x2="650" y2="145"/><text x="468" y="162">+ build(games): List&lt;R&gt;</text><text x="468" y="178">+ columns(): List&lt;Column&lt;R&gt;&gt;</text>
+  <path d="M390 153 L460 153"/><path d="M452 148 L460 153 L452 158"/><text x="400" y="147" style="font-size:9px">wraps</text>
+  <text class="role" x="140" y="160">Adapter →</text>
+</svg>
+
+<h3>Where to find it in the code</h3>
+<pre>// View/ReportTableAdapter.java - every TableModel call is answered in report terms
+public final class ReportTableAdapter&lt;R&gt; extends AbstractTableModel {
+    private final transient StatisticsReport&lt;R&gt; report;
+    private final transient List&lt;StatisticsReport.Column&lt;R&gt;&gt; columns;
+    private transient List&lt;R&gt; rows;
+
+    public static &lt;R&gt; ReportTableAdapter&lt;R&gt; of(StatisticsReport&lt;R&gt; report, List&lt;GameRecord&gt; games) {
+        return new ReportTableAdapter&lt;&gt;(report, report.build(games));
+    }
+    @Override public int getRowCount()            { return rows.size(); }
+    @Override public int getColumnCount()         { return columns.size(); }
+    @Override public String getColumnName(int c)  { return columns.get(c).name(); }
+    @Override public Class&lt;?&gt; getColumnClass(int c) { return columns.get(c).type(); }
+    @Override public Object getValueAt(int r, int c) { return columns.get(c).value().apply(rows.get(r)); }
+}
+
+// Controller/AppController.java - one adapter class for every report
+for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {
+    tables.add(ReportTableAdapter.of(report, games));
+}
+// View/StatisticsPanel.java
+JTable table = new JTable(adapter);</pre>
+
+<h3>Benefit</h3>
+<p>The statistics code has no Swing import and is unit-tested without a window; the screen has no per-report table
+code. The player, level and month tables — and any future report — use the same adapter class.</p>
+<h3>Tests</h3>
+<p><code>ReportTableAdapterTest</code> (3): the adapter answers row/column/value/type questions from the report; one adapter
+class serves different reports; <code>update()</code> recomputes the rows and notifies the JTable. Iteration2Check renders the
+real screen with three adapted tables.</p>
+<figure><img src="img/statistics.png" style="max-width:85%"><figcaption>Statistics screen: the table is a JTable reading a ReportTableAdapter</figcaption></figure>
+</section>
+
+<!-- ================================================================== COMMAND -->
+<section>
+<h2>4. Command — undo and redo in the question manager</h2>
+<p class="who">Implemented by <b>Kasem Hilf</b> · Feature F4 · Package <code>com.eduludo.service.command</code></p>
+
+<h3>The problem</h3>
+<p>The administrator edits the question bank (add, edit, delete). A wrong delete or a bad edit used to be final: the
+only way back was to type the question again. To support Undo and Redo, the program must remember <b>what was done and
+how to take it back</b> — for three different kinds of change — while the controller should not grow a large
+<code>if/else</code> over “what was the last action and what did it change”.</p>
+
+<h3>Why Command</h3>
+<p>Command encapsulates a request as an object, which lets us <b>queue, log and undo</b> operations. Each change becomes
+an object with <code>execute()</code> and <code>undo()</code>; a history of these objects gives Undo and Redo for free, and new
+kinds of change can be added without touching the history or the controller logic.</p>
+
+<h3>Roles in our code</h3>
+<table>
+  <tr><th>Role</th><th>Class</th></tr>
+  <tr><td>Command</td><td><code>QuestionCommand</code> — <code>execute()</code>, <code>undo()</code>, <code>description()</code></td></tr>
+  <tr><td>Concrete commands</td><td><code>AddQuestionCommand</code>, <code>EditQuestionCommand</code>, <code>DeleteQuestionCommand</code></td></tr>
+  <tr><td>Receiver</td><td><code>QuestionService</code> — really changes the bank and still checks the admin session and the bank rules (at least 30 questions, every level present)</td></tr>
+  <tr><td>Invoker</td><td><code>CommandHistory</code> — runs commands, keeps the undo and redo stacks (last 50 changes)</td></tr>
+  <tr><td>Client</td><td><code>AdminController</code> — creates a command for each button press; <code>AdminPanel</code> shows Undo/Redo and Ctrl+Z / Ctrl+Y</td></tr>
+</table>
+
+<svg class="uml" width="660" height="220" viewBox="0 0 660 220">
+  <rect x="10" y="20" width="150" height="40" rx="4"/><text class="t" x="85" y="44" text-anchor="middle">AdminController</text>
+  <text class="role" x="85" y="14" text-anchor="middle">Client</text>
+  <rect x="200" y="12" width="190" height="72" rx="4"/><text class="t" x="295" y="30" text-anchor="middle">CommandHistory</text>
+  <text class="role" x="295" y="8" text-anchor="middle">Invoker</text>
+  <line x1="200" y1="37" x2="390" y2="37"/><text x="208" y="54">+ execute(cmd), undo(), redo()</text><text x="208" y="70">- undo: Deque, redo: Deque</text>
+  <path d="M160 40 L200 40"/><path d="M192 35 L200 40 L192 45"/>
+  <rect x="430" y="12" width="220" height="72" rx="4"/><text class="t i" x="540" y="30" text-anchor="middle">«interface» QuestionCommand</text>
+  <text class="role" x="540" y="8" text-anchor="middle">Command</text>
+  <line x1="430" y1="37" x2="650" y2="37"/><text x="438" y="54">+ execute(), undo()</text><text x="438" y="70">+ description(): String</text>
+  <path d="M390 48 L430 48"/><path d="M422 43 L430 48 L422 53"/>
+  <rect x="300" y="140" width="110" height="40" rx="4"/><text class="t" x="355" y="164" text-anchor="middle">AddQuestion…</text>
+  <rect x="420" y="140" width="110" height="40" rx="4"/><text class="t" x="475" y="164" text-anchor="middle">EditQuestion…</text>
+  <rect x="540" y="140" width="110" height="40" rx="4"/><text class="t" x="595" y="164" text-anchor="middle">DeleteQuestion…</text>
+  <path d="M355 140 L355 115 L595 115 L595 140"/><path d="M475 140 L475 115"/><path d="M540 115 L540 84" stroke-dasharray="5,3"/>
+  <path d="M533 94 L540 84 L547 94 Z" style="fill:#fff"/>
+  <rect x="10" y="140" width="190" height="56" rx="4"/><text class="t" x="105" y="160" text-anchor="middle">QuestionService</text>
+  <text class="role" x="105" y="134" text-anchor="middle">Receiver</text>
+  <text x="18" y="182">add, update, delete, restore</text>
+  <path d="M300 168 L200 168"/><path d="M208 163 L200 168 L208 173"/>
+</svg>
+
+<h3>Where to find it in the code</h3>
+<pre>// service/command/DeleteQuestionCommand.java - a concrete command knows how to undo itself
+public void execute() { bank.delete(session.get(), deleted.id()); }
+public void undo()    { bank.restore(session.get(), deleted); }   // back with its own number and answers
+
+// service/command/CommandHistory.java - the invoker
+public void execute(QuestionCommand command) {
+    command.execute();            // a refused change throws and is not recorded
+    undo.push(command);
+    redo.clear();                 // a new change makes the old "redo" invalid
+}
+public void undo() {
+    QuestionCommand command = undo.peek();
+    command.undo();               // if this fails, both stacks stay as they were
+    undo.pop();
+    redo.push(command);
+}
+
+// Controller/AdminController.java - the client creates commands
+public void delete(Question q) { ... run(new DeleteQuestionCommand(questions, () -&gt; session, q)); }
+public void undo()             { guarded(changes::undo); reload(); }</pre>
+
+<h3>Design decisions</h3>
+<ul>
+  <li>Commands get the admin session through a <code>Supplier</code>, so an undo after log-out is refused by the receiver's normal security check; the history is cleared at log-out.</li>
+  <li>The receiver keeps all business rules: a command can never bypass the “at least 30 questions” rule.</li>
+  <li>Undo of a delete and redo of an add use <code>QuestionService.restore</code>, so a question keeps its number.</li>
+</ul>
+<h3>Tests</h3>
+<p><code>QuestionCommandTest</code> (7): add/undo/redo keeps the number; edit undo; delete undo restores number and answers;
+a new change clears redo; a refused change is not recorded and a failed undo keeps the stacks; a logged-out admin cannot
+undo; the 50-change limit and clearing. Iteration2Check checks the Undo/Redo buttons on the real panel.</p>
+<figure><img src="img/admin-undo.png" style="max-width:85%"><figcaption>Question manager with Undo / Redo — each press runs a command through CommandHistory</figcaption></figure>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ol>
+  <li>E. Gamma, R. Helm, R. Johnson, J. Vlissides. <i>Design Patterns: Elements of Reusable Object-Oriented Software</i>. Addison-Wesley, 1994 — Memento (p. 283), Template Method (p. 325), Adapter (p. 139), Command (p. 233).</li>
+  <li>Course lectures and exercises on design patterns, Software Engineering and Software Quality Assurance, 2026.</li>
+  <li>Oracle, <i>Java SE 17 API</i>: <code>javax.swing.table.TableModel</code>, <code>AbstractTableModel</code>.</li>
+  <li>EduLudo source code, branch <code>feature/iteration2</code>: the files named in each section.</li>
+</ol>
+</section>
+</body>
+</html>

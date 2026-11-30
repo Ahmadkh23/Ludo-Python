@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatisticsPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">StatisticsPanel.java</span></div><h1>StatisticsPanel.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameRecord;
+import com.eduludo.service.stats.PlayerStandingsReport;
+import com.eduludo.service.stats.StatisticsService;
+
+import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Statistics screen: headline numbers, then one table per report (players, levels, months) and a chart of the
+ * wins per player. Every table gets its data through a {@link ReportTableAdapter}. The level filter is passed to
+ * the controller, which recomputes the statistics.
+ */
+public final class StatisticsPanel extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+<span class="fc" id="L39">    private static final String[] LEVELS = {&quot;All levels&quot;, &quot;Easy&quot;, &quot;Medium&quot;, &quot;Hard&quot;};</span>
+
+    /** Implemented by the AppController. */
+    public interface Actions {
+        void levelChanged(Difficulty level);
+
+        void back();
+    }
+
+<span class="fc" id="L48">    private final JComboBox&lt;String&gt; filter = new JComboBox&lt;&gt;(LEVELS);</span>
+<span class="fc" id="L49">    private final JLabel games = value();</span>
+<span class="fc" id="L50">    private final JLabel totalTime = value();</span>
+<span class="fc" id="L51">    private final JLabel topPlayer = value();</span>
+<span class="fc" id="L52">    private final JLabel fastestWin = value();</span>
+<span class="fc" id="L53">    private final JLabel description = Theme.label(&quot; &quot;, Theme.BODY, Theme.MUTED);</span>
+<span class="fc" id="L54">    private final CardLayout cards = new CardLayout();</span>
+<span class="fc" id="L55">    private final JPanel cardHolder = new JPanel(cards);</span>
+<span class="fc" id="L56">    private final JPanel tabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));</span>
+<span class="fc" id="L57">    private final WinsChart chart = new WinsChart();</span>
+<span class="fc" id="L58">    private final transient List&lt;RoundButton&gt; tabButtons = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L59">    private final transient List&lt;String&gt; descriptions = new ArrayList&lt;&gt;();</span>
+    private int selectedTab;
+    private boolean updating;
+
+    public StatisticsPanel(Actions actions) {
+<span class="fc" id="L64">        super(new BorderLayout(0, 12));</span>
+<span class="fc" id="L65">        setOpaque(false);</span>
+<span class="fc" id="L66">        setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));</span>
+
+<span class="fc" id="L68">        JPanel top = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L69">        top.setOpaque(false);</span>
+<span class="fc" id="L70">        JLabel title = Theme.label(&quot;Statistics&quot;, Theme.HEADING, Theme.TEXT);</span>
+<span class="fc" id="L71">        title.setIcon(Theme.assetIcon(&quot;stats&quot;, 28, Theme.PRIMARY));</span>
+<span class="fc" id="L72">        top.add(title, BorderLayout.WEST);</span>
+<span class="fc" id="L73">        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="fc" id="L74">        right.setOpaque(false);</span>
+<span class="fc" id="L75">        right.add(Theme.label(&quot;Show:&quot;, Theme.BODY, Theme.MUTED));</span>
+<span class="fc" id="L76">        filter.addActionListener(e -&gt; {</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (!updating) {</span>
+<span class="fc" id="L78">                int sel = filter.getSelectedIndex();</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">                actions.levelChanged(sel == 0 ? null : Difficulty.values()[sel - 1]);</span>
+            }
+<span class="fc" id="L81">        });</span>
+<span class="fc" id="L82">        right.add(filter);</span>
+<span class="fc" id="L83">        top.add(right, BorderLayout.EAST);</span>
+
+<span class="fc" id="L85">        JPanel headline = new JPanel(new GridLayout(1, 4, 12, 0));</span>
+<span class="fc" id="L86">        headline.setOpaque(false);</span>
+<span class="fc" id="L87">        headline.add(card(&quot;Games played&quot;, games));</span>
+<span class="fc" id="L88">        headline.add(card(&quot;Total play time&quot;, totalTime));</span>
+<span class="fc" id="L89">        headline.add(card(&quot;Most wins&quot;, topPlayer));</span>
+<span class="fc" id="L90">        headline.add(card(&quot;Fastest game&quot;, fastestWin));</span>
+
+<span class="fc" id="L92">        JPanel north = new JPanel(new BorderLayout(0, 14));</span>
+<span class="fc" id="L93">        north.setOpaque(false);</span>
+<span class="fc" id="L94">        north.add(top, BorderLayout.NORTH);</span>
+<span class="fc" id="L95">        north.add(headline, BorderLayout.CENTER);</span>
+<span class="fc" id="L96">        tabs.setOpaque(false);</span>
+<span class="fc" id="L97">        JPanel tabRow = new JPanel(new BorderLayout(12, 0));</span>
+<span class="fc" id="L98">        tabRow.setOpaque(false);</span>
+<span class="fc" id="L99">        tabRow.add(tabs, BorderLayout.WEST);</span>
+<span class="fc" id="L100">        tabRow.add(description, BorderLayout.CENTER);</span>
+<span class="fc" id="L101">        north.add(tabRow, BorderLayout.SOUTH);</span>
+<span class="fc" id="L102">        add(north, BorderLayout.NORTH);</span>
+
+<span class="fc" id="L104">        cardHolder.setOpaque(false);</span>
+<span class="fc" id="L105">        add(cardHolder, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L107">        JPanel bottom = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L108">        bottom.setOpaque(false);</span>
+<span class="fc" id="L109">        RoundButton backButton = RoundButton.secondary(&quot;Back&quot;);</span>
+<span class="fc" id="L110">        backButton.setIcon(Theme.assetIcon(&quot;back&quot;));</span>
+<span class="pc" id="L111">        backButton.addActionListener(e -&gt; actions.back());</span>
+<span class="fc" id="L112">        bottom.add(ThemeToggle.forFooter(), BorderLayout.WEST);</span>
+<span class="fc" id="L113">        bottom.add(backButton, BorderLayout.EAST);</span>
+<span class="fc" id="L114">        add(bottom, BorderLayout.SOUTH);</span>
+<span class="fc" id="L115">    }</span>
+
+    /**
+     * Shows freshly computed statistics.
+     *
+     * @param level     the level they were computed for ({@code null} = all), shown in the filter
+     * @param tables    one adapted report per tab
+     * @param standings the player standings, for the wins chart
+     */
+    public void show(Difficulty level, StatisticsService.Overview overview, List&lt;ReportTableAdapter&lt;?&gt;&gt; tables,
+                     List&lt;PlayerStandingsReport.Row&gt; standings) {
+<span class="fc" id="L126">        updating = true;</span>
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        filter.setSelectedIndex(level == null ? 0 : level.ordinal() + 1);</span>
+<span class="fc" id="L128">        updating = false;</span>
+<span class="fc" id="L129">        games.setText(String.valueOf(overview.games()));</span>
+<span class="fc" id="L130">        totalTime.setText(GameRecord.formatSeconds(overview.totalSeconds()));</span>
+<span class="fc" id="L131">        topPlayer.setText(overview.topPlayer());</span>
+<span class="fc" id="L132">        fastestWin.setText(overview.fastestWin());</span>
+
+<span class="fc" id="L134">        cardHolder.removeAll();</span>
+<span class="fc" id="L135">        tabs.removeAll();</span>
+<span class="fc" id="L136">        tabButtons.clear();</span>
+<span class="fc" id="L137">        descriptions.clear();</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        for (int i = 0; i &lt; tables.size(); i++) {</span>
+<span class="fc" id="L139">            ReportTableAdapter&lt;?&gt; adapter = tables.get(i);</span>
+<span class="fc" id="L140">            JComponent content = scroll(table(adapter));</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">            if (i == 0) {</span>
+<span class="fc" id="L142">                JPanel withChart = new JPanel(new BorderLayout(12, 0));</span>
+<span class="fc" id="L143">                withChart.setOpaque(false);</span>
+<span class="fc" id="L144">                withChart.add(content, BorderLayout.CENTER);</span>
+<span class="fc" id="L145">                chart.setRows(standings);</span>
+<span class="fc" id="L146">                withChart.add(chart, BorderLayout.EAST);</span>
+<span class="fc" id="L147">                content = withChart;</span>
+            }
+<span class="fc" id="L149">            cardHolder.add(content, String.valueOf(i));</span>
+<span class="fc" id="L150">            int index = i;</span>
+<span class="fc" id="L151">            RoundButton tab = RoundButton.secondary(adapter.report().title());</span>
+<span class="fc" id="L152">            tab.addActionListener(e -&gt; select(index));</span>
+<span class="fc" id="L153">            tabButtons.add(tab);</span>
+<span class="fc" id="L154">            descriptions.add(adapter.report().description());</span>
+<span class="fc" id="L155">            tabs.add(tab);</span>
+        }
+<span class="fc" id="L157">        select(Math.min(selectedTab, Math.max(0, tables.size() - 1)));</span>
+<span class="fc" id="L158">        revalidate();</span>
+<span class="fc" id="L159">        repaint();</span>
+<span class="fc" id="L160">    }</span>
+
+    private void select(int index) {
+<span class="fc" id="L163">        selectedTab = index;</span>
+<span class="fc" id="L164">        cards.show(cardHolder, String.valueOf(index));</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        for (int i = 0; i &lt; tabButtons.size(); i++) {</span>
+<span class="fc" id="L166">            RoundButton b = tabButtons.get(i);</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">            b.setBase(i == index ? Theme.PRIMARY : Theme.SECONDARY_BUTTON);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">            b.setTextColor(i == index ? Theme.WHITE : Theme.TEXT);</span>
+        }
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        description.setText(index &lt; descriptions.size() ? descriptions.get(index) : &quot; &quot;);</span>
+<span class="fc" id="L171">    }</span>
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+<span class="fc" id="L175">        Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L176">        Theme.paintTabletop(g, this);</span>
+<span class="fc" id="L177">        g.dispose();</span>
+<span class="fc" id="L178">    }</span>
+
+    // ------------------------------------------------------------------ building blocks
+
+    private static JLabel value() {
+<span class="fc" id="L183">        return Theme.label(&quot;-&quot;, Theme.SUBHEADING.deriveFont(20f), Theme.TEXT);</span>
+    }
+
+    private static JPanel card(String caption, JLabel value) {
+<span class="fc" id="L187">        Theme.CardPanel card = new Theme.CardPanel(new BorderLayout(0, 4));</span>
+<span class="fc" id="L188">        card.setBorder(BorderFactory.createEmptyBorder(12, 16, 14, 16));</span>
+<span class="fc" id="L189">        card.add(Theme.label(caption, Theme.SMALL, Theme.MUTED), BorderLayout.NORTH);</span>
+<span class="fc" id="L190">        card.add(value, BorderLayout.CENTER);</span>
+<span class="fc" id="L191">        return card;</span>
+    }
+
+    private static JTable table(ReportTableAdapter&lt;?&gt; adapter) {
+<span class="fc" id="L195">        JTable table = new JTable(adapter);</span>
+<span class="fc" id="L196">        table.setRowHeight(28);</span>
+<span class="fc" id="L197">        table.setFont(Theme.BODY);</span>
+<span class="fc" id="L198">        table.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L199">        table.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L200">        table.setGridColor(Theme.BORDER);</span>
+<span class="fc" id="L201">        table.setSelectionBackground(Theme.SECONDARY_BUTTON);</span>
+<span class="fc" id="L202">        table.setSelectionForeground(Theme.TEXT);</span>
+<span class="fc" id="L203">        table.setShowVerticalLines(false);</span>
+<span class="fc" id="L204">        table.getTableHeader().setFont(Theme.BODY_BOLD);</span>
+<span class="fc" id="L205">        table.getTableHeader().setBackground(Theme.PRIMARY);</span>
+<span class="fc" id="L206">        table.getTableHeader().setForeground(Theme.readableText(Theme.PRIMARY, Theme.WHITE));</span>
+<span class="fc" id="L207">        table.getTableHeader().setOpaque(true);</span>
+<span class="fc" id="L208">        table.getTableHeader().setReorderingAllowed(false);</span>
+<span class="fc" id="L209">        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+        // Numbers are centred so the columns read as a scoreboard.
+<span class="fc" id="L211">        DefaultTableCellRenderer centered = new DefaultTableCellRenderer();</span>
+<span class="fc" id="L212">        centered.setHorizontalAlignment(SwingConstants.CENTER);</span>
+<span class="fc" id="L213">        table.setDefaultRenderer(Integer.class, centered);</span>
+<span class="fc" id="L214">        table.setDefaultRenderer(Double.class, centered);</span>
+<span class="fc" id="L215">        return table;</span>
+    }
+
+    private static JScrollPane scroll(JTable table) {
+<span class="fc" id="L219">        JScrollPane scroll = new JScrollPane(table);</span>
+        // Attach the header now, not only when the window is shown, so screenshots and checks see it too.
+<span class="fc" id="L221">        scroll.setColumnHeaderView(table.getTableHeader());</span>
+<span class="fc" id="L222">        scroll.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L223">        scroll.getViewport().setBackground(Theme.PANEL);</span>
+<span class="fc" id="L224">        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1));</span>
+<span class="fc" id="L225">        return scroll;</span>
+    }
+
+    /** A small bar chart of the wins of the best players. */
+    private static final class WinsChart extends JComponent {
+        private static final long serialVersionUID = 1L;
+        private static final int MAX_BARS = 6;
+<span class="fc" id="L232">        private transient List&lt;PlayerStandingsReport.Row&gt; rows = List.of();</span>
+
+<span class="fc" id="L234">        WinsChart() {</span>
+<span class="fc" id="L235">            setPreferredSize(new Dimension(300, 200));</span>
+<span class="fc" id="L236">        }</span>
+
+        void setRows(List&lt;PlayerStandingsReport.Row&gt; rows) {
+<span class="pc bpc" id="L239" title="1 of 2 branches missed.">            this.rows = rows.stream().filter(r -&gt; r.wins() &gt; 0).limit(MAX_BARS).toList();</span>
+<span class="fc" id="L240">            repaint();</span>
+<span class="fc" id="L241">        }</span>
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+<span class="fc" id="L245">            Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L246">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
+<span class="fc" id="L247">            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);</span>
+<span class="fc" id="L248">            int w = getWidth();</span>
+<span class="fc" id="L249">            int h = getHeight();</span>
+<span class="fc" id="L250">            g.setColor(Theme.PANEL);</span>
+<span class="fc" id="L251">            g.fillRoundRect(0, 0, w - 1, h - 1, Theme.RADIUS_LARGE, Theme.RADIUS_LARGE);</span>
+<span class="fc" id="L252">            g.setColor(Theme.BORDER);</span>
+<span class="fc" id="L253">            g.drawRoundRect(0, 0, w - 1, h - 1, Theme.RADIUS_LARGE, Theme.RADIUS_LARGE);</span>
+<span class="fc" id="L254">            g.setFont(Theme.BODY_BOLD);</span>
+<span class="fc" id="L255">            g.setColor(Theme.TEXT);</span>
+<span class="fc" id="L256">            g.drawString(&quot;Wins per player&quot;, 16, 28);</span>
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">            if (rows.isEmpty()) {</span>
+<span class="nc" id="L258">                g.setFont(Theme.BODY);</span>
+<span class="nc" id="L259">                g.setColor(Theme.MUTED);</span>
+<span class="nc" id="L260">                g.drawString(&quot;No wins on this level yet.&quot;, 16, 56);</span>
+<span class="nc" id="L261">                g.dispose();</span>
+<span class="nc" id="L262">                return;</span>
+            }
+<span class="fc" id="L264">            int max = rows.stream().mapToInt(PlayerStandingsReport.Row::wins).max().orElse(1);</span>
+<span class="fc" id="L265">            Font font = Theme.BODY;</span>
+<span class="fc" id="L266">            g.setFont(font);</span>
+<span class="fc" id="L267">            FontMetrics fm = g.getFontMetrics();</span>
+<span class="fc" id="L268">            int labelWidth = 92;</span>
+<span class="fc" id="L269">            int top = 46;</span>
+<span class="fc" id="L270">            int rowHeight = Math.min(34, (h - top - 14) / rows.size());</span>
+<span class="fc" id="L271">            int barMax = w - 16 - labelWidth - 44;</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">            for (int i = 0; i &lt; rows.size(); i++) {</span>
+<span class="fc" id="L273">                PlayerStandingsReport.Row r = rows.get(i);</span>
+<span class="fc" id="L274">                int y = top + i * rowHeight;</span>
+<span class="fc" id="L275">                String name = r.player();</span>
+<span class="pc bpc" id="L276" title="3 of 4 branches missed.">                while (fm.stringWidth(name) &gt; labelWidth - 8 &amp;&amp; name.length() &gt; 1) {</span>
+<span class="nc" id="L277">                    name = name.substring(0, name.length() - 1);</span>
+                }
+<span class="pc bpc" id="L279" title="1 of 2 branches missed.">                if (!name.equals(r.player())) {</span>
+<span class="nc" id="L280">                    name = name.substring(0, Math.max(1, name.length() - 1)) + &quot;…&quot;;</span>
+                }
+<span class="fc" id="L282">                g.setColor(Theme.TEXT);</span>
+<span class="fc" id="L283">                g.drawString(name, 16, y + rowHeight / 2 + fm.getAscent() / 2 - 2);</span>
+<span class="fc" id="L284">                int len = Math.max(6, (int) Math.round((double) barMax * r.wins() / max));</span>
+<span class="fc bfc" id="L285" title="All 2 branches covered.">                g.setColor(i == 0 ? Theme.ACCENT_GOLD : Theme.PRIMARY);</span>
+<span class="fc" id="L286">                g.fillRoundRect(16 + labelWidth, y + 5, len, rowHeight - 10, 8, 8);</span>
+<span class="fc" id="L287">                g.setColor(Theme.MUTED);</span>
+<span class="fc" id="L288">                g.drawString(String.valueOf(r.wins()), 16 + labelWidth + len + 8, y + rowHeight / 2 + fm.getAscent() / 2 - 2);</span>
+            }
+<span class="fc" id="L290">            g.dispose();</span>
+<span class="fc" id="L291">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

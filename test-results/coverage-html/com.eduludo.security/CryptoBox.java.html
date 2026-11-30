@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CryptoBox.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.security</a> &gt; <span class="el_source">CryptoBox.java</span></div><h1>CryptoBox.java</h1><pre class="source lang-java linenums">package com.eduludo.security;
+
+import javax.crypto.AEADBadTagException;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.Base64;
+
+/**
+ * Authenticated encryption (AES-256-GCM) for data files such as the question bank.
+ * &lt;p&gt;
+ * File format: Base64( &quot;EDL1&quot; | salt(16) | iv(12) | ciphertext+tag ). The key is derived with PBKDF2 from a
+ * secret and the per-file salt. GCM also detects any change to the file: a tampered file is rejected.
+ * &lt;p&gt;
+ * Purpose: players can't open the question file in a text editor to read the answers or edit questions
+ * without the admin wizard. See SECURITY.md for the threat model and its limits.
+ */
+public final class CryptoBox {
+
+<span class="fc" id="L26">    private static final byte[] MAGIC = &quot;EDL1&quot;.getBytes(StandardCharsets.US_ASCII);</span>
+    private static final int SALT_LEN = 16;
+    private static final int IV_LEN = 12;
+    private static final int TAG_BITS = 128;
+    private static final int KDF_ITERATIONS = 65_536;
+<span class="fc" id="L31">    private static final SecureRandom RANDOM = new SecureRandom();</span>
+
+    private final char[] secret;
+
+<span class="fc" id="L35">    public CryptoBox(char[] secret) {</span>
+<span class="fc" id="L36">        this.secret = secret.clone();</span>
+<span class="fc" id="L37">    }</span>
+
+    public String encrypt(String plaintext) {
+        try {
+<span class="fc" id="L41">            byte[] salt = new byte[SALT_LEN];</span>
+<span class="fc" id="L42">            byte[] iv = new byte[IV_LEN];</span>
+<span class="fc" id="L43">            RANDOM.nextBytes(salt);</span>
+<span class="fc" id="L44">            RANDOM.nextBytes(iv);</span>
+<span class="fc" id="L45">            Cipher cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</span>
+<span class="fc" id="L46">            cipher.init(Cipher.ENCRYPT_MODE, key(salt), new GCMParameterSpec(TAG_BITS, iv));</span>
+<span class="fc" id="L47">            cipher.updateAAD(MAGIC);</span>
+<span class="fc" id="L48">            byte[] ct = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));</span>
+<span class="fc" id="L49">            ByteBuffer buf = ByteBuffer.allocate(MAGIC.length + SALT_LEN + IV_LEN + ct.length);</span>
+<span class="fc" id="L50">            buf.put(MAGIC).put(salt).put(iv).put(ct);</span>
+<span class="fc" id="L51">            return Base64.getEncoder().encodeToString(buf.array());</span>
+<span class="nc" id="L52">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L53">            throw new IllegalStateException(&quot;Encryption failed&quot;, e);</span>
+        }
+    }
+
+    /**
+     * @throws SecurityException if the data was modified, encrypted with another key, or is not ours
+     */
+    public String decrypt(String encoded) {
+        byte[] all;
+        try {
+<span class="fc" id="L63">            all = Base64.getDecoder().decode(encoded.strip());</span>
+<span class="fc" id="L64">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L65">            throw new SecurityException(&quot;The data file is damaged or was edited by hand&quot;, e);</span>
+<span class="fc" id="L66">        }</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (all.length &lt; MAGIC.length + SALT_LEN + IV_LEN + TAG_BITS / 8) {</span>
+<span class="nc" id="L68">            throw new SecurityException(&quot;The data file is damaged or was edited by hand&quot;);</span>
+        }
+<span class="fc" id="L70">        ByteBuffer buf = ByteBuffer.wrap(all);</span>
+<span class="fc" id="L71">        byte[] magic = new byte[MAGIC.length];</span>
+<span class="fc" id="L72">        buf.get(magic);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (!java.util.Arrays.equals(magic, MAGIC)) {</span>
+<span class="nc" id="L74">            throw new SecurityException(&quot;Unknown data file format&quot;);</span>
+        }
+<span class="fc" id="L76">        byte[] salt = new byte[SALT_LEN];</span>
+<span class="fc" id="L77">        byte[] iv = new byte[IV_LEN];</span>
+<span class="fc" id="L78">        buf.get(salt);</span>
+<span class="fc" id="L79">        buf.get(iv);</span>
+<span class="fc" id="L80">        byte[] ct = new byte[buf.remaining()];</span>
+<span class="fc" id="L81">        buf.get(ct);</span>
+        try {
+<span class="fc" id="L83">            Cipher cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</span>
+<span class="fc" id="L84">            cipher.init(Cipher.DECRYPT_MODE, key(salt), new GCMParameterSpec(TAG_BITS, iv));</span>
+<span class="fc" id="L85">            cipher.updateAAD(MAGIC);</span>
+<span class="fc" id="L86">            return new String(cipher.doFinal(ct), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L87">        } catch (AEADBadTagException e) {</span>
+<span class="fc" id="L88">            throw new SecurityException(&quot;The data file was modified outside the application&quot;, e);</span>
+<span class="nc" id="L89">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L90">            throw new IllegalStateException(&quot;Decryption failed&quot;, e);</span>
+        }
+    }
+
+    private SecretKeySpec key(byte[] salt) throws GeneralSecurityException {
+<span class="fc" id="L95">        PBEKeySpec spec = new PBEKeySpec(secret, salt, KDF_ITERATIONS, 256);</span>
+        try {
+<span class="fc" id="L97">            byte[] k = SecretKeyFactory.getInstance(&quot;PBKDF2WithHmacSHA256&quot;).generateSecret(spec).getEncoded();</span>
+<span class="fc" id="L98">            return new SecretKeySpec(k, &quot;AES&quot;);</span>
+        } finally {
+<span class="fc" id="L100">            spec.clearPassword();</span>
+        }
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

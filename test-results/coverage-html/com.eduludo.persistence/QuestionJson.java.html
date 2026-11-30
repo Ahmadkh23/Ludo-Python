@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionJson.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">QuestionJson.java</span></div><h1>QuestionJson.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.Question;
+import com.eduludo.Model.QuestionLevel;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Converts questions to and from JSON:
+ * &lt;pre&gt;[{&quot;id&quot;:1,&quot;level&quot;:&quot;EASY&quot;,&quot;topic&quot;:&quot;Agile&quot;,&quot;text&quot;:&quot;...&quot;,&quot;options&quot;:[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;,&quot;d&quot;],&quot;correct&quot;:0}]&lt;/pre&gt;
+ */
+public final class QuestionJson {
+
+    private QuestionJson() {
+    }
+
+    public static String toJson(List&lt;Question&gt; questions) {
+<span class="fc" id="L22">        List&lt;Object&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        for (Question q : questions) {</span>
+<span class="fc" id="L24">            Map&lt;String, Object&gt; m = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L25">            m.put(&quot;id&quot;, (long) q.id());</span>
+<span class="fc" id="L26">            m.put(&quot;level&quot;, q.level().name());</span>
+<span class="fc" id="L27">            m.put(&quot;topic&quot;, q.topic());</span>
+<span class="fc" id="L28">            m.put(&quot;text&quot;, q.text());</span>
+<span class="fc" id="L29">            m.put(&quot;options&quot;, new ArrayList&lt;Object&gt;(q.options()));</span>
+<span class="fc" id="L30">            m.put(&quot;correct&quot;, (long) q.correctIndex());</span>
+<span class="fc" id="L31">            list.add(m);</span>
+<span class="fc" id="L32">        }</span>
+<span class="fc" id="L33">        return MiniJson.write(list);</span>
+    }
+
+    public static List&lt;Question&gt; fromJson(String json) {
+<span class="fc" id="L37">        Object root = MiniJson.parse(json);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!(root instanceof List&lt;?&gt; list)) {</span>
+<span class="fc" id="L39">            throw new IllegalArgumentException(&quot;The question file must contain a JSON array&quot;);</span>
+        }
+<span class="fc" id="L41">        List&lt;Question&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (Object o : list) {</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (!(o instanceof Map&lt;?, ?&gt; m)) {</span>
+<span class="fc" id="L44">                throw new IllegalArgumentException(&quot;Each question must be a JSON object&quot;);</span>
+            }
+<span class="fc" id="L46">            int id = ((Number) m.get(&quot;id&quot;)).intValue();</span>
+<span class="fc" id="L47">            QuestionLevel level = QuestionLevel.valueOf(String.valueOf(m.get(&quot;level&quot;)).toUpperCase(Locale.ROOT));</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            String topic = m.get(&quot;topic&quot;) == null ? &quot;&quot; : String.valueOf(m.get(&quot;topic&quot;));</span>
+<span class="fc" id="L49">            String text = String.valueOf(m.get(&quot;text&quot;));</span>
+<span class="fc" id="L50">            List&lt;String&gt; options = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">            for (Object opt : (List&lt;?&gt;) m.get(&quot;options&quot;)) {</span>
+<span class="fc" id="L52">                options.add(String.valueOf(opt));</span>
+<span class="fc" id="L53">            }</span>
+<span class="fc" id="L54">            int correct = ((Number) m.get(&quot;correct&quot;)).intValue();</span>
+<span class="fc" id="L55">            result.add(new Question(id, level, topic, text, options, correct));</span>
+<span class="fc" id="L56">        }</span>
+<span class="fc" id="L57">        return result;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

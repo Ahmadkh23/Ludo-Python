@@ -40,6 +40,67 @@ public final class Dialogs {
         return message(parent, title, message, true);
     }
 
+    /** What the player chose when leaving a game that is still running. */
+    public enum LeaveChoice { SAVE_AND_QUIT, QUIT_WITHOUT_SAVING, CANCEL }
+
+    /**
+     * Asks what to do with a running game. "Save and quit" is only offered when {@code canSave} is true
+     * (a game can be saved between turns); otherwise the text explains why.
+     */
+    public static LeaveChoice leaveGame(Component parent, String title, boolean canSave) {
+        String text = canSave
+                ? "Do you want to save this game? You can continue it later with \"Resume saved game\" "
+                        + "on the main menu.\n\nA game that is not saved is not kept in the history."
+                : "A game can only be saved between turns, before the dice are rolled.\n\n"
+                        + "Quit without saving? This game is not kept in the history.";
+        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        JDialog dialog = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));
+        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
+        JTextArea body = new JTextArea(text);
+        body.setEditable(false);
+        body.setFocusable(false);
+        body.setLineWrap(true);
+        body.setWrapStyleWord(true);
+        body.setOpaque(false);
+        body.setFont(Theme.BODY);
+        body.setForeground(Theme.TEXT);
+        body.setRows(4);
+        root.add(body, BorderLayout.CENTER);
+
+        LeaveChoice[] choice = {LeaveChoice.CANCEL};
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));
+        actions.setOpaque(false);
+        RoundButton cancel = RoundButton.secondary("Cancel");
+        cancel.addActionListener(e -> dialog.dispose());
+        RoundButton quit = RoundButton.danger(canSave ? "Quit without saving" : "Quit");
+        quit.addActionListener(e -> {
+            choice[0] = LeaveChoice.QUIT_WITHOUT_SAVING;
+            dialog.dispose();
+        });
+        actions.add(cancel);
+        actions.add(quit);
+        if (canSave) {
+            RoundButton save = RoundButton.primary("Save and quit");
+            save.setIcon(Theme.assetIcon("history"));
+            save.addActionListener(e -> {
+                choice[0] = LeaveChoice.SAVE_AND_QUIT;
+                dialog.dispose();
+            });
+            actions.add(save);
+            dialog.getRootPane().setDefaultButton(save);
+        } else {
+            dialog.getRootPane().setDefaultButton(cancel);
+        }
+        root.add(actions, BorderLayout.SOUTH);
+        dialog.setContentPane(root);
+        dialog.setSize(560, 250);
+        dialog.setLocationRelativeTo(owner);
+        Theme.showDimmed(owner, dialog);
+        return choice[0];
+    }
+
     /** A custom themed message/confirmation window avoids platform-native white-on-white buttons. */
     private static boolean message(Component parent, String title, String text, boolean confirmation) {
         Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);

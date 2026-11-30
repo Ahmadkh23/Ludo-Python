@@ -24,9 +24,13 @@ public final class StartPanel extends JPanel {
     private static final long serialVersionUID = 1L;
     private final JPanel card = new JPanel(new BorderLayout());
     private final JLabel bankInfo = Theme.label(" ", Theme.SMALL, Theme.MUTED);
+    private RoundButton resume;
 
     public interface Actions {
         void newGame();
+        /** Continues the game that was saved when it was quit. */
+        void resumeGame();
+        void statistics();
         void history();
         void questionManager();
         void rules();
@@ -97,11 +101,16 @@ public final class StartPanel extends JPanel {
         menu.add(playRow);
         menu.add(Box.createVerticalStrut(16));
 
-        JPanel shortcuts = new JPanel(new GridLayout(2, 2, 12, 12));
+        JPanel shortcuts = new JPanel(new GridLayout(3, 2, 12, 12));
         shortcuts.setOpaque(false);
         shortcuts.setAlignmentX(Component.LEFT_ALIGNMENT);
-        shortcuts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 112));
-        shortcuts.setPreferredSize(new Dimension(380, 112));
+        shortcuts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 168));
+        shortcuts.setPreferredSize(new Dimension(380, 168));
+        resume = menuButton("Resume saved game", "resume", false, actions::resumeGame);
+        resume.setEnabled(false);
+        resume.setToolTipText("No saved game. Quit a game with \"Save and quit\" to continue it later.");
+        shortcuts.add(resume);
+        shortcuts.add(menuButton("Statistics", "stats", false, actions::statistics));
         shortcuts.add(menuButton("Game history", "history", false, actions::history));
         shortcuts.add(menuButton("How to play", "rules", false, actions::rules));
         shortcuts.add(menuButton("Question manager", "admin", false, actions::questionManager));
@@ -136,6 +145,13 @@ public final class StartPanel extends JPanel {
         button.setAlignmentX(Component.LEFT_ALIGNMENT);
         button.addActionListener(event -> action.run());
         return button;
+    }
+
+    /** Enables "Resume saved game" when a saved game exists; {@code description} says which game it is. */
+    public void setSavedGame(boolean available, String description) {
+        resume.setEnabled(available);
+        resume.setToolTipText(available ? "Continue: " + description
+                : "No saved game. Quit a game with \"Save and quit\" to continue it later.");
     }
 
     public void setBankInfo(String text) {

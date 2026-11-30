@@ -20,6 +20,7 @@ public final class MainFrame extends JFrame {
     public static final String GAME = "game";
     public static final String HISTORY = "history";
     public static final String ADMIN = "admin";
+    public static final String STATISTICS = "statistics";
 
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);

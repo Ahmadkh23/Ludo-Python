@@ -102,10 +102,17 @@ public class Iteration1Check {
             Graphics2D g = image.createGraphics();
             p.printAll(g);
             g.dispose();
-            ImageIO.write(image, "png", new File("test-results/ui/" + name + ".png"));
+            File dir = new File(outputDir());
+            dir.mkdirs();
+            ImageIO.write(image, "png", new File(dir, name + ".png"));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /** Where screens are saved: test-results/ui, or the folder in -Deduludo.ui.out (the build uses build/ui). */
+    static String outputDir() {
+        return System.getProperty("eduludo.ui.out", "test-results/ui");
     }
 
     private static final GamePanel.Actions NO_ACTIONS = new GamePanel.Actions() {
@@ -118,7 +125,7 @@ public class Iteration1Check {
     // ------------------------------------------------------------------ checks
 
     public static void main(String[] args) throws Exception {
-        new File("test-results/ui").mkdirs();
+        new File(outputDir()).mkdirs();
 
         check("T1.6 partial move before block when no full move exists", () -> {
             Game g = make(new ScriptedDice(6, "Normal").then(4));
@@ -159,6 +166,8 @@ public class Iteration1Check {
                 boolean[] clicked = {false};
                 StartPanel p = new StartPanel(new StartPanel.Actions() {
                     public void newGame() { clicked[0] = true; }
+                    public void resumeGame() { }
+                    public void statistics() { }
                     public void history() { }
                     public void questionManager() { }
                     public void rules() { }
@@ -242,7 +251,14 @@ public class Iteration1Check {
                 public void gameEnded(boolean again) { }
                 public void gameQuit() { }
             };
-            controller[0] = new GameController(game[0], panel[0], new ComputerPlayer(new Random(1)), noHistory, noExit);
+            com.eduludo.persistence.SavedGameRepository noSaves = new com.eduludo.persistence.SavedGameRepository() {
+                public void save(GameSnapshot snapshot) { }
+                public java.util.Optional<GameSnapshot> load() { return java.util.Optional.empty(); }
+                public boolean exists() { return false; }
+                public void delete() { }
+            };
+            controller[0] = new GameController(game[0], panel[0], new ComputerPlayer(new Random(1)), noHistory, noSaves,
+                    noExit);
             controller[0].start();
             button(panel[0], "Roll dice").doClick();
             require(game[0].phase() == Phase.CHOOSING_MOVE, "Roll button did not reach model");

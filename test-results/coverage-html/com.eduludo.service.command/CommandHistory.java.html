@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommandHistory.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.service.command</a> &gt; <span class="el_source">CommandHistory.java</span></div><h1>CommandHistory.java</h1><pre class="source lang-java linenums">package com.eduludo.service.command;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Objects;
+
+/**
+ * Command pattern, invoker side: runs commands and keeps them on an undo stack. Undo moves the last command to
+ * the redo stack; running a new command empties the redo stack (the old &quot;future&quot; no longer applies).
+ * A command that fails is not recorded, and a failed undo or redo leaves both stacks as they were.
+ */
+<span class="fc" id="L12">public final class CommandHistory {</span>
+
+    /** How many changes can be undone; older ones are forgotten. */
+    public static final int LIMIT = 50;
+
+<span class="fc" id="L17">    private final Deque&lt;QuestionCommand&gt; undo = new ArrayDeque&lt;&gt;();</span>
+<span class="fc" id="L18">    private final Deque&lt;QuestionCommand&gt; redo = new ArrayDeque&lt;&gt;();</span>
+
+    /** Carries out the command and remembers it for Undo. */
+    public void execute(QuestionCommand command) {
+<span class="fc" id="L22">        Objects.requireNonNull(command).execute();</span>
+<span class="fc" id="L23">        undo.push(command);</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        if (undo.size() &gt; LIMIT) {</span>
+<span class="fc" id="L25">            undo.removeLast();</span>
+        }
+<span class="fc" id="L27">        redo.clear();</span>
+<span class="fc" id="L28">    }</span>
+
+    /** Takes back the last change. */
+    public void undo() {
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (undo.isEmpty()) {</span>
+<span class="fc" id="L33">            throw new IllegalStateException(&quot;There is nothing to undo&quot;);</span>
+        }
+<span class="fc" id="L35">        QuestionCommand command = undo.peek();</span>
+<span class="fc" id="L36">        command.undo();</span>
+<span class="fc" id="L37">        undo.pop();</span>
+<span class="fc" id="L38">        redo.push(command);</span>
+<span class="fc" id="L39">    }</span>
+
+    /** Carries out again the change that was undone last. */
+    public void redo() {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (redo.isEmpty()) {</span>
+<span class="fc" id="L44">            throw new IllegalStateException(&quot;There is nothing to redo&quot;);</span>
+        }
+<span class="fc" id="L46">        QuestionCommand command = redo.peek();</span>
+<span class="fc" id="L47">        command.execute();</span>
+<span class="fc" id="L48">        redo.pop();</span>
+<span class="fc" id="L49">        undo.push(command);</span>
+<span class="fc" id="L50">    }</span>
+
+    public boolean canUndo() {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        return !undo.isEmpty();</span>
+    }
+
+    public boolean canRedo() {
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        return !redo.isEmpty();</span>
+    }
+
+    /** What Undo would take back, or null. */
+    public String undoDescription() {
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        return undo.isEmpty() ? null : undo.peek().description();</span>
+    }
+
+    /** What Redo would carry out again, or null. */
+    public String redoDescription() {
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        return redo.isEmpty() ? null : redo.peek().description();</span>
+    }
+
+    /** Forgets every change (when the admin logs out). */
+    public void clear() {
+<span class="fc" id="L72">        undo.clear();</span>
+<span class="fc" id="L73">        redo.clear();</span>
+<span class="fc" id="L74">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

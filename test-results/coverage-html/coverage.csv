@@ -1,0 +1,117 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+EduLudo,com.eduludo.Controller,AppController,496,0,18,0,121,0,28,0,19,0
+EduLudo,com.eduludo.Controller,GameController,225,271,38,25,64,72,38,17,8,13
+EduLudo,com.eduludo.Controller,AdminController,352,0,34,0,80,0,37,0,20,0
+EduLudo,com.eduludo.persistence,MiniJson,14,727,3,96,3,165,3,73,0,18
+EduLudo,com.eduludo.persistence,EncryptedQuestionRepository,25,102,1,3,7,22,1,6,0,5
+EduLudo,com.eduludo.persistence,JsonSavedGameRepository,57,541,6,26,12,95,6,23,0,13
+EduLudo,com.eduludo.persistence,QuestionJson,0,183,0,12,0,31,0,8,0,2
+EduLudo,com.eduludo.persistence,DataPaths,5,53,1,3,1,11,2,7,1,6
+EduLudo,com.eduludo.persistence,CsvHistoryRepository,118,682,41,69,28,121,37,34,0,16
+EduLudo,com.eduludo.service.stats,StatisticsService.Overview,0,18,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.service.stats,PlayerStandingsReport,1,184,2,14,0,28,2,16,0,10
+EduLudo,com.eduludo.service.stats,LevelSummaryReport,0,125,0,0,0,16,0,12,0,12
+EduLudo,com.eduludo.service.stats,StatisticsService,6,126,5,7,0,16,4,10,0,8
+EduLudo,com.eduludo.service.stats,MonthlyActivityReport.Row,0,18,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.service.stats,StatisticsReport.Column,0,24,0,0,0,5,0,1,0,1
+EduLudo,com.eduludo.service.stats,StatisticsReport,4,159,1,15,1,30,3,15,2,8
+EduLudo,com.eduludo.service.stats,MonthlyActivityReport,0,87,0,0,0,13,0,11,0,11
+EduLudo,com.eduludo.service.stats,PlayerStandingsReport.Row,0,21,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.service.stats,LevelSummaryReport.Row,0,24,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.Model,Question,0,122,0,16,0,18,0,11,0,3
+EduLudo,com.eduludo.Model,Surprise.new Surprise() {...},0,11,0,0,0,3,0,2,0,2
+EduLudo,com.eduludo.Model,Surprise.new Surprise() {...},0,12,0,0,0,3,0,2,0,2
+EduLudo,com.eduludo.Model,Surprise.new Surprise() {...},0,11,0,0,0,2,0,2,0,2
+EduLudo,com.eduludo.Model,Surprise.new Surprise() {...},0,13,0,0,0,3,0,2,0,2
+EduLudo,com.eduludo.Model,Surprise.new Surprise() {...},0,13,0,0,0,3,0,2,0,2
+EduLudo,com.eduludo.Model,MoveOption.Kind,0,15,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.Model,Surprise.new Surprise() {...},0,12,0,0,0,3,0,2,0,2
+EduLudo,com.eduludo.Model,Square,0,107,0,4,0,32,0,14,0,12
+EduLudo,com.eduludo.Model,Game,61,1905,20,238,11,380,21,166,1,57
+EduLudo,com.eduludo.Model,GameSnapshot.PlayerState,5,33,1,1,1,6,1,1,0,1
+EduLudo,com.eduludo.Model,SquareType,0,63,0,0,0,12,0,3,0,3
+EduLudo,com.eduludo.Model,Difficulty,0,98,0,3,0,22,0,12,0,10
+EduLudo,com.eduludo.Model,Game.Builder,7,225,3,29,1,47,3,25,0,12
+EduLudo,com.eduludo.Model,Player,0,89,0,2,0,20,0,13,0,12
+EduLudo,com.eduludo.Model,Game.PlayerSpec,0,12,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.Model,GameSnapshot.SpecialSquare,0,52,0,12,0,7,0,7,0,1
+EduLudo,com.eduludo.Model,Piece,0,75,0,12,0,17,0,15,0,9
+EduLudo,com.eduludo.Model,BoardFactory,5,733,4,65,1,110,4,40,0,9
+EduLudo,com.eduludo.Model,PlayerColor,0,45,0,0,0,10,0,4,0,4
+EduLudo,com.eduludo.Model,GameRecord,0,72,0,2,0,9,0,5,0,4
+EduLudo,com.eduludo.Model,GameEvent.Type,0,111,0,0,0,19,0,1,0,1
+EduLudo,com.eduludo.Model,Phase,0,33,0,0,0,6,0,1,0,1
+EduLudo,com.eduludo.Model,QuestionLevel,0,44,0,0,0,10,0,4,0,4
+EduLudo,com.eduludo.Model,Board,0,143,0,6,0,26,0,19,0,16
+EduLudo,com.eduludo.Model,GameSnapshot,10,75,4,6,2,10,4,2,0,1
+EduLudo,com.eduludo.Model,Surprise,5,100,1,3,1,19,1,6,0,5
+EduLudo,com.eduludo.Model,GameEvent,0,9,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.Model,Cell,0,67,0,4,0,8,0,7,0,5
+EduLudo,com.eduludo.Model,GameRecord.RankedPlayer,0,15,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.Model,MoveOption,0,12,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.service,QuestionService,56,317,5,25,8,64,4,26,1,14
+EduLudo,com.eduludo.security,PasswordHasher,7,45,0,0,2,10,0,4,0,4
+EduLudo,com.eduludo.security,CryptoBox,24,196,2,2,6,41,2,5,0,5
+EduLudo,com.eduludo.security,AdminSession,3,12,0,0,1,5,1,2,1,2
+EduLudo,com.eduludo.security,AuthService,35,424,8,34,9,98,9,25,1,12
+EduLudo,com.eduludo.Model.ai,ComputerPlayer,0,236,0,43,0,53,0,30,0,8
+EduLudo,com.eduludo.service.command,CommandHistory,2,129,1,13,0,30,1,15,0,9
+EduLudo,com.eduludo.service.command,EditQuestionCommand,5,53,0,2,1,12,1,4,1,3
+EduLudo,com.eduludo.service.command,DeleteQuestionCommand,0,44,0,0,0,10,0,4,0,4
+EduLudo,com.eduludo.service.command,AddQuestionCommand,0,67,0,4,0,13,0,7,0,5
+EduLudo,com.eduludo.Model.dice,NormalDice,0,14,0,0,0,4,0,4,0,4
+EduLudo,com.eduludo.Model.dice,DiceRoll,0,76,0,12,0,8,0,11,0,5
+EduLudo,com.eduludo.Model.dice,UltraBoostDice,0,14,0,0,0,4,0,4,0,4
+EduLudo,com.eduludo.Model.dice,BoostDice,0,14,0,0,0,4,0,4,0,4
+EduLudo,com.eduludo,App,216,0,10,0,52,0,13,0,8,0
+EduLudo,com.eduludo.View,StatisticsPanel.WinsChart,39,255,6,8,7,43,5,6,0,4
+EduLudo,com.eduludo.View,Dialogs,954,0,22,0,195,0,30,0,19,0
+EduLudo,com.eduludo.View,PiecePainter.Pose,57,93,0,0,3,4,2,3,2,3
+EduLudo,com.eduludo.View,AdminPanel,130,633,12,14,21,117,15,18,9,11
+EduLudo,com.eduludo.View,Theme.CardPanel,8,96,0,0,3,20,1,3,1,3
+EduLudo,com.eduludo.View,QuestionDialog,512,0,28,0,98,0,20,0,6,0
+EduLudo,com.eduludo.View,SetupPanel.ColorRenderer,0,28,1,1,0,5,1,1,0,1
+EduLudo,com.eduludo.View,SetupPanel.ColorRenderer.new Icon() {...},0,38,0,0,0,8,0,4,0,4
+EduLudo,com.eduludo.View,PiecePainter.Face,0,39,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,PiecePainter.Xf,0,470,0,0,0,16,0,10,0,10
+EduLudo,com.eduludo.View,AdminPanel.new AbstractAction() {...},14,6,4,0,3,1,3,1,1,1
+EduLudo,com.eduludo.View,AdminPanel.new AbstractAction() {...},14,6,4,0,3,1,3,1,1,1
+EduLudo,com.eduludo.View,AdminPanel.new MouseAdapter() {...},20,6,6,0,3,1,4,1,1,1
+EduLudo,com.eduludo.View,AdminPanel.new DocumentListener() {...},12,6,0,0,6,1,3,1,3,1
+EduLudo,com.eduludo.View,HistoryPanel.Model,97,0,9,0,17,0,13,0,7,0
+EduLudo,com.eduludo.View,AdminPanel.new JTable() {...},31,7,6,0,6,1,4,1,1,1
+EduLudo,com.eduludo.View,GamePanel.ProgressSegment,3,52,1,1,0,14,1,2,0,2
+EduLudo,com.eduludo.View,Theme,845,1061,128,43,164,163,85,44,12,29
+EduLudo,com.eduludo.View,MainFrame,95,0,4,0,24,0,6,0,4,0
+EduLudo,com.eduludo.View,PiecePainter.Box,0,27,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,BoardCanvas.Hit,0,9,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,AdminPanel.Model,0,84,0,7,0,14,0,12,0,7
+EduLudo,com.eduludo.View,DiceView,29,799,10,20,3,78,9,15,0,9
+EduLudo,com.eduludo.View,BoardCanvas.Motion,143,0,2,0,11,0,4,0,3,0
+EduLudo,com.eduludo.View,ChangePasswordDialog,244,0,4,0,42,0,5,0,3,0
+EduLudo,com.eduludo.View,StatisticsPanel,10,659,3,15,0,135,4,17,1,11
+EduLudo,com.eduludo.View,QuestionEditorDialog,406,0,14,0,86,0,12,0,5,0
+EduLudo,com.eduludo.View,SetupPanel,61,921,5,25,10,172,5,21,1,10
+EduLudo,com.eduludo.View,MainFrame.new WindowAdapter() {...},13,0,0,0,3,0,2,0,2,0
+EduLudo,com.eduludo.View,StartPanel.BoardIllustration,0,588,0,10,0,84,0,11,0,6
+EduLudo,com.eduludo.View,StartPanel,8,528,1,5,4,96,2,10,1,8
+EduLudo,com.eduludo.View,SetupPanel.MaxLength,16,33,3,3,3,8,4,2,1,2
+EduLudo,com.eduludo.View,ReportTableAdapter,0,79,0,0,0,17,0,11,0,11
+EduLudo,com.eduludo.View,SetupPanel.new DefaultListCellRenderer() {...},6,30,2,2,0,6,2,2,0,2
+EduLudo,com.eduludo.View,Theme.ModeIcon,0,44,0,0,0,11,0,4,0,4
+EduLudo,com.eduludo.View,Dialogs.new JScrollPane() {...},14,0,0,0,5,0,1,0,1,0
+EduLudo,com.eduludo.View,Dialogs.LeaveChoice,0,21,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,PiecePainter.Style,0,21,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,BoardCanvas.new MouseAdapter() {...},15,6,2,0,3,1,2,1,1,1
+EduLudo,com.eduludo.View,HistoryPanel,369,0,8,0,74,0,12,0,8,0
+EduLudo,com.eduludo.View,BoardCanvas.new MouseAdapter() {...},15,6,2,0,4,1,2,1,1,1
+EduLudo,com.eduludo.View,GamePanel,173,1368,43,62,48,261,44,37,8,17
+EduLudo,com.eduludo.View,PiecePainter,154,2343,11,62,21,254,12,63,2,30
+EduLudo,com.eduludo.View,PiecePainter.Quad,0,30,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,LoginDialog,257,0,12,0,55,0,10,0,4,0
+EduLudo,com.eduludo.View,PiecePainter.Key,0,15,0,0,0,1,0,1,0,1
+EduLudo,com.eduludo.View,AppIcon,92,0,0,0,12,0,1,0,1,0
+EduLudo,com.eduludo.View,RoundButton,66,293,5,17,10,59,5,17,1,10
+EduLudo,com.eduludo.View,BoardCanvas,1781,4474,141,156,212,419,101,98,6,37
+EduLudo,com.eduludo.View,ThemeToggle,10,97,3,3,0,26,4,2,1,2
+EduLudo,com.eduludo.View,BoardCanvas.Speech,0,15,0,0,0,1,0,1,0,1
