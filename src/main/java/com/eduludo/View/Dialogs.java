@@ -174,7 +174,7 @@ public final class Dialogs {
 
     /** The game rules and square legend. */
     public static void rules(Component parent) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = parent instanceof Window window ? window : SwingUtilities.getWindowAncestor(parent);
         JDialog d = new JDialog(owner, "How to play", JDialog.ModalityType.APPLICATION_MODAL);
         JEditorPane html = new JEditorPane("text/html", rulesHtml());
         html.putClientProperty("eduLudo.rulesHtml", Boolean.TRUE);
