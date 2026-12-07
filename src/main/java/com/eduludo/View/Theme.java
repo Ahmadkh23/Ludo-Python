@@ -199,6 +199,10 @@ public final class Theme {
 
     /** Shows a modal dialog with a soft theme-colored dim over its owner. */
     public static void showDimmed(Component owner, javax.swing.JDialog dialog) {
+        if (owner == null) {
+            dialog.setVisible(true);
+            return;
+        }
         java.awt.Window window = owner instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(owner);
         if (window instanceof javax.swing.RootPaneContainer root) {
             Component oldGlass = root.getGlassPane();
