@@ -25,3 +25,8 @@ speech/27a3fb367ae4556afdf1.wav
   I'm freeeeeeeeee, uploaded to Myinstants by dylan004.
   Source: https://www.myinstants.com/en/instant/im-freeeeeeeeee-35251/
   Original creator and reuse license unverified. Converted to mono PCM WAV at 22,050 Hz.
+
+speech/adc5f48112a1819f327e.wav
+  off roblox dead, uploaded to Myinstants by 02tintin.
+  Source: https://www.myinstants.com/en/instant/off-roblox-dead-37016/
+  Reuse license unverified. Converted to mono PCM WAV at 22,050 Hz.
