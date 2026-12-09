@@ -20,3 +20,8 @@ speech/6fbf480f817023a151ba.wav
   Source: https://freesound.org/people/PaladinVII/sounds/656732/
   Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
   Freesound preview converted to mono PCM WAV at 22,050 Hz.
+
+speech/27a3fb367ae4556afdf1.wav
+  I'm freeeeeeeeee, uploaded to Myinstants by dylan004.
+  Source: https://www.myinstants.com/en/instant/im-freeeeeeeeee-35251/
+  Original creator and reuse license unverified. Converted to mono PCM WAV at 22,050 Hz.

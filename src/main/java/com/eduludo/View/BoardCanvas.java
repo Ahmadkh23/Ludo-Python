@@ -245,8 +245,9 @@ public final class BoardCanvas extends JComponent {
             } else if (s == Piece.IN_CASTLE || actual == Piece.IN_CASTLE) {
                 if (s == Piece.IN_CASTLE) {
                     // The exit line belongs to the move, even if playback waits for another bubble.
-                    pendingSpeeches.add(new Speech(e.getKey(), "FBI, open up!",
-                            ticks, ticks + SPEECH_TICKS, true));
+                    for (String line : CASTLE_EXIT_LINES) {
+                        pendingSpeeches.add(new Speech(e.getKey(), line, ticks, ticks + SPEECH_TICKS, true));
+                    }
                 }
                 e.setValue(actual); // entering or being captured: jump
             } else {
@@ -711,6 +712,7 @@ public final class BoardCanvas extends JComponent {
     /** How long a line stays on screen, in animation ticks (50 ms each). */
     private static final int SPEECH_TICKS = 60;
     private static final int SPEECH_GAP_TICKS = 5;
+    private static final List<String> CASTLE_EXIT_LINES = List.of("FBI, open up!", "I'm freeeeeeeeee!");
 
     /**
      * Short jokes. The first piece says the first line, another piece of the same team answers, and when there is
