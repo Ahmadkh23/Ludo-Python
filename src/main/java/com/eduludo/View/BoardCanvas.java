@@ -68,6 +68,7 @@ public final class BoardCanvas extends JComponent {
     private final transient List<Speech> pendingSpeeches = new ArrayList<>();
     private transient Speech currentSpeech;
     private long nextSpeech;
+    private int nextCastleExitLine;
     private final transient SpeechAudio speechAudio = new SpeechAudio();
     private final transient Set<Piece> cheered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private final transient java.util.Random chatter = new java.util.Random();
@@ -145,6 +146,7 @@ public final class BoardCanvas extends JComponent {
         pendingSpeeches.clear();
         currentSpeech = null;
         nextSpeech = ticks;
+        nextCastleExitLine = 0;
         speechAudio.stop();
         cheered.clear();
         dizzyUntil.clear();
@@ -245,9 +247,9 @@ public final class BoardCanvas extends JComponent {
             } else if (s == Piece.IN_CASTLE || actual == Piece.IN_CASTLE) {
                 if (s == Piece.IN_CASTLE) {
                     // The exit line belongs to the move, even if playback waits for another bubble.
-                    for (String line : CASTLE_EXIT_LINES) {
-                        pendingSpeeches.add(new Speech(e.getKey(), line, ticks, ticks + SPEECH_TICKS, true));
-                    }
+                    String line = CASTLE_EXIT_LINES.get(nextCastleExitLine);
+                    nextCastleExitLine = (nextCastleExitLine + 1) % CASTLE_EXIT_LINES.size();
+                    pendingSpeeches.add(new Speech(e.getKey(), line, ticks, ticks + SPEECH_TICKS, true));
                 }
                 e.setValue(actual); // entering or being captured: jump
             } else {
@@ -712,7 +714,7 @@ public final class BoardCanvas extends JComponent {
     /** How long a line stays on screen, in animation ticks (50 ms each). */
     private static final int SPEECH_TICKS = 60;
     private static final int SPEECH_GAP_TICKS = 5;
-    private static final List<String> CASTLE_EXIT_LINES = List.of("FBI, open up!", "I'm freeeeeeeeee!");
+    private static final List<String> CASTLE_EXIT_LINES = List.of("I'm freeeeeeeeee!", "FBI, open up!");
 
     /**
      * Short jokes. The first piece says the first line, another piece of the same team answers, and when there is
