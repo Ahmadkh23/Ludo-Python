@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -67,6 +68,7 @@ public final class BoardCanvas extends JComponent {
     private long ticks;
     private final transient List<Speech> pendingSpeeches = new ArrayList<>();
     private transient Speech currentSpeech;
+    private transient CompletableFuture<Void> currentPlayback;
     private long nextSpeech;
     private int nextCastleExitLine;
     private final transient SpeechAudio speechAudio = new SpeechAudio();
@@ -145,6 +147,7 @@ public final class BoardCanvas extends JComponent {
         motions.clear();
         pendingSpeeches.clear();
         currentSpeech = null;
+        currentPlayback = null;
         nextSpeech = ticks;
         nextCastleExitLine = 0;
         speechAudio.stop();
@@ -852,10 +855,10 @@ public final class BoardCanvas extends JComponent {
 
     private void advanceSpeech() {
         pendingSpeeches.removeIf(speech -> !canSpeak(speech));
-        if (currentSpeech != null && ticks >= currentSpeech.end()) {
+        if (currentSpeech != null && ticks >= currentSpeech.end() && !isSpeechPlaying()) {
             currentSpeech = null;
+            currentPlayback = null;
             nextSpeech = ticks + SPEECH_GAP_TICKS;
-            speechAudio.stop();
         }
         if (currentSpeech != null || ticks < nextSpeech) {
             return;
@@ -871,8 +874,12 @@ public final class BoardCanvas extends JComponent {
         currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start(),
                 next.castleExit());
         if (isShowing()) {
-            speechAudio.play(currentSpeech.text());
+            currentPlayback = speechAudio.play(currentSpeech.text());
         }
+    }
+
+    private boolean isSpeechPlaying() {
+        return currentPlayback != null && !currentPlayback.isDone();
     }
 
     /** The line a piece is saying right now, or null. */
@@ -964,7 +971,7 @@ public final class BoardCanvas extends JComponent {
         long left = s.end() - ticks;
         // Pop in with a small overshoot, fade out at the end.
         double pop = age < 5 ? 0.4 + 0.75 * Math.sin(age / 5.0 * Math.PI / 2) - 0.15 * age / 5.0 : 1;
-        float alpha = (float) Math.min(1, left / 5.0);
+        float alpha = isSpeechPlaying() ? 1f : (float) Math.max(0, Math.min(1, left / 5.0));
 
         double pad = size * 0.55;
         double w = fm.stringWidth(s.text()) + pad * 2;

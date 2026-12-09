@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -28,13 +29,17 @@ final class SpeechAudio {
     private Clip playing;
     private volatile int generation;
 
-    void play(String text) {
+    CompletableFuture<Void> play(String text) {
         int currentGeneration = generation;
+        CompletableFuture<Void> finished = new CompletableFuture<>();
         PLAYER.execute(() -> {
             if (currentGeneration == generation) {
-                playClip(text, currentGeneration);
+                playClip(text, currentGeneration, finished);
+            } else {
+                finished.complete(null);
             }
         });
+        return finished;
     }
 
     void stop() {
@@ -50,10 +55,11 @@ final class SpeechAudio {
         }
     }
 
-    private void playClip(String text, int currentGeneration) {
+    private void playClip(String text, int currentGeneration, CompletableFuture<Void> finished) {
         closeCurrent();
         URL resource = SpeechAudio.class.getResource(resourcePath(text));
         if (resource == null) {
+            finished.complete(null);
             return;
         }
         Clip clip = null;
@@ -62,6 +68,7 @@ final class SpeechAudio {
             clip.open(audio);
             if (currentGeneration != generation) {
                 clip.close();
+                finished.complete(null);
                 return;
             }
             Clip opened = clip;
@@ -71,6 +78,7 @@ final class SpeechAudio {
                         if (playing == opened) {
                             closeCurrent();
                         }
+                        finished.complete(null);
                     });
                 }
             });
@@ -83,6 +91,7 @@ final class SpeechAudio {
                 playing = null;
                 clip.close();
             }
+            finished.complete(null);
         }
     }
 
