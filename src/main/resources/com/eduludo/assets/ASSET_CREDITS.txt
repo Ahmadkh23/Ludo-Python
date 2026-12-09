@@ -30,3 +30,15 @@ speech/adc5f48112a1819f327e.wav
   off roblox dead, uploaded to Myinstants by 02tintin.
   Source: https://www.myinstants.com/en/instant/off-roblox-dead-37016/
   Reuse license unverified. Converted to mono PCM WAV at 22,050 Hz.
+
+speech/c4f74c955368bdaee68a.wav
+  Short Whistle by CressieCres
+  Source: https://freesound.org/people/CressieCres/sounds/498167/
+  Creative Commons CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+  Freesound preview converted to mono PCM WAV at 22,050 Hz.
+
+speech/09434b0ea372ed2eab9f.wav
+  Sadiquecat MKE600 - No - Nooo by Sadiquecat
+  Source: https://freesound.org/people/Sadiquecat/sounds/818184/
+  Creative Commons CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+  Freesound preview converted to mono PCM WAV at 22,050 Hz.
