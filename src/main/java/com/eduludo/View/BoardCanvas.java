@@ -243,7 +243,7 @@ public final class BoardCanvas extends JComponent {
                 }
             } else if (s == Piece.IN_CASTLE || actual == Piece.IN_CASTLE) {
                 if (s == Piece.IN_CASTLE) {
-                    say(e.getKey(), pick(ENTERED), 0);
+                    say(e.getKey(), "FBI, open up!", 0);
                 }
                 e.setValue(actual); // entering or being captured: jump
             } else {
@@ -810,10 +810,6 @@ public final class BoardCanvas extends JComponent {
     };
     private static final String[] COMFORT = {
         "We'll avenge you!", "Noooo, buddy!", "Rest well, friend.", "I'll get them for you!", "F in the chat.",
-    };
-    private static final String[] ENTERED = {
-        "Freedom!", "I'm out!", "Here I come!", "Finally a 6!", "Let's goooo!", "Fresh air at last!",
-        "Watch and learn!", "The legend arrives.",
     };
     private static final String[] FINISHED = {
         "I made it home!", "Victory dance!", "Bye bye, slowpokes!", "Champion!", "Home sweet home!",

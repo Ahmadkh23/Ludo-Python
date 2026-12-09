@@ -11,3 +11,12 @@ icons/*.png
   (https://kenney.nl/assets/board-game-icons), released under CC0 1.0.
   The glyphs were recolored, flipped where appropriate, and scaled for the
   screens. Attribution is not required.
+
+Speech audio
+============
+
+speech/6fbf480f817023a151ba.wav
+  FBI OPEN UP PVII.mp3 by PaladinVII
+  Source: https://freesound.org/people/PaladinVII/sounds/656732/
+  Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+  Freesound preview converted to mono PCM WAV at 22,050 Hz.
