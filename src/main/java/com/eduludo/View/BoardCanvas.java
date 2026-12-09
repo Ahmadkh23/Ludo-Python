@@ -36,6 +36,7 @@ import java.awt.Shape;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.font.GlyphVector;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -64,7 +65,9 @@ public final class BoardCanvas extends JComponent {
     private final Timer animator;
     private int pulse;
     private long ticks;
-    private final transient List<Speech> speeches = new ArrayList<>();
+    private final transient List<Speech> pendingSpeeches = new ArrayList<>();
+    private transient Speech currentSpeech;
+    private long nextSpeech;
     private final transient SpeechAudio speechAudio = new SpeechAudio();
     private final transient Set<Piece> cheered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private final transient java.util.Random chatter = new java.util.Random();
@@ -139,7 +142,9 @@ public final class BoardCanvas extends JComponent {
         this.game = game;
         shown.clear();
         motions.clear();
-        speeches.clear();
+        pendingSpeeches.clear();
+        currentSpeech = null;
+        nextSpeech = ticks;
         speechAudio.stop();
         cheered.clear();
         dizzyUntil.clear();
@@ -249,13 +254,7 @@ public final class BoardCanvas extends JComponent {
             }
         }
         chat();
-        if (isShowing()) {
-            for (Speech speech : speeches) {
-                if (speech.start() == ticks) {
-                    speechAudio.play(speech.text());
-                }
-            }
-        }
+        advanceSpeech();
         repaint();
     }
 
@@ -708,7 +707,7 @@ public final class BoardCanvas extends JComponent {
 
     /** How long a line stays on screen, in animation ticks (50 ms each). */
     private static final int SPEECH_TICKS = 60;
-    private static final int MAX_BUBBLES = 3;
+    private static final int SPEECH_GAP_TICKS = 5;
 
     /**
      * Short jokes. The first piece says the first line, a piece of another team answers, and when there is
@@ -833,18 +832,33 @@ public final class BoardCanvas extends JComponent {
     private void say(Piece piece, String text, int delay, int length) {
         long start = ticks + delay;
         long end = start + length;
-        speeches.removeIf(s -> s.piece() == piece && s.start() < end && start < s.end());
-        speeches.add(new Speech(piece, text, start, end));
+        pendingSpeeches.removeIf(s -> s.piece() == piece && s.start() < end && start < s.end());
+        pendingSpeeches.add(new Speech(piece, text, start, end));
+    }
+
+    private void advanceSpeech() {
+        if (currentSpeech != null && ticks >= currentSpeech.end()) {
+            currentSpeech = null;
+            speechAudio.stop();
+        }
+        if (ticks < nextSpeech) {
+            return;
+        }
+        Speech next = pendingSpeeches.stream().min(Comparator.comparingLong(Speech::start)).orElse(null);
+        if (next == null || ticks < next.start()) {
+            return;
+        }
+        pendingSpeeches.remove(next);
+        currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start());
+        nextSpeech = currentSpeech.end() + SPEECH_GAP_TICKS;
+        if (isShowing()) {
+            speechAudio.play(currentSpeech.text());
+        }
     }
 
     /** The line a piece is saying right now, or null. */
     private Speech speaking(Piece piece) {
-        for (Speech s : speeches) {
-            if (s.piece() == piece && s.start() <= ticks && ticks < s.end()) {
-                return s;
-            }
-        }
-        return null;
+        return currentSpeech != null && currentSpeech.piece() == piece ? currentSpeech : null;
     }
 
     /** The opponent piece standing on {@code cell} now, which is the one that captured {@code victim}; or null. */
@@ -887,14 +901,13 @@ public final class BoardCanvas extends JComponent {
 
     /** Every few seconds two pieces have a little chat, or one piece mumbles to itself. */
     private void chat() {
-        speeches.removeIf(s -> s.end() <= ticks);
         Set<Piece> movable = movablePieces();
         if (!movable.isEmpty() && !choosing && chatter.nextInt(3) > 0) {
             List<Piece> list = new ArrayList<>(movable);
             say(list.get(chatter.nextInt(list.size())), pick(PICK_ME), 0);
         }
         choosing = !movable.isEmpty();
-        if (ticks < nextChat || speeches.size() >= MAX_BUBBLES || game.phase() == Phase.GAME_OVER) {
+        if (ticks < nextChat || ticks < nextSpeech || !pendingSpeeches.isEmpty() || game.phase() == Phase.GAME_OVER) {
             return;
         }
         nextChat = ticks + 90 + chatter.nextInt(80);
@@ -918,56 +931,58 @@ public final class BoardCanvas extends JComponent {
     }
 
     private void drawSpeech(Graphics2D g, Map<Piece, Point2D> heads) {
+        Speech s = currentSpeech;
+        if (s == null) {
+            return;
+        }
+        Point2D head = heads.get(s.piece());
+        if (head == null) {
+            return;
+        }
         float size = (float) Math.max(11, Math.min(17, cs * 0.36));
         Font font = Theme.BODY_BOLD.deriveFont(size);
         java.awt.FontMetrics fm = g.getFontMetrics(font);
-        for (Speech s : speeches) {
-            Point2D head = heads.get(s.piece());
-            if (head == null || ticks < s.start() || ticks >= s.end()) {
-                continue;
-            }
-            long age = ticks - s.start();
-            long left = s.end() - ticks;
-            // Pop in with a small overshoot, fade out at the end.
-            double pop = age < 5 ? 0.4 + 0.75 * Math.sin(age / 5.0 * Math.PI / 2) - 0.15 * age / 5.0 : 1;
-            float alpha = (float) Math.min(1, left / 5.0);
+        long age = ticks - s.start();
+        long left = s.end() - ticks;
+        // Pop in with a small overshoot, fade out at the end.
+        double pop = age < 5 ? 0.4 + 0.75 * Math.sin(age / 5.0 * Math.PI / 2) - 0.15 * age / 5.0 : 1;
+        float alpha = (float) Math.min(1, left / 5.0);
 
-            double pad = size * 0.55;
-            double w = fm.stringWidth(s.text()) + pad * 2;
-            double h = fm.getAscent() + fm.getDescent() + pad;
-            double tail = size * 0.55;
-            double tipX = head.getX();
-            double tipY = head.getY() - cs * 0.05;
-            double bx = Math.max(4, Math.min(getWidth() - w - 4, tipX - w / 2));
-            double by = Math.max(4, tipY - tail - h);
+        double pad = size * 0.55;
+        double w = fm.stringWidth(s.text()) + pad * 2;
+        double h = fm.getAscent() + fm.getDescent() + pad;
+        double tail = size * 0.55;
+        double tipX = head.getX();
+        double tipY = head.getY() - cs * 0.05;
+        double bx = Math.max(4, Math.min(getWidth() - w - 4, tipX - w / 2));
+        double by = Math.max(4, tipY - tail - h);
 
-            Graphics2D b = (Graphics2D) g.create();
-            b.setComposite(AlphaComposite.SrcOver.derive(alpha));
-            b.translate(tipX, tipY);
-            b.scale(pop, pop);
-            b.translate(-tipX, -tipY);
-            Color edge = Theme.playerAccent(s.piece().owner().color());
-            RoundRectangle2D bubble = new RoundRectangle2D.Double(bx, by, w, h, h * 0.8, h * 0.8);
-            Path2D pointer = new Path2D.Double();
-            double px = Math.max(bx + h * 0.4, Math.min(bx + w - h * 0.4, tipX));
-            pointer.moveTo(px - tail * 0.55, by + h - 1);
-            pointer.lineTo(tipX, tipY);
-            pointer.lineTo(px + tail * 0.55, by + h - 1);
-            pointer.closePath();
-            java.awt.geom.Area shape = new java.awt.geom.Area(bubble);
-            shape.add(new java.awt.geom.Area(pointer));
-            b.setColor(Theme.withAlpha(Theme.SHADOW, 0x40));
-            b.fill(AffineTransform.getTranslateInstance(1.5, 2.5).createTransformedShape(shape));
-            b.setColor(Theme.PANEL);
-            b.fill(shape);
-            b.setColor(edge);
-            b.setStroke(new BasicStroke(Math.max(1.5f, size * 0.13f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            b.draw(shape);
-            b.setFont(font);
-            b.setColor(Theme.TEXT);
-            b.drawString(s.text(), (float) (bx + pad), (float) (by + pad / 2 + fm.getAscent()));
-            b.dispose();
-        }
+        Graphics2D b = (Graphics2D) g.create();
+        b.setComposite(AlphaComposite.SrcOver.derive(alpha));
+        b.translate(tipX, tipY);
+        b.scale(pop, pop);
+        b.translate(-tipX, -tipY);
+        Color edge = Theme.playerAccent(s.piece().owner().color());
+        RoundRectangle2D bubble = new RoundRectangle2D.Double(bx, by, w, h, h * 0.8, h * 0.8);
+        Path2D pointer = new Path2D.Double();
+        double px = Math.max(bx + h * 0.4, Math.min(bx + w - h * 0.4, tipX));
+        pointer.moveTo(px - tail * 0.55, by + h - 1);
+        pointer.lineTo(tipX, tipY);
+        pointer.lineTo(px + tail * 0.55, by + h - 1);
+        pointer.closePath();
+        java.awt.geom.Area shape = new java.awt.geom.Area(bubble);
+        shape.add(new java.awt.geom.Area(pointer));
+        b.setColor(Theme.withAlpha(Theme.SHADOW, 0x40));
+        b.fill(AffineTransform.getTranslateInstance(1.5, 2.5).createTransformedShape(shape));
+        b.setColor(Theme.PANEL);
+        b.fill(shape);
+        b.setColor(edge);
+        b.setStroke(new BasicStroke(Math.max(1.5f, size * 0.13f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        b.draw(shape);
+        b.setFont(font);
+        b.setColor(Theme.TEXT);
+        b.drawString(s.text(), (float) (bx + pad), (float) (by + pad / 2 + fm.getAscent()));
+        b.dispose();
     }
 
     // ------------------------------------------------------------------ piece body language

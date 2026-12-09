@@ -12,9 +12,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.HashSet;
 import java.util.HexFormat;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -26,8 +24,8 @@ final class SpeechAudio {
         return thread;
     });
 
-    // Only the audio worker opens, tracks, and closes clips.
-    private final Set<Clip> playing = new HashSet<>();
+    // Only the audio worker opens and closes the current clip.
+    private Clip playing;
     private volatile int generation;
 
     void play(String text) {
@@ -41,15 +39,19 @@ final class SpeechAudio {
 
     void stop() {
         generation++;
-        PLAYER.execute(() -> {
-            for (Clip clip : playing) {
-                clip.close();
-            }
-            playing.clear();
-        });
+        PLAYER.execute(this::closeCurrent);
+    }
+
+    private void closeCurrent() {
+        if (playing != null) {
+            Clip clip = playing;
+            playing = null;
+            clip.close();
+        }
     }
 
     private void playClip(String text, int currentGeneration) {
+        closeCurrent();
         URL resource = SpeechAudio.class.getResource(resourcePath(text));
         if (resource == null) {
             return;
@@ -66,19 +68,19 @@ final class SpeechAudio {
             clip.addLineListener(event -> {
                 if (event.getType() == LineEvent.Type.STOP) {
                     PLAYER.execute(() -> {
-                        if (playing.remove(opened)) {
-                            opened.close();
+                        if (playing == opened) {
+                            closeCurrent();
                         }
                     });
                 }
             });
-            playing.add(clip);
+            playing = clip;
             clip.start();
         } catch (IOException | UnsupportedAudioFileException | LineUnavailableException
                  | IllegalArgumentException | IllegalStateException | SecurityException unavailable) {
             // The text bubble can still appear if the system cannot play the clip.
             if (clip != null) {
-                playing.remove(clip);
+                playing = null;
                 clip.close();
             }
         }
