@@ -14,7 +14,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 | B5 | Safe square (star) protects every piece on it | `SquareType.SAFE` (protected) | `piecesOnASafeSquareCannotBeCaptured` |
 | B6 | Start square (#) is protected, fixed per level; on Medium/Hard in the corner next to the castle | `SquareType.START`, `BoardFactory` | `startSquaresAreOwnedAndInTheCornerOnMediumAndHard`, `piecesOnAStartSquareCannotBeCaptured` |
 | B7 | Arrow square in a player's colour leads that colour to the next inner track; regular (not protected) otherwise | path continues inward after the arrow; `SquareType.ARROW` | `eachColourHasItsOwnArrowsOnItsPathAndItsOwnFinish`, `protectionRulesFollowTheSpecification` |
-| B8 | Home squares: 6 from the finish, protected, move only with a roll ≤ the distance | `SquareType.HOME`, exact-roll check in `Game.computeOptions` | `theFinishNeedsAnExactRoll`, `tooBigARollMustBeUsedByAnotherPiece` |
+| B8 | Home squares: 6 from the finish, protected, move only with a roll ≤ the distance | `SquareType.HOME`, exact-roll check in `Game.computeOptions` | `theFinishNeedsAnExactRoll`, `tooBigARollMustBeUsedByAnotherPiece`, `onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed` |
 | B9 | Question squares: green easy / yellow medium / red hard, random question of that level, not protected | `SquareType.QUESTION`, `Game.land`, `QuestionService.draw` | `aCorrectAnswerMovesForwardByTheQuestionLevel`, `drawReturnsTheRequestedLevelWithoutRepeatsUntilAllAreUsed` |
 | B10 | Surprise squares (protected) with 10/10/10/30/30/10 % effects | `Surprise` | `surpriseWeightsMatchTheSpecification` + one test per effect |
 | B11 | Counts per level: Easy 4 safe, 4 arrows, 4 starts. Medium 8/8, 6 questions (2 per level), 2 surprises. Hard 12/12, 9 questions (3 per level), 3 surprises | `Difficulty`, `BoardFactory.placeRandomSquares` | `fixedSquareCountsPerLevel` |
@@ -47,7 +47,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 | R1 | Enter only with a 6; no active pieces and a 1–5 → turn passes immediately | `Game.roll` / `computeOptions` | `aPieceLeavesTheCastleOnlyWithASix` |
 | R2 | Free choice of the piece to move among legal moves | `Game.options`, `choose` | `aSixCanMoveAPieceAlreadyOnTheBoard`, `actionsAreRejectedInTheWrongPhase` |
 | R3 | A 6 gives another roll; the third 6 in a row is cancelled and the turn passes | `Game.roll`, `finishAction` | `enteringPutsThePieceOnTheStartSquareAndASixGivesAnotherRoll`, `theThirdSixInARowIsCancelledAndTheTurnPasses` |
-| R4 | Exact roll to finish; otherwise move another piece; if none, the turn passes | `computeOptions` | `theFinishNeedsAnExactRoll`, `tooBigARollMustBeUsedByAnotherPiece` |
+| R4 | Exact roll to finish; otherwise move another piece; if none, the turn passes | `computeOptions` | `theFinishNeedsAnExactRoll`, `tooBigARollMustBeUsedByAnotherPiece`, `onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed` |
 | R5 | Game ends when all players but one have finished; the finishing order is recorded | `Game.checkGameOver`, `finishOrder` | `theGameEndsWhenAllPlayersButOneHaveFinished`, `computerOnlyGamesAlwaysFinishOnEveryLevel` |
 
 ## System flow (screens)
@@ -76,7 +76,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 | N3 | MVC architecture | `Model` / `View` / `Controller` packages, as named in the assignment. The View declares `Actions` interfaces that the controllers implement, so the View does not depend on the Controller. |
 | N4 | Design patterns | Iteration 2: Memento, Template Method, Adapter, Command (one per member, `iteration2_dp_python.pdf`). Iteration 1: Factory, Builder, Strategy (×2), State, Observer, Repository, Protection Proxy – see ARCHITECTURE.md |
 | N5 | Clear documentation | Javadoc on every class, README, ARCHITECTURE, SECURITY, this file |
-| N6 | Edge cases tested | Iteration 2: 211 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks (JaCoCo: 94.7% of the logic layers, 78.5% of all code). Iteration 1: 136 automated tests plus 9 Swing interaction checks (blocks, exact finish, third six, ×0 multiplier, question limits, tampered files, lockout, CSV written by Excel…) |
+| N6 | Edge cases tested | Iteration 2: 212 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks (JaCoCo: 94.7% of the logic layers, 78.5% of all code). Iteration 1: 136 automated tests plus 9 Swing interaction checks (blocks, exact finish, third six, ×0 multiplier, question limits, tampered files, lockout, CSV written by Excel…) |
 | N7 | GitHub, all members weekly | see [TEAM_PLAN.md](TEAM_PLAN.md) |
 
 ## Bonus features (beyond the requirements)

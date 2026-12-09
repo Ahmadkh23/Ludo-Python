@@ -359,6 +359,20 @@ public class GameRulesTest {
     }
 
     @Test
+    void onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed() {
+        Game g = game(Difficulty.MEDIUM, new Random(1), PlayerColor.RED, PlayerColor.GREEN);
+        int finish = board.finishIndex();
+        Piece p = red(g).piece(1);
+        p.setPosition(finish - 3);
+        assertEquals(SquareType.HOME, g.squareOf(p).type(), "the piece is on its home path");
+        normal.then(2);
+        multiplier.then(3); // 2 x (3-1) = 4 would overshoot the finish
+        g.roll();
+        assertEquals(1, g.options().size());
+        assertEquals(finish - 1, g.options().get(0).target(), "moves 2 (the normal die), less than the 3 left");
+    }
+
+    @Test
     void aSixWithBoostZeroStillEntersAPiece() {
         Game g = game(Difficulty.MEDIUM, new Random(1), PlayerColor.RED, PlayerColor.GREEN);
         normal.then(6);

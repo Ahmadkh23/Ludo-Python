@@ -1,4 +1,4 @@
-EduLudo Iteration 2 - JUnit 5 test run (09/12/2026 16:45, openjdk version "21.0.11" 2026-04-21 LTS)
+EduLudo Iteration 2 - JUnit 5 test run (09/12/2026 16:55, openjdk version "21.0.11" 2026-04-21 LTS)
 Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4)
 
 ╷
@@ -59,7 +59,8 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ allPartialChoicesAreAvailableWhenNoFullMoveExists() ✔
 │  │  ├─ anAdjacentBlockDoesNotOfferAZeroLengthMove() ✔
 │  │  ├─ aFullMoveTakesPriorityOverAPartialBlockedMove() ✔
-│  │  └─ boostMultipliesTheNormalDieByNMinusOne() ✔
+│  │  ├─ boostMultipliesTheNormalDieByNMinusOne() ✔
+│  │  └─ onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed() ✔
 │  ├─ AppControllerTest ✔
 │  │  ├─ theStatisticsScreenOpensAndTheLevelFilterWorks() ✔
 │  │  ├─ aValidSetupStartsTheGame() ✔
@@ -247,16 +248,16 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 3990 ms
+Test run finished after 3378 ms
 [        33 containers found      ]
 [         0 containers skipped    ]
 [        33 containers started    ]
 [         0 containers aborted    ]
 [        33 containers successful ]
 [         0 containers failed     ]
-[       211 tests found           ]
+[       212 tests found           ]
 [         0 tests skipped         ]
-[       211 tests started         ]
+[       212 tests started         ]
 [         0 tests aborted         ]
-[       211 tests successful      ]
+[       212 tests successful      ]
 [         0 tests failed          ]

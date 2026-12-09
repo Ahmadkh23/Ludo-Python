@@ -57,7 +57,7 @@ administration. <b>Iteration 2 adds:</b></p>
   <li>New look: redesigned board and menu, day/night switch, and <b>3D block characters</b> that move, talk and get knocked out on a capture.</li>
 </ul>
 
-<div class="box"><b>Verification summary.</b> 211 JUnit 5 tests, 13 headless Swing interaction checks (9 from Iteration 1, 4 new) and 8 real-dialog
+<div class="box"><b>Verification summary.</b> 212 JUnit 5 tests, 13 headless Swing interaction checks (9 from Iteration 1, 4 new) and 8 real-dialog
 checks on screen pass. Line coverage measured with JaCoCo: <b>94.7%</b> of the model, services, persistence and security
 code (SDP target: 80%), <b>78.5%</b> of all code including the Swing screens, and 74.2% of the controllers (up from 21.4%
 after the independent review). The save → quit → resume → statistics flow was also run on screen in
@@ -162,12 +162,12 @@ tests, runs <b>all JUnit 5 tests</b> and the <b>Swing interaction checks</b> und
 <figure><img src="img/knockout.png"><figcaption>A capture as a knockout, frame by frame: burst, tumble back to the castle, dizzy landing, and the trash talk in speech bubbles</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (211, all passing) <span class="new">NEW</span></h3>
+<h3>Automated tests: JUnit 5 (212, all passing) <span class="new">NEW</span></h3>
 <p>All tests moved from the team's own runner to JUnit 5.11.4 and run in every build (<code>build.bat</code> stops if one
 fails). Output: <code>test-results/iteration2-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
-  <tr><td>Game rules and model</td><td>GameRulesTest (42), ModelValuesTest (10), BoardFactoryTest (8), PlayerAndPieceTest (7), SquareAndCellTest (7), Iteration1RegressionTest (5), BoardInvariantTest (4), ReviewRegressionTest (3), GameInvariantTest (2), CombinedValidationTest (2), DiceStrategyTest (8), ComputerPlayerTest (2)</td></tr>
+  <tr><td>Game rules and model</td><td>GameRulesTest (43), ModelValuesTest (10), BoardFactoryTest (8), PlayerAndPieceTest (7), SquareAndCellTest (7), Iteration1RegressionTest (5), BoardInvariantTest (4), ReviewRegressionTest (3), GameInvariantTest (2), CombinedValidationTest (2), DiceStrategyTest (8), ComputerPlayerTest (2)</td></tr>
   <tr><td>Persistence and security</td><td>PersistenceTest (11), MiniJsonTest (10), QuestionJsonAndPathsTest (6), SecurityTest (7), PasswordHasherTest (4), QuestionServiceTest (5)</td></tr>
   <tr><td><b>New in Iteration 2</b></td><td><b>GameSnapshotTest (8), JsonSavedGameRepositoryTest (4)</b> – Memento; <b>StatisticsReportTest (7)</b> – Template Method; <b>ReportTableAdapterTest (3)</b> – Adapter; <b>QuestionCommandTest (7)</b> – Command</td></tr>
   <tr><td><b>Added after the independent review</b></td><td><b>AppControllerTest (12), AdminControllerTest (10)</b> – the controllers with their real screens, a window without a display and dialogs that answer automatically; <b>SnapshotValidationTest (5)</b>, <b>AdminBindingTest (5)</b>, <b>HistoryAndBankFilesTest (4)</b>, <b>AppStartupTest (2)</b>, <b>PlayerNamesTest (1)</b></td></tr>
@@ -249,7 +249,7 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
   <tr><td>F2 Statistics service (Template Method)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest</td></tr>
   <tr><td>F3 Statistics screen (Adapter)</td><td>Omar Ahmad</td><td>ReportTableAdapterTest, Iteration2Check T2.2/T2.3</td></tr>
   <tr><td>F4 Undo/redo in the question manager (Command)</td><td>Kasem Hilf</td><td>QuestionCommandTest, Iteration2Check T2.4</td></tr>
-  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>211/211 tests, coverage report (94.7% logic, 78.5% all code)</td></tr>
+  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>212/212 tests, coverage report (94.7% logic, 78.5% all code)</td></tr>
   <tr><td>T2.6–T2.10 Visual redesign, characters, theme switch, JSON fix, invariant tests</td><td>All</td><td>PRs #5–#12, build and all checks green</td></tr>
   <tr><td>T2.18 Recorded voice clips for the characters; “How to play” fix</td><td>Kasem Hilf</td><td>PR #14 (sounds), PR #13 (How to play); merged with the review fixes, all tests and checks green</td></tr>
   <tr><td>T2.16 Fixes from the independent review (BUG-01…07, R-1, controller tests)</td><td>All</td><td>AppControllerTest, AdminControllerTest, SnapshotValidationTest, AdminBindingTest, HistoryAndBankFilesTest, PlayerNamesTest, AppStartupTest, DialogDisplayCheck</td></tr>

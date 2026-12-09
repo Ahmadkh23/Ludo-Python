@@ -1,4 +1,4 @@
-EduLudo Iteration 2 - Swing interaction checks (09/12/2026 16:45)
+EduLudo Iteration 2 - Swing interaction checks (09/12/2026 16:55)
 Command: build.bat (Iteration1Check + Iteration2Check headless, then DialogDisplayCheck with a display)
 
 PASS T1.6 partial move before block when no full move exists

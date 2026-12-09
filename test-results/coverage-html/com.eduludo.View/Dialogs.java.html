@@ -274,31 +274,38 @@ public final class Dialogs {
                 + &quot;&lt;li&gt;Roll the dice, then click one of your highlighted pieces.&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;A piece leaves the castle only with a &lt;b&gt;6&lt;/b&gt; on the normal die (it goes to your &lt;b&gt;#&lt;/b&gt; start square).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;A &lt;b&gt;6&lt;/b&gt; gives you another roll. The &lt;b&gt;third 6 in a row&lt;/b&gt; is cancelled and the turn passes.&lt;/li&gt;&quot;
-                + &quot;&lt;li&gt;The finish needs an &lt;b&gt;exact&lt;/b&gt; roll. If no piece can move, the turn passes.&lt;/li&gt;&lt;/ul&gt;&quot;
+                + &quot;&lt;li&gt;The finish needs an &lt;b&gt;exact&lt;/b&gt; roll: on the home path a piece moves only with a roll equal to &quot;
+                + &quot;or smaller than its distance to the finish. If no piece can move, the turn passes.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;When a question or surprise moves your piece, the square it reaches counts too &quot;
+                + &quot;(capture, question or surprise).&lt;/li&gt;&lt;/ul&gt;&quot;
                 + &quot;&lt;h3&gt;Capture and blocks&lt;/h3&gt;&lt;ul&gt;&quot;
                 + &quot;&lt;li&gt;Landing on a single opponent piece on an unprotected square sends it back to its castle.&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;Two pieces of the same colour on one square form a &lt;b&gt;Double Block&lt;/b&gt;: opponents can't land on it &quot;
-                + &quot;or pass it. Move one of the pieces to break the block.&lt;/li&gt;&lt;/ul&gt;&quot;
+                + &quot;or pass it. Move one of the pieces to break the block.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;If no piece can make its full move, a piece may stop just before an opponent's block.&lt;/li&gt;&lt;/ul&gt;&quot;
                 + &quot;&lt;h3&gt;Squares&lt;/h3&gt;&lt;ul&gt;&quot;
                 + &quot;&lt;li&gt;&lt;b&gt;Star&lt;/b&gt; - safe square, pieces here can't be captured.&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;&lt;b&gt;#&lt;/b&gt; - start square of a colour (protected).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;&lt;b&gt;Arrow&lt;/b&gt; - in your colour, your piece turns onto the next inner track (or into your home path).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;&lt;b&gt;Home path&lt;/b&gt; - your coloured squares to the finish (protected).&lt;/li&gt;&quot;
-<span class="fc" id="L287">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.EASY)) + &quot;'&gt;?&lt;/b&gt; easy, &quot;</span>
-<span class="fc" id="L288">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM)) + &quot;'&gt;?&lt;/b&gt; medium, &quot;</span>
-<span class="fc" id="L289">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.HARD)) + &quot;'&gt;?&lt;/b&gt; hard question: &quot;</span>
-                + &quot;right answer +1 / +2 / +3 squares, wrong answer -1 / -2 / -3. Not protected.&lt;/li&gt;&quot;
-<span class="fc" id="L291">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.SURPRISE) + &quot;'&gt;&amp;#9670;&lt;/b&gt; - surprise (protected): 10% rocket to the finish, &quot;</span>
-                + &quot;10% push an opponent piece back half a die roll, 10% back to the castle, 30% back 3 squares, &quot;
-                + &quot;30% lose your next turn, 10% bonus roll with the UltraBoost die.&lt;/li&gt;&lt;/ul&gt;&quot;
+<span class="fc" id="L291">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.EASY)) + &quot;'&gt;?&lt;/b&gt; easy, &quot;</span>
+<span class="fc" id="L292">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM)) + &quot;'&gt;?&lt;/b&gt; medium, &quot;</span>
+<span class="fc" id="L293">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.HARD)) + &quot;'&gt;?&lt;/b&gt; hard question: &quot;</span>
+                + &quot;right answer +1 / +2 / +3 squares, wrong answer -1 / -2 / -3 (never behind your # square). &quot;
+                + &quot;Not protected.&lt;/li&gt;&quot;
+<span class="fc" id="L296">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.SURPRISE) + &quot;'&gt;&amp;#9670;&lt;/b&gt; - surprise (protected): 10% rocket to the finish, &quot;</span>
+                + &quot;10% you choose an opponent piece and it moves back half a normal die roll (rounded up), &quot;
+                + &quot;10% back to the castle, 30% back 3 squares, 30% lose your next turn, &quot;
+                + &quot;10% bonus roll with the normal and UltraBoost dice (it does not count toward the three 6s).&lt;/li&gt;&lt;/ul&gt;&quot;
                 + &quot;&lt;h3&gt;Levels&lt;/h3&gt;&lt;ul&gt;&quot;
-<span class="fc" id="L295">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.EASY.displayName() + &quot;&lt;/b&gt; - 52-square track. 4 safe squares, 4 arrows. Normal die.&lt;/li&gt;&quot;</span>
-<span class="fc" id="L296">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.MEDIUM.displayName() + &quot;&lt;/b&gt; - plus a 64-square outer ring. 8 safe, 8 arrows, &quot;</span>
+<span class="fc" id="L301">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.EASY.displayName() + &quot;&lt;/b&gt; - 52-square track. 4 safe squares, 4 arrows. Normal die.&lt;/li&gt;&quot;</span>
+<span class="fc" id="L302">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.MEDIUM.displayName() + &quot;&lt;/b&gt; - plus a 64-square outer ring. 8 safe, 8 arrows, &quot;</span>
                 + &quot;6 question and 2 surprise squares. Normal die + &lt;b&gt;Boost&lt;/b&gt; die (1-3): steps = normal x (Boost - 1).&lt;/li&gt;&quot;
-<span class="fc" id="L298">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.HARD.displayName() + &quot;&lt;/b&gt; - plus a 72-square ring. 12 safe, 12 arrows, 9 question &quot;</span>
+<span class="fc" id="L304">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.HARD.displayName() + &quot;&lt;/b&gt; - plus a 72-square ring. 12 safe, 12 arrows, 9 question &quot;</span>
                 + &quot;and 3 surprise squares. Normal die + &lt;b&gt;UltraBoost&lt;/b&gt; die (1-6): steps = normal x (UltraBoost - 1).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;With a 6 you may bring a piece out (the multiplier is ignored) &lt;i&gt;or&lt;/i&gt; move a piece on the board &quot;
-                + &quot;by the multiplied value.&lt;/li&gt;&quot;
+                + &quot;by the multiplied value. A Boost of 1 means x0: no piece on the board moves.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;On your home path only the normal die counts (the multiplier is not used).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;Safe, question and surprise squares are placed at random at the start of every game.&lt;/li&gt;&lt;/ul&gt;&quot;
                 + &quot;&lt;/body&gt;&lt;/html&gt;&quot;;
     }
