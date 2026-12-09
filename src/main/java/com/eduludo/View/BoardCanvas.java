@@ -65,6 +65,7 @@ public final class BoardCanvas extends JComponent {
     private int pulse;
     private long ticks;
     private final transient List<Speech> speeches = new ArrayList<>();
+    private final transient SpeechAudio speechAudio = new SpeechAudio();
     private final transient Set<Piece> cheered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private final transient java.util.Random chatter = new java.util.Random();
     private long nextChat;
@@ -139,6 +140,7 @@ public final class BoardCanvas extends JComponent {
         shown.clear();
         motions.clear();
         speeches.clear();
+        speechAudio.stop();
         cheered.clear();
         dizzyUntil.clear();
         punchUntil.clear();
@@ -186,6 +188,13 @@ public final class BoardCanvas extends JComponent {
 
     public void stop() {
         animator.stop();
+        speechAudio.stop();
+    }
+
+    @Override
+    public void removeNotify() {
+        speechAudio.stop();
+        super.removeNotify();
     }
 
     private void tick() {
@@ -240,6 +249,13 @@ public final class BoardCanvas extends JComponent {
             }
         }
         chat();
+        if (isShowing()) {
+            for (Speech speech : speeches) {
+                if (speech.start() == ticks) {
+                    speechAudio.play(speech.text());
+                }
+            }
+        }
         repaint();
     }
 
