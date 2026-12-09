@@ -1,4 +1,4 @@
-EduLudo Iteration 2 - JUnit 5 test run (06/12/2026 21:50, openjdk version "21.0.11" 2026-04-21 LTS)
+EduLudo Iteration 2 - JUnit 5 test run (09/12/2026 16:45, openjdk version "21.0.11" 2026-04-21 LTS)
 Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4)
 
 ╷
@@ -247,7 +247,7 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 10657 ms
+Test run finished after 3990 ms
 [        33 containers found      ]
 [         0 containers skipped    ]
 [        33 containers started    ]

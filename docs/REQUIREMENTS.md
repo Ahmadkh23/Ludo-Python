@@ -76,7 +76,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 | N3 | MVC architecture | `Model` / `View` / `Controller` packages, as named in the assignment. The View declares `Actions` interfaces that the controllers implement, so the View does not depend on the Controller. |
 | N4 | Design patterns | Iteration 2: Memento, Template Method, Adapter, Command (one per member, `iteration2_dp_python.pdf`). Iteration 1: Factory, Builder, Strategy (×2), State, Observer, Repository, Protection Proxy – see ARCHITECTURE.md |
 | N5 | Clear documentation | Javadoc on every class, README, ARCHITECTURE, SECURITY, this file |
-| N6 | Edge cases tested | Iteration 2: 211 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks (JaCoCo: 94.7% of the logic layers, 79.6% of all code). Iteration 1: 136 automated tests plus 9 Swing interaction checks (blocks, exact finish, third six, ×0 multiplier, question limits, tampered files, lockout, CSV written by Excel…) |
+| N6 | Edge cases tested | Iteration 2: 211 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks (JaCoCo: 94.7% of the logic layers, 78.5% of all code). Iteration 1: 136 automated tests plus 9 Swing interaction checks (blocks, exact finish, third six, ×0 multiplier, question limits, tampered files, lockout, CSV written by Excel…) |
 | N7 | GitHub, all members weekly | see [TEAM_PLAN.md](TEAM_PLAN.md) |
 
 ## Bonus features (beyond the requirements)

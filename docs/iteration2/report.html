@@ -59,7 +59,7 @@ administration. <b>Iteration 2 adds:</b></p>
 
 <div class="box"><b>Verification summary.</b> 211 JUnit 5 tests, 13 headless Swing interaction checks (9 from Iteration 1, 4 new) and 8 real-dialog
 checks on screen pass. Line coverage measured with JaCoCo: <b>94.7%</b> of the model, services, persistence and security
-code (SDP target: 80%), <b>79.6%</b> of all code including the Swing screens, and 74.2% of the controllers (up from 21.4%
+code (SDP target: 80%), <b>78.5%</b> of all code including the Swing screens, and 74.2% of the controllers (up from 21.4%
 after the independent review). The save → quit → resume → statistics flow was also run on screen in
 the real application. <code>dist/EduLudo/EduLudo.exe</code> (Java bundled) was built and launched on computer 1;
 <span class="todo">the run of the submitted ZIP on a second computer is still to be recorded before submission.</span></div>
@@ -179,9 +179,9 @@ fails). Output: <code>test-results/iteration2-junit-tests.txt</code>.</p>
   <tr><td>Model</td><td>97.7% (847/867)</td><td>service</td><td>98.8% (79/80)</td></tr>
   <tr><td>Model.ai / Model.dice</td><td>100% / 100%</td><td>service.command</td><td>100% (66/66)</td></tr>
   <tr><td>persistence</td><td>89.0% (493/554)</td><td>service.stats</td><td>99.2% (118/119)</td></tr>
-  <tr><td>security</td><td>89.9% (187/208)</td><td>View (Swing screens)</td><td>72.1% (2357/3271)</td></tr>
+  <tr><td>security</td><td>89.9% (187/208)</td><td>View (Swing screens)</td><td>70.4% (2368/3362)</td></tr>
   <tr><td>Controller</td><td>74.2% (270/364)</td><td>App (entry point)</td><td>22.6% (12/53)</td></tr>
-  <tr><td colspan="2"><b>Model, services, persistence, security: 94.7% (1863/1967)</b> — SDP target 80% met</td><td colspan="2"><b>All code: 79.6% (4502/5655)</b></td></tr>
+  <tr><td colspan="2"><b>Model, services, persistence, security: 94.7% (1863/1967)</b> — SDP target 80% met</td><td colspan="2"><b>All code: 78.5% (4513/5746)</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together.
 The controllers now receive the window and the dialogs from outside (<code>AppWindow</code>, <code>Prompter</code>), so
@@ -230,7 +230,7 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
   <tr><td>A JSON file nested thousands of levels deep ended the parser with a StackOverflowError (PR #6)</td><td>MiniJson rejects nesting deeper than 64 levels with a clear error.</td></tr>
   <tr><td>Setup screen player-count dropdown had unreadable colours (PR #10)</td><td>Dropdown colours fixed for both palettes.</td></tr>
   <tr><th colspan="2">Found by the independent review (06/12/2026) and fixed</th></tr>
-  <tr><td>BUG-01: every error/confirm dialog opened from the main menu crashed (a JFrame is not inside a window, so the owner lookup returned null)</td><td>All dialogs find their owner through <code>Theme.windowOf</code>, which accepts a window itself or null. Checked on screen by DialogDisplayCheck.</td></tr>
+  <tr><td>BUG-01: every error/confirm dialog opened from the main menu crashed (a JFrame is not inside a window, so the owner lookup returned null)</td><td>Kasem Hilf fixed “How to play” in PR #13; the same fix was applied to every dialog. All dialogs find their owner through <code>Theme.windowOf</code>, which accepts a window itself or null. Checked on screen by DialogDisplayCheck.</td></tr>
   <tr><td>BUG-02: a damaged or edited save could be restored into an impossible game (game already over, shared unprotected squares, wrong square counts)</td><td><code>Game.restore</code> and <code>BoardFactory.restore</code> check these rules and refuse the file with the reason.</td></tr>
   <tr><td>BUG-03: the sample rows of the course CSV template were counted as real games in the statistics</td><td>The history repository offers <code>findPlayed()</code>, which leaves the template rows out; the statistics use it.</td></tr>
   <tr><td>BUG-04: deleting <code>admin.properties</code> let anyone create a new password and edit the existing bank</td><td>The bank stores the id of its admin (encrypted). Without the password file the bank must first be reset to the built-in questions; the old bank is kept as a backup file.</td></tr>
@@ -249,8 +249,9 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
   <tr><td>F2 Statistics service (Template Method)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest</td></tr>
   <tr><td>F3 Statistics screen (Adapter)</td><td>Omar Ahmad</td><td>ReportTableAdapterTest, Iteration2Check T2.2/T2.3</td></tr>
   <tr><td>F4 Undo/redo in the question manager (Command)</td><td>Kasem Hilf</td><td>QuestionCommandTest, Iteration2Check T2.4</td></tr>
-  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>211/211 tests, coverage report (94.7% logic, 79.6% all code)</td></tr>
+  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>211/211 tests, coverage report (94.7% logic, 78.5% all code)</td></tr>
   <tr><td>T2.6–T2.10 Visual redesign, characters, theme switch, JSON fix, invariant tests</td><td>All</td><td>PRs #5–#12, build and all checks green</td></tr>
+  <tr><td>T2.18 Recorded voice clips for the characters; “How to play” fix</td><td>Kasem Hilf</td><td>PR #14 (sounds), PR #13 (How to play); merged with the review fixes, all tests and checks green</td></tr>
   <tr><td>T2.16 Fixes from the independent review (BUG-01…07, R-1, controller tests)</td><td>All</td><td>AppControllerTest, AdminControllerTest, SnapshotValidationTest, AdminBindingTest, HistoryAndBankFilesTest, PlayerNamesTest, AppStartupTest, DialogDisplayCheck</td></tr>
   <tr><td>T2.17 Smooth and faster board drawing</td><td>Mohamad Amara</td><td>Frame time measured before/after (below); on-screen run</td></tr>
   <tr><td>T2.11 Executable</td><td>Kasem Hilf</td><td>EduLudo.exe launched on computer 1; second computer to do</td></tr>
