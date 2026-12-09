@@ -150,6 +150,7 @@ public final class BoardCanvas extends JComponent {
         dizzyUntil.clear();
         punchUntil.clear();
         nextChat = ticks + 40;
+        choosing = false;
         if (game != null) {
             for (Player p : game.players()) {
                 for (Piece piece : p.pieces()) {
@@ -243,7 +244,9 @@ public final class BoardCanvas extends JComponent {
                 }
             } else if (s == Piece.IN_CASTLE || actual == Piece.IN_CASTLE) {
                 if (s == Piece.IN_CASTLE) {
-                    say(e.getKey(), "FBI, open up!", 0);
+                    // The exit line belongs to the move, even if playback waits for another bubble.
+                    pendingSpeeches.add(new Speech(e.getKey(), "FBI, open up!",
+                            ticks, ticks + SPEECH_TICKS, true));
                 }
                 e.setValue(actual); // entering or being captured: jump
             } else {
@@ -702,7 +705,7 @@ public final class BoardCanvas extends JComponent {
     // ------------------------------------------------------------------ speech bubbles
 
     /** One line a piece says, shown in a bubble above its head between two animation ticks. */
-    private record Speech(Piece piece, String text, long start, long end) {
+    private record Speech(Piece piece, String text, long start, long end, boolean castleExit) {
     }
 
     /** How long a line stays on screen, in animation ticks (50 ms each). */
@@ -710,7 +713,7 @@ public final class BoardCanvas extends JComponent {
     private static final int SPEECH_GAP_TICKS = 5;
 
     /**
-     * Short jokes. The first piece says the first line, a piece of another team answers, and when there is
+     * Short jokes. The first piece says the first line, another piece of the same team answers, and when there is
      * a third line the first piece gets the last word.
      */
     private static final String[][] CONVERSATIONS = {
@@ -826,27 +829,43 @@ public final class BoardCanvas extends JComponent {
     }
 
     private void say(Piece piece, String text, int delay, int length) {
+        if (!isActiveSpeaker(piece)) {
+            return;
+        }
         long start = ticks + delay;
         long end = start + length;
-        pendingSpeeches.removeIf(s -> s.piece() == piece && s.start() < end && start < s.end());
-        pendingSpeeches.add(new Speech(piece, text, start, end));
+        pendingSpeeches.removeIf(s -> !s.castleExit() && s.piece() == piece && s.start() < end && start < s.end());
+        pendingSpeeches.add(new Speech(piece, text, start, end, false));
+    }
+
+    private boolean isActiveSpeaker(Piece piece) {
+        return game.phase() != Phase.GAME_OVER && piece.owner() == game.currentPlayer();
+    }
+
+    private boolean canSpeak(Speech speech) {
+        return speech.castleExit() || isActiveSpeaker(speech.piece());
     }
 
     private void advanceSpeech() {
-        if (currentSpeech != null && ticks >= currentSpeech.end()) {
+        pendingSpeeches.removeIf(speech -> !canSpeak(speech));
+        if (currentSpeech != null && (ticks >= currentSpeech.end() || !canSpeak(currentSpeech))) {
             currentSpeech = null;
+            nextSpeech = ticks + SPEECH_GAP_TICKS;
             speechAudio.stop();
         }
-        if (ticks < nextSpeech) {
+        if (currentSpeech != null || ticks < nextSpeech) {
             return;
         }
-        Speech next = pendingSpeeches.stream().min(Comparator.comparingLong(Speech::start)).orElse(null);
-        if (next == null || ticks < next.start()) {
+        Speech next = pendingSpeeches.stream()
+                .filter(speech -> speech.start() <= ticks)
+                .min(Comparator.comparing((Speech speech) -> !speech.castleExit()).thenComparingLong(Speech::start))
+                .orElse(null);
+        if (next == null) {
             return;
         }
         pendingSpeeches.remove(next);
-        currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start());
-        nextSpeech = currentSpeech.end() + SPEECH_GAP_TICKS;
+        currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start(),
+                next.castleExit());
         if (isShowing()) {
             speechAudio.play(currentSpeech.text());
         }
@@ -874,8 +893,7 @@ public final class BoardCanvas extends JComponent {
     }
 
     /**
-     * A piece is being knocked back to its castle. It yells when hit; if another piece did it, the two
-     * trade some trash talk once it has landed. A teammate then cheers it up.
+     * Schedules capture reactions. Only pieces on the active team can say their lines.
      */
     private void reactToCapture(Piece victim, Piece attacker) {
         if (attacker == null) {
@@ -898,22 +916,22 @@ public final class BoardCanvas extends JComponent {
     /** Every few seconds two pieces have a little chat, or one piece mumbles to itself. */
     private void chat() {
         Set<Piece> movable = movablePieces();
-        if (!movable.isEmpty() && !choosing && chatter.nextInt(3) > 0) {
+        boolean startedChoosing = !movable.isEmpty() && !choosing;
+        choosing = !movable.isEmpty();
+        if (ticks < nextChat || ticks < nextSpeech || currentSpeech != null || !pendingSpeeches.isEmpty()
+                || game.phase() == Phase.GAME_OVER) {
+            return;
+        }
+        nextChat = ticks + 140 + chatter.nextInt(120);
+        if (startedChoosing && chatter.nextInt(3) == 0) {
             List<Piece> list = new ArrayList<>(movable);
             say(list.get(chatter.nextInt(list.size())), pick(PICK_ME), 0);
-        }
-        choosing = !movable.isEmpty();
-        if (ticks < nextChat || ticks < nextSpeech || !pendingSpeeches.isEmpty() || game.phase() == Phase.GAME_OVER) {
             return;
         }
-        nextChat = ticks + 90 + chatter.nextInt(80);
-        List<Piece> all = new ArrayList<>(shown.keySet());
-        if (all.isEmpty()) {
-            return;
-        }
-        Piece first = all.get(chatter.nextInt(all.size()));
-        List<Piece> others = new ArrayList<>(all);
-        others.removeIf(p -> p == first || p.owner() == first.owner());
+        List<Piece> team = game.currentPlayer().pieces();
+        Piece first = team.get(chatter.nextInt(team.size()));
+        List<Piece> others = new ArrayList<>(team);
+        others.remove(first);
         if (others.isEmpty() || chatter.nextInt(4) == 0) {
             say(first, pick(SOLO), 0);
             return;
