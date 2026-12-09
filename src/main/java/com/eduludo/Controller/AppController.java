@@ -14,10 +14,11 @@ import com.eduludo.service.stats.PlayerStandingsReport;
 import com.eduludo.service.stats.StatisticsReport;
 import com.eduludo.service.stats.StatisticsService;
 import com.eduludo.View.AdminPanel;
-import com.eduludo.View.Dialogs;
+import com.eduludo.View.AppWindow;
 import com.eduludo.View.GamePanel;
 import com.eduludo.View.HistoryPanel;
 import com.eduludo.View.MainFrame;
+import com.eduludo.View.Prompter;
 import com.eduludo.View.ReportTableAdapter;
 import com.eduludo.View.SetupPanel;
 import com.eduludo.View.StartPanel;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -42,7 +44,8 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     private final HistoryRepository history;
     private final SavedGameRepository savedGames;
     private final StatisticsService statistics;
-    private final MainFrame frame;
+    private final AppWindow frame;
+    private final Prompter prompts;
     private final StartPanel startPanel;
     private final SetupPanel setupPanel;
     private final GamePanel gamePanel = new GamePanel();
@@ -53,20 +56,32 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     private GameController current;
     private Difficulty lastDifficulty;
     private List<Game.PlayerSpec> lastPlayers;
+    /** The statistics tables per level filter (null = all levels). */
+    private final Map<Difficulty, List<ReportTableAdapter<?>>> adapters = new java.util.HashMap<>();
 
     public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
                          SavedGameRepository savedGames) {
+        this(questions, auth, history, savedGames, MainFrame::new, Prompter.SWING);
+    }
+
+    /**
+     * @param window  creates the application window; it receives what to run when the user closes it
+     * @param prompts the dialogs to show (tests pass one that answers automatically)
+     */
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
+                         SavedGameRepository savedGames, Function<Runnable, AppWindow> window, Prompter prompts) {
         this.questions = questions;
+        this.prompts = prompts;
         this.history = history;
         this.savedGames = savedGames;
         this.statistics = new StatisticsService(history);
-        this.frame = new MainFrame(this::exit);
+        this.frame = window.apply(this::exit);
         this.startPanel = new StartPanel(this);
         this.setupPanel = new SetupPanel(this);
         this.historyPanel = new HistoryPanel(this::showStart);
         this.statisticsPanel = new StatisticsPanel(this);
         AdminPanel adminPanel = new AdminPanel();
-        this.adminController = new AdminController(auth, questions, adminPanel, frame, this::showStart);
+        this.adminController = new AdminController(auth, questions, adminPanel, frame, this::showStart, prompts);
         frame.addScreen(MainFrame.START, startPanel);
         frame.addScreen(MainFrame.SETUP, setupPanel);
         frame.addScreen(MainFrame.GAME, gamePanel);
@@ -77,7 +92,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     public void show() {
         showStart();
-        frame.setVisible(true);
+        frame.open();
     }
 
     public void showStart() {
@@ -120,22 +135,22 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         try {
             Optional<GameSnapshot> saved = savedGames.load();
             if (saved.isEmpty()) {
-                Dialogs.info(frame, "Resume saved game", "There is no saved game.");
+                prompts.info(frame.component(), "Resume saved game", "There is no saved game.");
                 refreshSavedGame();
                 return;
             }
             snapshot = saved.get();
             game = Game.restore(snapshot, questions, random, System::currentTimeMillis);
         } catch (RuntimeException e) {
-            if (Dialogs.confirm(frame, "Resume saved game", "The saved game could not be opened:\n" + e.getMessage()
+            if (prompts.confirm(frame.component(), "Resume saved game", "The saved game could not be opened:\n" + e.getMessage()
                     + "\n\nDelete the saved game?")) {
                 savedGames.delete();
             }
             refreshSavedGame();
             return;
         }
-        // The game continues on screen now; the save is used up, so the same game cannot be resumed twice.
-        savedGames.delete();
+        // The save is kept while the resumed game is played (a crash does not lose it); GameController removes it
+        // when the game ends or the player leaves it without saving again.
         lastDifficulty = snapshot.difficulty();
         lastPlayers = snapshot.players().stream()
                 .map(p -> new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();
@@ -152,8 +167,14 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     public void history() {
         try {
             historyPanel.setRecords(history.findAll());
+            int skipped = history.skippedRows();
+            if (skipped > 0) {
+                prompts.info(frame.component(), "Game history", skipped + (skipped == 1 ? " row" : " rows")
+                        + " of the history file could not be read and " + (skipped == 1 ? "is" : "are")
+                        + " not shown. The file was left unchanged.");
+            }
         } catch (RuntimeException e) {
-            Dialogs.error(frame, "The game history could not be read:\n" + e.getMessage());
+            prompts.error(frame.component(), "The game history could not be read:\n" + e.getMessage());
         }
         frame.show(MainFrame.HISTORY);
     }
@@ -165,7 +186,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     @Override
     public void rules() {
-        Dialogs.rules(frame);
+        prompts.rules(frame.component());
     }
 
     @Override
@@ -176,7 +197,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         if (current != null) {
             current.stop();
         }
-        frame.dispose();
+        frame.close();
         System.exit(0);
     }
 
@@ -188,12 +209,21 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         try {
             games = statistics.games();
         } catch (RuntimeException e) {
-            Dialogs.error(frame, "The game history could not be read:\n" + e.getMessage());
+            prompts.error(frame.component(), "The game history could not be read:\n" + e.getMessage());
             games = List.of();
         }
-        List<ReportTableAdapter<?>> tables = new ArrayList<>();
-        for (StatisticsReport<?> report : statistics.reports(level)) {
-            tables.add(ReportTableAdapter.of(report, games));
+        // One adapter per report and level, kept between visits: it is refreshed with the latest games.
+        List<ReportTableAdapter<?>> tables = adapters.get(level);
+        if (tables == null) {
+            tables = new ArrayList<>();
+            for (StatisticsReport<?> report : statistics.reports(level)) {
+                tables.add(ReportTableAdapter.of(report, games));
+            }
+            adapters.put(level, tables);
+        } else {
+            for (ReportTableAdapter<?> table : tables) {
+                table.update(games);
+            }
         }
         statisticsPanel.show(level, statistics.overview(games, level), tables,
                 new PlayerStandingsReport(level).build(games));
@@ -211,7 +241,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
             }
             game = builder.build();
         } catch (IllegalArgumentException e) {
-            Dialogs.error(frame, e.getMessage());
+            prompts.error(frame.component(), e.getMessage());
             return;
         }
         lastDifficulty = difficulty;

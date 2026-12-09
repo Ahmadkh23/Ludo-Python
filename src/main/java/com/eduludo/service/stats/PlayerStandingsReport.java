@@ -5,6 +5,7 @@ import com.eduludo.Model.GameRecord;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalLong;
 
 /**
@@ -29,7 +30,13 @@ public final class PlayerStandingsReport extends StatisticsReport<PlayerStanding
 
     @Override
     protected List<String> groupKeys(GameRecord game) {
-        return game.ranking().stream().map(GameRecord.RankedPlayer::name).filter(n -> !n.isBlank()).toList();
+        // Setup treats "Dana" and "dana" as the same name, so the statistics do too.
+        return game.ranking().stream().map(GameRecord.RankedPlayer::name).filter(n -> !n.isBlank())
+                .map(PlayerStandingsReport::key).toList();
+    }
+
+    private static String key(String name) {
+        return name.strip().toLowerCase(Locale.ROOT);
     }
 
     @Override
@@ -37,9 +44,13 @@ public final class PlayerStandingsReport extends StatisticsReport<PlayerStanding
         int wins = 0;
         int places = 0;
         OptionalLong fastest = OptionalLong.empty();
+        String shown = null; // the spelling of the newest game in the list
         for (GameRecord g : games) {
             for (GameRecord.RankedPlayer p : g.ranking()) {
-                if (p.name().equals(player)) {
+                if (key(p.name()).equals(player)) {
+                    if (shown == null) {
+                        shown = p.name().strip();
+                    }
                     places += p.place();
                     if (p.place() == 1) {
                         wins++;
@@ -53,7 +64,7 @@ public final class PlayerStandingsReport extends StatisticsReport<PlayerStanding
         }
         int rate = (int) Math.round(100.0 * wins / games.size());
         double averagePlace = Math.round(10.0 * places / games.size()) / 10.0;
-        return new Row(player, games.size(), wins, rate, averagePlace, fastest.orElse(-1));
+        return new Row(shown == null ? player : shown, games.size(), wins, rate, averagePlace, fastest.orElse(-1));
     }
 
     @Override

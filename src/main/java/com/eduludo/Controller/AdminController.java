@@ -10,11 +10,9 @@ import com.eduludo.service.command.DeleteQuestionCommand;
 import com.eduludo.service.command.EditQuestionCommand;
 import com.eduludo.service.command.QuestionCommand;
 import com.eduludo.View.AdminPanel;
-import com.eduludo.View.ChangePasswordDialog;
-import com.eduludo.View.Dialogs;
-import com.eduludo.View.LoginDialog;
+import com.eduludo.View.AppWindow;
 import com.eduludo.View.MainFrame;
-import com.eduludo.View.QuestionEditorDialog;
+import com.eduludo.View.Prompter;
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,14 +30,16 @@ public final class AdminController implements AdminPanel.Actions {
     private final AuthService auth;
     private final QuestionService questions;
     private final AdminPanel panel;
-    private final MainFrame frame;
+    private final AppWindow frame;
+    private final Prompter prompts;
     private final Runnable backToStart;
     private final CommandHistory changes = new CommandHistory();
     private AdminSession session;
 
-    public AdminController(AuthService auth, QuestionService questions, AdminPanel panel, MainFrame frame,
-                           Runnable backToStart) {
+    public AdminController(AuthService auth, QuestionService questions, AdminPanel panel, AppWindow frame,
+                           Runnable backToStart, Prompter prompts) {
         this.auth = auth;
+        this.prompts = prompts;
         this.questions = questions;
         this.panel = panel;
         this.frame = frame;
@@ -49,8 +49,20 @@ public final class AdminController implements AdminPanel.Actions {
 
     /** Asks for the password (or to create it) and opens the wizard. */
     public void open() {
+        if (auth.isPasswordFileMissing()) {
+            if (!prompts.confirm(frame.component(), "Admin password missing",
+                    "The admin password file was deleted, but the question bank belongs to an admin.\n\n"
+                            + "To set a new password, the questions must be reset to the original ones. The changed "
+                            + "questions are kept in a backup file, but the game will not use them.\n\nReset the "
+                            + "questions and set a new password?")) {
+                return;
+            }
+            if (!guarded(questions::resetForNewAdmin)) {
+                return;
+            }
+        }
         boolean create = !auth.isConfigured();
-        boolean ok = LoginDialog.show(frame, create, input -> {
+        boolean ok = prompts.login(frame.component(), create, input -> {
             try {
                 if (create) {
                     if (!Arrays.equals(input[0], input[1])) {
@@ -88,19 +100,19 @@ public final class AdminController implements AdminPanel.Actions {
             action.run();
             return true;
         } catch (SecurityException e) {
-            Dialogs.error(panel, e.getMessage() + "\nPlease log in again.");
+            prompts.error(panel, e.getMessage() + "\nPlease log in again.");
             closeWizard();
         } catch (IllegalStateException | IllegalArgumentException e) {
-            Dialogs.error(panel, e.getMessage());
+            prompts.error(panel, e.getMessage());
         } catch (RuntimeException e) {
-            Dialogs.error(panel, "The change could not be saved: " + e.getMessage());
+            prompts.error(panel, "The change could not be saved: " + e.getMessage());
         }
         return false;
     }
 
     @Override
     public void add() {
-        Question q = QuestionEditorDialog.edit(panel, null);
+        Question q = prompts.editQuestion(panel, null);
         if (q != null) {
             run(new AddQuestionCommand(questions, () -> session, q));
         }
@@ -108,7 +120,7 @@ public final class AdminController implements AdminPanel.Actions {
 
     @Override
     public void edit(Question existing) {
-        Question q = QuestionEditorDialog.edit(panel, existing);
+        Question q = prompts.editQuestion(panel, existing);
         if (q != null) {
             run(new EditQuestionCommand(questions, () -> session, existing, q));
         }
@@ -116,7 +128,7 @@ public final class AdminController implements AdminPanel.Actions {
 
     @Override
     public void delete(Question q) {
-        if (Dialogs.confirm(panel, "Delete question", "Delete question #" + q.id() + "?\n\n" + q.text())) {
+        if (prompts.confirm(panel, "Delete question", "Delete question #" + q.id() + "?\n\n" + q.text())) {
             run(new DeleteQuestionCommand(questions, () -> session, q));
         }
     }
@@ -143,17 +155,17 @@ public final class AdminController implements AdminPanel.Actions {
 
     @Override
     public void changePassword() {
-        char[][] input = ChangePasswordDialog.ask(panel);
+        char[][] input = prompts.changePassword(panel);
         if (input == null) {
             return;
         }
         try {
             if (!Arrays.equals(input[1], input[2])) {
-                Dialogs.error(panel, "The new passwords are different.");
+                prompts.error(panel, "The new passwords are different.");
                 return;
             }
             if (guarded(() -> auth.changePassword(session, input[0], input[1]))) {
-                Dialogs.info(panel, "Password", "The admin password was changed.");
+                prompts.info(panel, "Password", "The admin password was changed.");
             }
         } finally {
             for (char[] a : input) {

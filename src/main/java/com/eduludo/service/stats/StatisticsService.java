@@ -29,7 +29,7 @@ public final class StatisticsService {
 
     /** Every finished game, newest first. */
     public List<GameRecord> games() {
-        return history.findAll();
+        return history.findPlayed();
     }
 
     /** The reports offered on the statistics screen, limited to one level ({@code null} = all levels). */
@@ -43,7 +43,8 @@ public final class StatisticsService {
         long average = selected.isEmpty() ? 0 : Math.round((double) total / selected.size());
         List<PlayerStandingsReport.Row> standings = new PlayerStandingsReport(level).build(selected);
         String top = standings.isEmpty() || standings.get(0).wins() == 0 ? "-"
-                : standings.get(0).player() + " (" + standings.get(0).wins() + " wins)";
+                : standings.get(0).player() + " (" + standings.get(0).wins()
+                        + (standings.get(0).wins() == 1 ? " win)" : " wins)");
         String fastest = selected.stream().filter(g -> !g.ranking().isEmpty())
                 .min((a, b) -> Long.compare(a.durationSeconds(), b.durationSeconds()))
                 .map(g -> g.winnerName() + ", " + g.formattedDuration())

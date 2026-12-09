@@ -74,7 +74,7 @@ the class that stores the snapshot (the caretaker) only keeps it. This is exactl
 <h3>Roles in our code</h3>
 <table>
   <tr><th>Role</th><th>Class</th><th>What it does</th></tr>
-  <tr><td>Originator</td><td><code>Model/Game</code></td><td><code>createSnapshot()</code> captures its own state; <code>restore(snapshot, …)</code> builds a game that continues from it and validates it (version, square positions, piece positions, finishing order).</td></tr>
+  <tr><td>Originator</td><td><code>Model/Game</code></td><td><code>createSnapshot()</code> captures its own state; <code>restore(snapshot, …)</code> builds a game that continues from it and validates it (version, square positions and counts per level, duplicate cells, piece positions, finishing order, a game that is already over, two players on one unprotected square, sixes in a row).</td></tr>
   <tr><td>Memento</td><td><code>Model/GameSnapshot</code> (record) with <code>PlayerState</code> and <code>SpecialSquare</code></td><td>Immutable copy of the state. Its lists are copied, so a stored snapshot can never change after it was taken.</td></tr>
   <tr><td>Caretaker</td><td><code>persistence/SavedGameRepository</code>, implemented by <code>JsonSavedGameRepository</code></td><td>Keeps the snapshot in <code>saved-game.json</code> (written atomically) and gives it back; never changes it.</td></tr>
   <tr><td>Client</td><td><code>Controller/GameController</code>, <code>Controller/AppController</code></td><td>“Save and quit” asks the game for a snapshot and hands it to the caretaker; “Resume saved game” loads it and asks <code>Game</code> to restore.</td></tr>
@@ -131,18 +131,23 @@ case SAVE_AND_QUIT -> savedGames.save(game.createSnapshot());
 // Controller/AppController.java - client: "Resume saved game"
 snapshot = savedGames.load().get();
 game = Game.restore(snapshot, questions, random, System::currentTimeMillis);
-savedGames.delete();   // the save is used up, the same game cannot be resumed twice</pre>
+// the save is kept while the resumed game is played (a crash does not lose it);
+// GameController removes it when the game ends or is left without saving again</pre>
 
 <h3>Design decisions</h3>
 <ul>
   <li>A game can be saved only <b>between turns</b> (<code>Phase.WAITING_FOR_ROLL</code>), so a snapshot never contains a rolled die, an open question or a half-finished surprise — the memento stays small and always valid.</li>
   <li>The memento is a Java <b>record</b>: immutable, with value equality. The tests compare a restored game's snapshot with the saved one in one line.</li>
   <li><code>restore</code> does not trust the file: it re-validates everything through the normal <code>Game.Builder</code> rules and rejects impossible states.</li>
+  <li><b>Trade-off (wide interface).</b> In the textbook Memento only the originator may read the memento's state. Here the
+  caretaker writes the record's fields to JSON, so it can read them: Java has no “friend” access, and a readable file was
+  wanted for the report and for debugging. The caretaker never changes the state, and because <code>restore</code>
+  re-validates every field, an edited file cannot create an impossible game.</li>
 </ul>
 <h3>Tests</h3>
 <p><code>GameSnapshotTest</code> (8): restored state equals the saved state after 120 moves; the timer continues and the
 start date is kept; saving mid-turn is refused; a resumed Hard game is played to the end; finished players and their
-order are restored; damaged snapshots are refused; the memento does not change when the game moves on.
+order are restored; damaged snapshots are refused; the memento does not change when the game moves on. <code>SnapshotValidationTest</code> (5, added after the independent review): a finished player missing from the finishing order, shared unprotected squares, wrong square counts, duplicate cells and too many sixes are refused. AppControllerTest checks that the save is kept while a resumed game is played.
 <code>JsonSavedGameRepositoryTest</code> (4): round trip, replace and delete, damaged files, readable JSON.</p>
 <div style="display:flex;gap:10px">
   <figure style="flex:1"><img src="img/real-save-dialog.png"><figcaption>“Save and quit” — the client asks for a memento</figcaption></figure>
@@ -291,9 +296,16 @@ public final class ReportTableAdapter&lt;R&gt; extends AbstractTableModel {
     @Override public Object getValueAt(int r, int c) { return columns.get(c).value().apply(rows.get(r)); }
 }
 
-// Controller/AppController.java - one adapter class for every report
-for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {
-    tables.add(ReportTableAdapter.of(report, games));
+// Controller/AppController.java - one adapter class for every report, kept between visits
+List&lt;ReportTableAdapter&lt;?&gt;&gt; tables = adapters.get(level);
+if (tables == null) {                       // first visit: adapt each report
+    tables = new ArrayList&lt;&gt;();
+    for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {
+        tables.add(ReportTableAdapter.of(report, games));
+    }
+    adapters.put(level, tables);
+} else {                                    // later visits: refresh with the latest games
+    for (ReportTableAdapter&lt;?&gt; table : tables) table.update(games);
 }
 // View/StatisticsPanel.java
 JTable table = new JTable(adapter);</pre>
@@ -304,7 +316,8 @@ code. The player, level and month tables — and any future report — use the s
 <h3>Tests</h3>
 <p><code>ReportTableAdapterTest</code> (3): the adapter answers row/column/value/type questions from the report; one adapter
 class serves different reports; <code>update()</code> recomputes the rows and notifies the JTable. Iteration2Check renders the
-real screen with three adapted tables.</p>
+real screen with three adapted tables. AppControllerTest opens Statistics, adds a game and opens it again: the same
+adapter is refreshed through <code>update()</code> and the table shows the new game.</p>
 <figure><img src="img/statistics.png" style="max-width:85%"><figcaption>Statistics screen: the table is a JTable reading a ReportTableAdapter</figcaption></figure>
 </section>
 
@@ -387,7 +400,10 @@ public void undo()             { guarded(changes::undo); reload(); }</pre>
 <h3>Tests</h3>
 <p><code>QuestionCommandTest</code> (7): add/undo/redo keeps the number; edit undo; delete undo restores number and answers;
 a new change clears redo; a refused change is not recorded and a failed undo keeps the stacks; a logged-out admin cannot
-undo; the 50-change limit and clearing. Iteration2Check checks the Undo/Redo buttons on the real panel.</p>
+undo; the 50-change limit and clearing. Iteration2Check checks the Undo/Redo buttons on the real panel.
+<code>AdminControllerTest</code> (10, added after the independent review) drives the client itself: log-in, add, edit and
+delete through commands, Undo/Redo, a refused delete at 30 questions, an expired session, log-out clearing the history, and a deleted password file that must not give access to the
+changed bank.</p>
 <figure><img src="img/admin-undo.png" style="max-width:85%"><figcaption>Question manager with Undo / Redo — each press runs a command through CommandHistory</figcaption></figure>
 </section>
 

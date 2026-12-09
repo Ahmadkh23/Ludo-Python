@@ -37,6 +37,8 @@ java -Djava.awt.headless=true -javaagent:%JACOCO_AGENT%=destfile=build\coverage\
 echo === Running Swing interaction checks
 java -Djava.awt.headless=true -Deduludo.ui.out=build\ui -javaagent:%JACOCO_AGENT%=destfile=build\coverage\jacoco.exec,append=true -cp "build\classes;build\test-classes" com.eduludo.Model.Iteration1Check || (echo [ERROR] Iteration 1 checks failed & exit /b 1)
 java -Djava.awt.headless=true -Deduludo.ui.out=build\ui -javaagent:%JACOCO_AGENT%=destfile=build\coverage\jacoco.exec,append=true -cp "build\classes;build\test-classes" com.eduludo.Model.Iteration2Check || (echo [ERROR] Iteration 2 checks failed & exit /b 1)
+rem The dialog checks open real windows (they close themselves), so they run with the display.
+java -javaagent:%JACOCO_AGENT%=destfile=build\coverage\jacoco.exec,append=true -cp "build\classes;build\test-classes" com.eduludo.DialogDisplayCheck || (echo [ERROR] Dialog display checks failed & exit /b 1)
 
 echo === Coverage report (build\coverage\index.html)
 java -jar %JACOCO_CLI% report build\coverage\jacoco.exec --classfiles build\classes --sourcefiles src\main\java --html build\coverage --csv build\coverage\coverage.csv --name EduLudo --quiet || (echo [ERROR] Coverage report failed & exit /b 1)

@@ -64,6 +64,11 @@ public final class BoardCanvas extends JComponent {
     private final Timer animator;
     private int pulse;
     private long ticks;
+    /** Frames drawn since the last animation tick (0 to SUBFRAMES - 1); used to draw between two ticks. */
+    private int sub;
+    /** The board without the pieces, drawn once and reused while nothing on it changes. */
+    private transient java.awt.image.BufferedImage boardImage;
+    private transient List<Object> boardImageKey;
     private final transient List<Speech> speeches = new ArrayList<>();
     private final transient Set<Piece> cheered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private final transient java.util.Random chatter = new java.util.Random();
@@ -77,6 +82,14 @@ public final class BoardCanvas extends JComponent {
 
     private record Hit(Ellipse2D shape, Piece piece) {
     }
+
+    /** One step of the game animation: pieces move one square, speech and knockouts advance one frame. */
+    private static final int TICK_MS = 50;
+    /**
+     * Frames drawn per tick. The screen is redrawn about 60 times a second and the pieces are drawn between two
+     * squares, so they glide instead of jumping; the game itself still moves at the same speed.
+     */
+    private static final int SUBFRAMES = 3;
 
     /** Frames (50 ms each) a captured piece reels from the hit before it flies. */
     private static final int KO_IMPACT = 6;
@@ -93,12 +106,14 @@ public final class BoardCanvas extends JComponent {
      * home in a high arc while tumbling, and lands with a bounce.
      */
     private record Motion(Point2D from, Point2D to, int frame, String word) {
-        Point2D location() {
-            if (frame < KO_IMPACT) {
-                double shake = Math.sin(frame * 2.6) * 0.08 * (1 - frame / (double) KO_IMPACT);
+        /** Where the piece is, {@code between} (0 to 1) of the way to the next frame. */
+        Point2D location(double between) {
+            double f = frame + between;
+            if (f < KO_IMPACT) {
+                double shake = Math.sin(f * 2.6) * 0.08 * (1 - f / KO_IMPACT);
                 return new Point2D.Double(from.getX() + shake, from.getY());
             }
-            double t = Math.min(1, (frame - KO_IMPACT) / (double) (KO_LENGTH - KO_IMPACT));
+            double t = Math.min(1, (f - KO_IMPACT) / (KO_LENGTH - KO_IMPACT));
             double ease = t * t * (3 - 2 * t);
             // A high arc, but never so high that the piece leaves the top of the board.
             double peak = Math.min(1.5 + 0.18 * from.distance(to), Math.max(0.6, Math.min(from.getY(), to.getY()) - 0.4));
@@ -115,7 +130,7 @@ public final class BoardCanvas extends JComponent {
     public BoardCanvas() {
         setPreferredSize(new Dimension(760, 760));
         setMinimumSize(new Dimension(1, 1));
-        animator = new Timer(50, e -> tick());
+        animator = new Timer(TICK_MS / SUBFRAMES, e -> frame());
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -186,6 +201,21 @@ public final class BoardCanvas extends JComponent {
 
     public void stop() {
         animator.stop();
+    }
+
+    /** Called about 60 times a second: every SUBFRAMES-th frame is a game animation tick. */
+    private void frame() {
+        if (++sub >= SUBFRAMES) {
+            sub = 0;
+            tick();
+        } else if (game != null) {
+            repaint();
+        }
+    }
+
+    /** How far the drawing is between the last tick and the next one, 0 to 1. */
+    private double between() {
+        return sub / (double) SUBFRAMES;
     }
 
     private void tick() {
@@ -273,8 +303,8 @@ public final class BoardCanvas extends JComponent {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        Theme.paintTabletop(g, this);
         if (game == null) {
+            Theme.paintTabletop(g, this);
             g.dispose();
             return;
         }
@@ -284,7 +314,44 @@ public final class BoardCanvas extends JComponent {
         cs = side / n;
         ox = (getWidth() - cs * n) / 2.0;
         oy = (getHeight() - cs * n) / 2.0;
+        drawBoardImage(g, board);
+        drawCastleGlow(g, board);
+        drawPieces(g, board);
+        g.dispose();
+    }
 
+    /**
+     * Draws the table, frame, castles and squares from an image that is made once and reused for every frame
+     * until the size, the board or the light/dark theme changes. Only the pieces are drawn fresh each frame,
+     * which keeps the animation smooth. The image has the screen's real pixel size, so it stays sharp with
+     * Windows display scaling.
+     */
+    private void drawBoardImage(Graphics2D g, Board board) {
+        AffineTransform device = g.getTransform();
+        double sx = Math.max(1e-3, Math.abs(device.getScaleX()));
+        double sy = Math.max(1e-3, Math.abs(device.getScaleY()));
+        List<Object> key = List.of(getWidth(), getHeight(), sx, sy, System.identityHashCode(board),
+                Theme.isDarkMode(), Theme.BACKGROUND.getRGB());
+        if (boardImage == null || !key.equals(boardImageKey)) {
+            int w = Math.max(1, (int) Math.ceil(getWidth() * sx));
+            int h = Math.max(1, (int) Math.ceil(getHeight() * sy));
+            java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(w, h,
+                    java.awt.image.BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D b = image.createGraphics();
+            b.scale(sx, sy);
+            b.setRenderingHints(g.getRenderingHints());
+            paintBoard(b, board);
+            b.dispose();
+            boardImage = image;
+            boardImageKey = key;
+        }
+        g.drawImage(boardImage, AffineTransform.getScaleInstance(1 / sx, 1 / sy), null);
+    }
+
+    /** Everything that does not move: table, frame, castles, centre and squares. */
+    private void paintBoard(Graphics2D g, Board board) {
+        int n = board.size();
+        Theme.paintTabletop(g, this);
         // One soft shadow under the frame, with no stacked edge that can read as a second outline.
         g.setColor(Theme.withAlpha(Theme.SHADOW, 0x48));
         g.fill(new RoundRectangle2D.Double(ox - 5, oy - 5, cs * n + 14, cs * n + 14,
@@ -313,8 +380,25 @@ public final class BoardCanvas extends JComponent {
                 drawSquare(g, board, sq, off, n);
             }
         }
-        drawPieces(g, board);
-        g.dispose();
+    }
+
+    /** The pulsing glow around the castle of the player whose turn it is (drawn around the cached castle). */
+    private void drawCastleGlow(Graphics2D g, Board board) {
+        if (game.phase() == Phase.GAME_OVER) {
+            return;
+        }
+        PlayerColor color = game.currentPlayer().color();
+        double[] center = board.castleCenter(color);
+        double r0 = center[0] - 3;
+        double c0 = center[1] - 3;
+        double pulseNow = pulse + between();
+        int alpha = (int) (Theme.CASTLE_GLOW_OPACITY * (0.65 + 0.35 * Math.sin(pulseNow * Math.PI / 15.0)));
+        java.awt.geom.Area glow = new java.awt.geom.Area(new RoundRectangle2D.Double(x(c0 - 0.12), y(r0 - 0.12),
+                6.24 * cs, 6.24 * cs, Theme.RADIUS_LARGE, Theme.RADIUS_LARGE));
+        glow.subtract(new java.awt.geom.Area(new RoundRectangle2D.Double(x(c0), y(r0), 6 * cs, 6 * cs,
+                Theme.RADIUS_LARGE, Theme.RADIUS_LARGE)));
+        g.setColor(Theme.withAlpha(Theme.playerAccent(color), alpha));
+        g.fill(glow);
     }
 
     private double x(double col) {
@@ -329,15 +413,8 @@ public final class BoardCanvas extends JComponent {
         double[] center = board.castleCenter(color);
         double r0 = center[0] - 3;
         double c0 = center[1] - 3;
-        boolean active = game != null && game.currentPlayer().color() == color && game.phase() != Phase.GAME_OVER;
         RoundRectangle2D castle = new RoundRectangle2D.Double(x(c0), y(r0), 6 * cs, 6 * cs,
                 Theme.RADIUS_LARGE, Theme.RADIUS_LARGE);
-        if (active) {
-            int alpha = (int) (Theme.CASTLE_GLOW_OPACITY * (0.65 + 0.35 * Math.sin(pulse * Math.PI / 15.0)));
-            g.setColor(Theme.withAlpha(Theme.playerAccent(color), alpha));
-            g.fill(new RoundRectangle2D.Double(x(c0 - 0.12), y(r0 - 0.12), 6.24 * cs, 6.24 * cs,
-                    Theme.RADIUS_LARGE, Theme.RADIUS_LARGE));
-        }
         drawCastleShadow(g, color, c0, r0);
         g.setPaint(new GradientPaint((float) x(c0), (float) y(r0), Theme.light(color),
                 (float) x(c0), (float) y(r0 + 6), Theme.color(color)));
@@ -540,14 +617,23 @@ public final class BoardCanvas extends JComponent {
             for (Piece piece : player.pieces()) {
                 Motion motion = motions.get(piece);
                 if (motion != null) {
-                    positions.put(piece, motion.location());
+                    positions.put(piece, motion.location(between()));
                     // It grows a little at the top of its flight, as if it came closer to the camera.
-                    double t = Math.max(0, motion.frame() - KO_IMPACT) / (double) (KO_LENGTH - KO_IMPACT);
+                    double t = Math.max(0, motion.frame() + between() - KO_IMPACT) / (KO_LENGTH - KO_IMPACT);
                     radius.put(piece, 0.36 * (1 + 0.45 * Math.sin(Math.min(1, t) * Math.PI)));
                     continue;
                 }
                 int idx = shown.getOrDefault(piece, piece.position());
-                if (idx == Piece.IN_CASTLE) {
+                int actual = piece.position();
+                if (idx != actual && idx != Piece.IN_CASTLE && actual != Piece.IN_CASTLE) {
+                    // Walking: drawn part of the way to the next square, so it glides between the ticks.
+                    Cell here = path.get(idx);
+                    Cell next = path.get(idx + Integer.signum(actual - idx));
+                    double f = between();
+                    positions.put(piece, new Point2D.Double(here.col() + 0.5 + (next.col() - here.col()) * f,
+                            here.row() + 0.5 + (next.row() - here.row()) * f));
+                    radius.put(piece, 0.36);
+                } else if (idx == Piece.IN_CASTLE) {
                     double[] slot = CASTLE_SLOTS[piece.number() - 1];
                     positions.put(piece, new Point2D.Double(castle[1] + slot[1], castle[0] + slot[0]));
                 } else {
@@ -576,7 +662,7 @@ public final class BoardCanvas extends JComponent {
         List<Piece> order = new ArrayList<>(positions.keySet());
         order.sort((a, b) -> Boolean.compare(movable.contains(a), movable.contains(b)));
         order.sort((a, b) -> Boolean.compare(motions.containsKey(a), motions.containsKey(b))); // flying on top
-        double glow = 0.5 + 0.5 * Math.sin(pulse / 30.0 * 2 * Math.PI);
+        double glow = 0.5 + 0.5 * Math.sin((pulse + between()) / 30.0 * 2 * Math.PI);
         Map<Piece, Point2D> heads = new IdentityHashMap<>();
         drawImpactBursts(g);
         for (Piece piece : order) {
@@ -669,7 +755,7 @@ public final class BoardCanvas extends JComponent {
             }
             Graphics2D b = (Graphics2D) g.create();
             b.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, left / 8.0)));
-            double t = ticks * 0.25;
+            double t = (ticks + between()) * 0.25;
             for (int i = 0; i < 3; i++) {
                 double a = t + i * 2 * Math.PI / 3;
                 double sx = head.getX() + Math.cos(a) * cs * 0.32;
@@ -970,7 +1056,7 @@ public final class BoardCanvas extends JComponent {
      * Distances are in character pixels; the character is 32 of them tall.
      */
     private PiecePainter.Pose pose(Piece piece, boolean movable) {
-        double t = ticks * animator.getDelay() / 1000.0;
+        double t = (ticks + between()) * TICK_MS / 1000.0;
         int seed = piece.owner().color().ordinal() * 4 + piece.number();
         double phase = seed * 1.7;
 

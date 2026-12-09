@@ -124,11 +124,27 @@ public final class GameController implements GameListener, GamePanel.Actions {
                 return true;
             }
             case QUIT_WITHOUT_SAVING -> {
+                discardResumedSave();
                 return true;
             }
             default -> {
                 return false;
             }
+        }
+    }
+
+    /**
+     * A resumed game keeps its save file while it is played, so a crash does not lose it. The save is used up
+     * only when the resumed game ends or the player leaves it without saving again.
+     */
+    private void discardResumedSave() {
+        if (!game.isResumed()) {
+            return; // a new game must not remove an older saved game
+        }
+        try {
+            savedGames.delete();
+        } catch (RuntimeException ignored) {
+            // the file stays; it can still be deleted from the main menu
         }
     }
 
@@ -238,6 +254,7 @@ public final class GameController implements GameListener, GamePanel.Actions {
         } catch (RuntimeException e) {
             Dialogs.error(view, "The game could not be saved to the history:\n" + e.getMessage());
         }
+        discardResumedSave();
         boolean again = view.showGameOver(record);
         stop();
         exit.gameEnded(again);

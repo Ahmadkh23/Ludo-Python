@@ -39,14 +39,18 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
 
     @Override
     public synchronized List<Question> loadAll() {
+        return load().questions();
+    }
+
+    private QuestionJson.Bank load() {
         if (!Files.exists(file)) {
-            List<Question> defaults = QuestionJson.fromJson(defaultJson.get());
-            saveAll(defaults);
+            QuestionJson.Bank defaults = new QuestionJson.Bank(QuestionJson.fromJson(defaultJson.get()), null);
+            write(defaults);
             return defaults;
         }
         try {
             String encrypted = Files.readString(file, StandardCharsets.UTF_8);
-            return QuestionJson.fromJson(crypto.decrypt(encrypted));
+            return QuestionJson.bankFromJson(crypto.decrypt(encrypted));
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the question bank", e);
         }
@@ -54,10 +58,40 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
 
     @Override
     public synchronized void saveAll(List<Question> questions) {
+        // The owner is inside the encrypted, authenticated file, so it cannot be removed without the key.
+        write(new QuestionJson.Bank(questions, Files.exists(file) ? load().owner() : null));
+    }
+
+    @Override
+    public synchronized String owner() {
+        return load().owner();
+    }
+
+    @Override
+    public synchronized void setOwner(String ownerId) {
+        write(new QuestionJson.Bank(load().questions(), ownerId));
+    }
+
+    @Override
+    public synchronized List<Question> resetToDefaults() {
+        try {
+            if (Files.exists(file)) {
+                String stamp = java.time.LocalDateTime.now()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+                Files.move(file, file.resolveSibling(file.getFileName() + ".before-reset-" + stamp),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not reset the question bank", e);
+        }
+        return load().questions();
+    }
+
+    private void write(QuestionJson.Bank bank) {
         try {
             Files.createDirectories(file.toAbsolutePath().getParent());
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(tmp, crypto.encrypt(QuestionJson.toJson(questions)), StandardCharsets.UTF_8);
+            Files.writeString(tmp, crypto.encrypt(QuestionJson.toJson(bank)), StandardCharsets.UTF_8);
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not save the question bank", e);

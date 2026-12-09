@@ -1,5 +1,5 @@
-﻿EduLudo Iteration 2 - Swing interaction checks (30/11/2026 09:23)
-Command: verify-ui.bat (Iteration1Check + Iteration2Check, headless)
+EduLudo Iteration 2 - Swing interaction checks (06/12/2026 21:50)
+Command: build.bat (Iteration1Check + Iteration2Check headless, then DialogDisplayCheck with a display)
 
 PASS T1.6 partial move before block when no full move exists
 PASS T1.5/T1.7 reject double roll and invalid selection
@@ -16,3 +16,12 @@ PASS T2.1 save to disk, resume into the game screen and controller
 PASS T2.2/T2.3 statistics screen shows every report through the adapter
 PASS T2.4 undo and redo buttons in the question manager
 Iteration 2 checks: 4 passed, 0 failed
+PASS  How to play on the main menu
+PASS  Resume a damaged saved game
+PASS  the damaged save was deleted after "Yes"
+PASS  Game history that cannot be read
+PASS  Statistics when the history cannot be read
+PASS  Crash message without a window
+PASS  Tampered question bank at start-up
+PASS  the original questions were restored and the game can start
+All dialog display checks passed.

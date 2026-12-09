@@ -90,8 +90,8 @@ public final class RoundButton extends JButton {
 <span class="fc" id="L90">        Color fill = base;</span>
 <span class="fc bfc" id="L91" title="All 2 branches covered.">        if (!isEnabled()) {</span>
 <span class="fc" id="L92">            fill = Theme.mix(base, Theme.WHITE, Theme.BUTTON_DISABLED_MIX);</span>
-<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        } else if (getModel().isPressed()) {</span>
-<span class="nc" id="L94">            fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_PRESSED_MIX);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        } else if (getModel().isPressed()) {</span>
+<span class="fc" id="L94">            fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_PRESSED_MIX);</span>
 <span class="pc bpc" id="L95" title="1 of 2 branches missed.">        } else if (getModel().isRollover()) {</span>
 <span class="nc" id="L96">            fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_HOVER_MIX);</span>
         }

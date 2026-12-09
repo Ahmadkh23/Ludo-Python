@@ -13,7 +13,6 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -129,7 +128,7 @@ public final class QuestionEditorDialog extends JDialog {
 
     /** Returns the edited question, or null if cancelled. The id is 0 for a new question. */
     public static Question edit(Component parent, Question existing) {
-        Window owner = SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         QuestionEditorDialog d = new QuestionEditorDialog(owner, existing);
         d.setVisible(true);
         return d.result;

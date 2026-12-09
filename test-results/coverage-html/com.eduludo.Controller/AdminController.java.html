@@ -10,11 +10,9 @@ import com.eduludo.service.command.DeleteQuestionCommand;
 import com.eduludo.service.command.EditQuestionCommand;
 import com.eduludo.service.command.QuestionCommand;
 import com.eduludo.View.AdminPanel;
-import com.eduludo.View.ChangePasswordDialog;
-import com.eduludo.View.Dialogs;
-import com.eduludo.View.LoginDialog;
+import com.eduludo.View.AppWindow;
 import com.eduludo.View.MainFrame;
-import com.eduludo.View.QuestionEditorDialog;
+import com.eduludo.View.Prompter;
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,150 +30,164 @@ public final class AdminController implements AdminPanel.Actions {
     private final AuthService auth;
     private final QuestionService questions;
     private final AdminPanel panel;
-    private final MainFrame frame;
+    private final AppWindow frame;
+    private final Prompter prompts;
     private final Runnable backToStart;
-<span class="nc" id="L37">    private final CommandHistory changes = new CommandHistory();</span>
+<span class="fc" id="L36">    private final CommandHistory changes = new CommandHistory();</span>
     private AdminSession session;
 
-    public AdminController(AuthService auth, QuestionService questions, AdminPanel panel, MainFrame frame,
-<span class="nc" id="L41">                           Runnable backToStart) {</span>
-<span class="nc" id="L42">        this.auth = auth;</span>
-<span class="nc" id="L43">        this.questions = questions;</span>
-<span class="nc" id="L44">        this.panel = panel;</span>
-<span class="nc" id="L45">        this.frame = frame;</span>
-<span class="nc" id="L46">        this.backToStart = backToStart;</span>
-<span class="nc" id="L47">        panel.setActions(this);</span>
-<span class="nc" id="L48">    }</span>
+    public AdminController(AuthService auth, QuestionService questions, AdminPanel panel, AppWindow frame,
+<span class="fc" id="L40">                           Runnable backToStart, Prompter prompts) {</span>
+<span class="fc" id="L41">        this.auth = auth;</span>
+<span class="fc" id="L42">        this.prompts = prompts;</span>
+<span class="fc" id="L43">        this.questions = questions;</span>
+<span class="fc" id="L44">        this.panel = panel;</span>
+<span class="fc" id="L45">        this.frame = frame;</span>
+<span class="fc" id="L46">        this.backToStart = backToStart;</span>
+<span class="fc" id="L47">        panel.setActions(this);</span>
+<span class="fc" id="L48">    }</span>
 
     /** Asks for the password (or to create it) and opens the wizard. */
     public void open() {
-<span class="nc bnc" id="L52" title="All 2 branches missed.">        boolean create = !auth.isConfigured();</span>
-<span class="nc" id="L53">        boolean ok = LoginDialog.show(frame, create, input -&gt; {</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (auth.isPasswordFileMissing()) {</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">            if (!prompts.confirm(frame.component(), &quot;Admin password missing&quot;,</span>
+                    &quot;The admin password file was deleted, but the question bank belongs to an admin.\n\n&quot;
+                            + &quot;To set a new password, the questions must be reset to the original ones. The changed &quot;
+                            + &quot;questions are kept in a backup file, but the game will not use them.\n\nReset the &quot;
+                            + &quot;questions and set a new password?&quot;)) {
+<span class="fc" id="L58">                return;</span>
+            }
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (!guarded(questions::resetForNewAdmin)) {</span>
+<span class="nc" id="L61">                return;</span>
+            }
+        }
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        boolean create = !auth.isConfigured();</span>
+<span class="fc" id="L65">        boolean ok = prompts.login(frame.component(), create, input -&gt; {</span>
             try {
-<span class="nc bnc" id="L55" title="All 2 branches missed.">                if (create) {</span>
-<span class="nc bnc" id="L56" title="All 2 branches missed.">                    if (!Arrays.equals(input[0], input[1])) {</span>
-<span class="nc" id="L57">                        return &quot;The two passwords are different.&quot;;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">                if (create) {</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">                    if (!Arrays.equals(input[0], input[1])) {</span>
+<span class="nc" id="L69">                        return &quot;The two passwords are different.&quot;;</span>
                     }
-<span class="nc" id="L59">                    auth.createAdmin(input[0]);</span>
+<span class="fc" id="L71">                    auth.createAdmin(input[0]);</span>
                 }
-<span class="nc" id="L61">                session = auth.login(input[0]);</span>
-<span class="nc" id="L62">                return null;</span>
-<span class="nc" id="L63">            } catch (SecurityException | IllegalArgumentException e) {</span>
-<span class="nc" id="L64">                return e.getMessage();</span>
+<span class="fc" id="L73">                session = auth.login(input[0]);</span>
+<span class="fc" id="L74">                return null;</span>
+<span class="fc" id="L75">            } catch (SecurityException | IllegalArgumentException e) {</span>
+<span class="fc" id="L76">                return e.getMessage();</span>
             }
         });
-<span class="nc bnc" id="L67" title="All 4 branches missed.">        if (ok &amp;&amp; reload()) {</span>
-<span class="nc" id="L68">            frame.show(MainFrame.ADMIN);</span>
+<span class="pc bpc" id="L79" title="1 of 4 branches missed.">        if (ok &amp;&amp; reload()) {</span>
+<span class="fc" id="L80">            frame.show(MainFrame.ADMIN);</span>
         }
-<span class="nc" id="L70">    }</span>
+<span class="fc" id="L82">    }</span>
 
     private boolean reload() {
-<span class="nc" id="L73">        panel.setUndoRedo(changes.undoDescription(), changes.redoDescription());</span>
-<span class="nc" id="L74">        return guarded(() -&gt; panel.setQuestions(questions.listAll(session)));</span>
+<span class="fc" id="L85">        panel.setUndoRedo(changes.undoDescription(), changes.redoDescription());</span>
+<span class="fc" id="L86">        return guarded(() -&gt; panel.setQuestions(questions.listAll(session)));</span>
     }
 
     /** Runs a change through the command history and refreshes the list. */
     private void run(QuestionCommand command) {
-<span class="nc" id="L79">        guarded(() -&gt; changes.execute(command));</span>
-<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (session != null) { // still logged in (a refused session already closed the wizard)</span>
-<span class="nc" id="L81">            reload();</span>
+<span class="fc" id="L91">        guarded(() -&gt; changes.execute(command));</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (session != null) { // still logged in (a refused session already closed the wizard)</span>
+<span class="fc" id="L93">            reload();</span>
         }
-<span class="nc" id="L83">    }</span>
+<span class="fc" id="L95">    }</span>
 
     /** Runs an admin action and shows a clear message if it is refused. */
     private boolean guarded(Runnable action) {
         try {
-<span class="nc" id="L88">            action.run();</span>
-<span class="nc" id="L89">            return true;</span>
-<span class="nc" id="L90">        } catch (SecurityException e) {</span>
-<span class="nc" id="L91">            Dialogs.error(panel, e.getMessage() + &quot;\nPlease log in again.&quot;);</span>
-<span class="nc" id="L92">            closeWizard();</span>
-<span class="nc" id="L93">        } catch (IllegalStateException | IllegalArgumentException e) {</span>
-<span class="nc" id="L94">            Dialogs.error(panel, e.getMessage());</span>
-<span class="nc" id="L95">        } catch (RuntimeException e) {</span>
-<span class="nc" id="L96">            Dialogs.error(panel, &quot;The change could not be saved: &quot; + e.getMessage());</span>
-<span class="nc" id="L97">        }</span>
-<span class="nc" id="L98">        return false;</span>
+<span class="fc" id="L100">            action.run();</span>
+<span class="fc" id="L101">            return true;</span>
+<span class="fc" id="L102">        } catch (SecurityException e) {</span>
+<span class="fc" id="L103">            prompts.error(panel, e.getMessage() + &quot;\nPlease log in again.&quot;);</span>
+<span class="fc" id="L104">            closeWizard();</span>
+<span class="fc" id="L105">        } catch (IllegalStateException | IllegalArgumentException e) {</span>
+<span class="fc" id="L106">            prompts.error(panel, e.getMessage());</span>
+<span class="nc" id="L107">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L108">            prompts.error(panel, &quot;The change could not be saved: &quot; + e.getMessage());</span>
+<span class="fc" id="L109">        }</span>
+<span class="fc" id="L110">        return false;</span>
     }
 
     @Override
     public void add() {
-<span class="nc" id="L103">        Question q = QuestionEditorDialog.edit(panel, null);</span>
-<span class="nc bnc" id="L104" title="All 2 branches missed.">        if (q != null) {</span>
-<span class="nc" id="L105">            run(new AddQuestionCommand(questions, () -&gt; session, q));</span>
+<span class="fc" id="L115">        Question q = prompts.editQuestion(panel, null);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (q != null) {</span>
+<span class="fc" id="L117">            run(new AddQuestionCommand(questions, () -&gt; session, q));</span>
         }
-<span class="nc" id="L107">    }</span>
+<span class="fc" id="L119">    }</span>
 
     @Override
     public void edit(Question existing) {
-<span class="nc" id="L111">        Question q = QuestionEditorDialog.edit(panel, existing);</span>
-<span class="nc bnc" id="L112" title="All 2 branches missed.">        if (q != null) {</span>
-<span class="nc" id="L113">            run(new EditQuestionCommand(questions, () -&gt; session, existing, q));</span>
+<span class="fc" id="L123">        Question q = prompts.editQuestion(panel, existing);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (q != null) {</span>
+<span class="fc" id="L125">            run(new EditQuestionCommand(questions, () -&gt; session, existing, q));</span>
         }
-<span class="nc" id="L115">    }</span>
+<span class="fc" id="L127">    }</span>
 
     @Override
     public void delete(Question q) {
-<span class="nc bnc" id="L119" title="All 2 branches missed.">        if (Dialogs.confirm(panel, &quot;Delete question&quot;, &quot;Delete question #&quot; + q.id() + &quot;?\n\n&quot; + q.text())) {</span>
-<span class="nc" id="L120">            run(new DeleteQuestionCommand(questions, () -&gt; session, q));</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (prompts.confirm(panel, &quot;Delete question&quot;, &quot;Delete question #&quot; + q.id() + &quot;?\n\n&quot; + q.text())) {</span>
+<span class="fc" id="L132">            run(new DeleteQuestionCommand(questions, () -&gt; session, q));</span>
         }
-<span class="nc" id="L122">    }</span>
+<span class="fc" id="L134">    }</span>
 
     @Override
     public void undo() {
-<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (changes.canUndo()) {</span>
-<span class="nc" id="L127">            guarded(changes::undo);</span>
-<span class="nc bnc" id="L128" title="All 2 branches missed.">            if (session != null) {</span>
-<span class="nc" id="L129">                reload();</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (changes.canUndo()) {</span>
+<span class="fc" id="L139">            guarded(changes::undo);</span>
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">            if (session != null) {</span>
+<span class="fc" id="L141">                reload();</span>
             }
         }
-<span class="nc" id="L132">    }</span>
+<span class="fc" id="L144">    }</span>
 
     @Override
     public void redo() {
-<span class="nc bnc" id="L136" title="All 2 branches missed.">        if (changes.canRedo()) {</span>
-<span class="nc" id="L137">            guarded(changes::redo);</span>
-<span class="nc bnc" id="L138" title="All 2 branches missed.">            if (session != null) {</span>
-<span class="nc" id="L139">                reload();</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        if (changes.canRedo()) {</span>
+<span class="fc" id="L149">            guarded(changes::redo);</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">            if (session != null) {</span>
+<span class="fc" id="L151">                reload();</span>
             }
         }
-<span class="nc" id="L142">    }</span>
+<span class="fc" id="L154">    }</span>
 
     @Override
     public void changePassword() {
-<span class="nc" id="L146">        char[][] input = ChangePasswordDialog.ask(panel);</span>
-<span class="nc bnc" id="L147" title="All 2 branches missed.">        if (input == null) {</span>
-<span class="nc" id="L148">            return;</span>
+<span class="fc" id="L158">        char[][] input = prompts.changePassword(panel);</span>
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">        if (input == null) {</span>
+<span class="nc" id="L160">            return;</span>
         }
         try {
-<span class="nc bnc" id="L151" title="All 2 branches missed.">            if (!Arrays.equals(input[1], input[2])) {</span>
-<span class="nc" id="L152">                Dialogs.error(panel, &quot;The new passwords are different.&quot;);</span>
-<span class="nc" id="L153">                return;</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            if (!Arrays.equals(input[1], input[2])) {</span>
+<span class="fc" id="L164">                prompts.error(panel, &quot;The new passwords are different.&quot;);</span>
+<span class="fc" id="L165">                return;</span>
             }
-<span class="nc bnc" id="L155" title="All 2 branches missed.">            if (guarded(() -&gt; auth.changePassword(session, input[0], input[1]))) {</span>
-<span class="nc" id="L156">                Dialogs.info(panel, &quot;Password&quot;, &quot;The admin password was changed.&quot;);</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">            if (guarded(() -&gt; auth.changePassword(session, input[0], input[1]))) {</span>
+<span class="fc" id="L168">                prompts.info(panel, &quot;Password&quot;, &quot;The admin password was changed.&quot;);</span>
             }
         } finally {
-<span class="nc bnc" id="L159" title="All 2 branches missed.">            for (char[] a : input) {</span>
-<span class="nc" id="L160">                Arrays.fill(a, '\0');</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            for (char[] a : input) {</span>
+<span class="fc" id="L172">                Arrays.fill(a, '\0');</span>
             }
         }
-<span class="nc" id="L163">    }</span>
+<span class="fc" id="L175">    }</span>
 
     @Override
     public void logout() {
-<span class="nc" id="L167">        closeWizard();</span>
-<span class="nc" id="L168">    }</span>
+<span class="fc" id="L179">        closeWizard();</span>
+<span class="fc" id="L180">    }</span>
 
     /** Ends the session and removes the questions (with answers) from the screen. */
     private void closeWizard() {
-<span class="nc" id="L172">        auth.logout(session);</span>
-<span class="nc" id="L173">        session = null;</span>
-<span class="nc" id="L174">        changes.clear();</span>
-<span class="nc" id="L175">        panel.setUndoRedo(null, null);</span>
-<span class="nc" id="L176">        panel.setQuestions(List.of());</span>
-<span class="nc" id="L177">        backToStart.run();</span>
-<span class="nc" id="L178">    }</span>
+<span class="fc" id="L184">        auth.logout(session);</span>
+<span class="fc" id="L185">        session = null;</span>
+<span class="fc" id="L186">        changes.clear();</span>
+<span class="fc" id="L187">        panel.setUndoRedo(null, null);</span>
+<span class="fc" id="L188">        panel.setQuestions(List.of());</span>
+<span class="fc" id="L189">        backToStart.run();</span>
+<span class="fc" id="L190">    }</span>
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

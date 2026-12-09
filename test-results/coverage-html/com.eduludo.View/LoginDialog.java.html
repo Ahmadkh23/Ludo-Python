@@ -5,7 +5,6 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -28,73 +27,73 @@ public final class LoginDialog extends JDialog {
      * @param attempt receives the password (and the repeat in create mode); returns null on success or an error message
      */
     private LoginDialog(Window owner, boolean create, Function&lt;char[][], String&gt; attempt) {
-<span class="nc bnc" id="L31" title="All 2 branches missed.">        super(owner, create ? &quot;Create the admin password&quot; : &quot;Admin login&quot;, ModalityType.APPLICATION_MODAL);</span>
-<span class="nc" id="L32">        JPanel root = new JPanel(new BorderLayout(0, 12));</span>
-<span class="nc" id="L33">        root.setBackground(Theme.PANEL);</span>
-<span class="nc" id="L34">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));</span>
-<span class="nc bnc" id="L35" title="All 2 branches missed.">        String intro = create</span>
-<span class="nc" id="L36">                ? &quot;&lt;html&gt;&lt;b&gt;First time:&lt;/b&gt; create the admin password for the question manager.&lt;br&gt;&quot;</span>
+<span class="nc bnc" id="L30" title="All 2 branches missed.">        super(owner, create ? &quot;Create the admin password&quot; : &quot;Admin login&quot;, ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L31">        JPanel root = new JPanel(new BorderLayout(0, 12));</span>
+<span class="nc" id="L32">        root.setBackground(Theme.PANEL);</span>
+<span class="nc" id="L33">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        String intro = create</span>
+<span class="nc" id="L35">                ? &quot;&lt;html&gt;&lt;b&gt;First time:&lt;/b&gt; create the admin password for the question manager.&lt;br&gt;&quot;</span>
                 + &quot;At least 8 characters, with letters and digits. Only the admin should know it.&lt;/html&gt;&quot;
-<span class="nc" id="L38">                : &quot;&lt;html&gt;The question manager shows the answers, so it is for the admin only.&lt;br&gt;Enter the admin password.&lt;/html&gt;&quot;;</span>
-<span class="nc" id="L39">        root.add(Theme.label(intro, Theme.BODY, Theme.TEXT), BorderLayout.NORTH);</span>
+<span class="nc" id="L37">                : &quot;&lt;html&gt;The question manager shows the answers, so it is for the admin only.&lt;br&gt;Enter the admin password.&lt;/html&gt;&quot;;</span>
+<span class="nc" id="L38">        root.add(Theme.label(intro, Theme.BODY, Theme.TEXT), BorderLayout.NORTH);</span>
 
-<span class="nc" id="L41">        JPasswordField pw = new JPasswordField(20);</span>
-<span class="nc" id="L42">        JPasswordField repeat = new JPasswordField(20);</span>
-<span class="nc" id="L43">        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 4));</span>
-<span class="nc" id="L44">        fields.setOpaque(false);</span>
-<span class="nc" id="L45">        fields.add(Theme.label(&quot;Password&quot;, Theme.SMALL, Theme.MUTED));</span>
-<span class="nc" id="L46">        fields.add(pw);</span>
-<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (create) {</span>
-<span class="nc" id="L48">            fields.add(Theme.label(&quot;Repeat password&quot;, Theme.SMALL, Theme.MUTED));</span>
-<span class="nc" id="L49">            fields.add(repeat);</span>
+<span class="nc" id="L40">        JPasswordField pw = new JPasswordField(20);</span>
+<span class="nc" id="L41">        JPasswordField repeat = new JPasswordField(20);</span>
+<span class="nc" id="L42">        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 4));</span>
+<span class="nc" id="L43">        fields.setOpaque(false);</span>
+<span class="nc" id="L44">        fields.add(Theme.label(&quot;Password&quot;, Theme.SMALL, Theme.MUTED));</span>
+<span class="nc" id="L45">        fields.add(pw);</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if (create) {</span>
+<span class="nc" id="L47">            fields.add(Theme.label(&quot;Repeat password&quot;, Theme.SMALL, Theme.MUTED));</span>
+<span class="nc" id="L48">            fields.add(repeat);</span>
         }
-<span class="nc" id="L51">        JLabel error = Theme.label(&quot; &quot;, Theme.BODY_BOLD, Theme.DANGER);</span>
-<span class="nc" id="L52">        JPanel center = new JPanel(new BorderLayout(0, 8));</span>
-<span class="nc" id="L53">        center.setOpaque(false);</span>
-<span class="nc" id="L54">        center.add(fields, BorderLayout.CENTER);</span>
-<span class="nc" id="L55">        center.add(error, BorderLayout.SOUTH);</span>
-<span class="nc" id="L56">        root.add(center, BorderLayout.CENTER);</span>
+<span class="nc" id="L50">        JLabel error = Theme.label(&quot; &quot;, Theme.BODY_BOLD, Theme.DANGER);</span>
+<span class="nc" id="L51">        JPanel center = new JPanel(new BorderLayout(0, 8));</span>
+<span class="nc" id="L52">        center.setOpaque(false);</span>
+<span class="nc" id="L53">        center.add(fields, BorderLayout.CENTER);</span>
+<span class="nc" id="L54">        center.add(error, BorderLayout.SOUTH);</span>
+<span class="nc" id="L55">        root.add(center, BorderLayout.CENTER);</span>
 
-<span class="nc" id="L58">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
-<span class="nc" id="L59">        buttons.setOpaque(false);</span>
-<span class="nc" id="L60">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
-<span class="nc bnc" id="L61" title="All 2 branches missed.">        RoundButton ok = RoundButton.primary(create ? &quot;Create&quot; : &quot;Log in&quot;);</span>
-<span class="nc" id="L62">        cancel.addActionListener(e -&gt; dispose());</span>
-<span class="nc" id="L63">        ok.addActionListener(e -&gt; {</span>
-<span class="nc" id="L64">            char[] a = pw.getPassword();</span>
-<span class="nc" id="L65">            char[] b = repeat.getPassword();</span>
+<span class="nc" id="L57">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="nc" id="L58">        buttons.setOpaque(false);</span>
+<span class="nc" id="L59">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        RoundButton ok = RoundButton.primary(create ? &quot;Create&quot; : &quot;Log in&quot;);</span>
+<span class="nc" id="L61">        cancel.addActionListener(e -&gt; dispose());</span>
+<span class="nc" id="L62">        ok.addActionListener(e -&gt; {</span>
+<span class="nc" id="L63">            char[] a = pw.getPassword();</span>
+<span class="nc" id="L64">            char[] b = repeat.getPassword();</span>
             try {
-<span class="nc" id="L67">                String problem = attempt.apply(new char[][] {a, b});</span>
-<span class="nc bnc" id="L68" title="All 2 branches missed.">                if (problem == null) {</span>
-<span class="nc" id="L69">                    success = true;</span>
-<span class="nc" id="L70">                    dispose();</span>
+<span class="nc" id="L66">                String problem = attempt.apply(new char[][] {a, b});</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">                if (problem == null) {</span>
+<span class="nc" id="L68">                    success = true;</span>
+<span class="nc" id="L69">                    dispose();</span>
                 } else {
-<span class="nc" id="L72">                    error.setText(&quot;&lt;html&gt;&quot; + problem + &quot;&lt;/html&gt;&quot;);</span>
-<span class="nc" id="L73">                    pw.setText(&quot;&quot;);</span>
-<span class="nc" id="L74">                    repeat.setText(&quot;&quot;);</span>
-<span class="nc" id="L75">                    pw.requestFocusInWindow();</span>
+<span class="nc" id="L71">                    error.setText(&quot;&lt;html&gt;&quot; + problem + &quot;&lt;/html&gt;&quot;);</span>
+<span class="nc" id="L72">                    pw.setText(&quot;&quot;);</span>
+<span class="nc" id="L73">                    repeat.setText(&quot;&quot;);</span>
+<span class="nc" id="L74">                    pw.requestFocusInWindow();</span>
                 }
             } finally {
-<span class="nc" id="L78">                Arrays.fill(a, '\0');</span>
-<span class="nc" id="L79">                Arrays.fill(b, '\0');</span>
+<span class="nc" id="L77">                Arrays.fill(a, '\0');</span>
+<span class="nc" id="L78">                Arrays.fill(b, '\0');</span>
             }
-<span class="nc" id="L81">        });</span>
-<span class="nc" id="L82">        buttons.add(cancel);</span>
-<span class="nc" id="L83">        buttons.add(ok);</span>
-<span class="nc" id="L84">        root.add(buttons, BorderLayout.SOUTH);</span>
-<span class="nc" id="L85">        getRootPane().setDefaultButton(ok);</span>
-<span class="nc" id="L86">        setContentPane(root);</span>
-<span class="nc" id="L87">        pack();</span>
-<span class="nc" id="L88">        setSize(Math.max(getWidth(), 480), getHeight());</span>
-<span class="nc" id="L89">        setLocationRelativeTo(owner);</span>
-<span class="nc" id="L90">    }</span>
+<span class="nc" id="L80">        });</span>
+<span class="nc" id="L81">        buttons.add(cancel);</span>
+<span class="nc" id="L82">        buttons.add(ok);</span>
+<span class="nc" id="L83">        root.add(buttons, BorderLayout.SOUTH);</span>
+<span class="nc" id="L84">        getRootPane().setDefaultButton(ok);</span>
+<span class="nc" id="L85">        setContentPane(root);</span>
+<span class="nc" id="L86">        pack();</span>
+<span class="nc" id="L87">        setSize(Math.max(getWidth(), 480), getHeight());</span>
+<span class="nc" id="L88">        setLocationRelativeTo(owner);</span>
+<span class="nc" id="L89">    }</span>
 
     /** Shows the dialog; returns true once {@code attempt} accepted the input. */
     public static boolean show(Component parent, boolean create, Function&lt;char[][], String&gt; attempt) {
-<span class="nc bnc" id="L94" title="All 2 branches missed.">        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);</span>
-<span class="nc" id="L95">        LoginDialog d = new LoginDialog(owner, create, attempt);</span>
-<span class="nc" id="L96">        d.setVisible(true);</span>
-<span class="nc" id="L97">        return d.success;</span>
+<span class="nc" id="L93">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L94">        LoginDialog d = new LoginDialog(owner, create, attempt);</span>
+<span class="nc" id="L95">        d.setVisible(true);</span>
+<span class="nc" id="L96">        return d.success;</span>
     }
 }
 

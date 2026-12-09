@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HistoryRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">HistoryRepository.java</span></div><h1>HistoryRepository.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.GameRecord;
+
+import java.util.List;
+
+/**
+ * DAO / Repository pattern: storage of finished games.
+ * &lt;p&gt;
+ * The course will publish a fixed schema for the history. When it arrives, write a new class that
+ * implements this interface with that exact schema and change one line in {@code App}. No other code changes.
+ */
+public interface HistoryRepository {
+
+    void save(GameRecord record);
+
+    /** All games, newest first. */
+    List&lt;GameRecord&gt; findAll();
+
+    /**
+     * The games that were really played, newest first: without example rows that came with the file (the course
+     * template has one). Used for the statistics.
+     */
+    default List&lt;GameRecord&gt; findPlayed() {
+<span class="fc" id="L25">        return findAll();</span>
+    }
+
+    /** How many damaged rows the last {@link #findAll()} skipped (0 if none). */
+    default int skippedRows() {
+<span class="nc" id="L30">        return 0;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

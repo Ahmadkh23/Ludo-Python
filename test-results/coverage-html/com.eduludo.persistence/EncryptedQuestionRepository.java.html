@@ -39,39 +39,73 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
 
     @Override
     public synchronized List&lt;Question&gt; loadAll() {
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (!Files.exists(file)) {</span>
-<span class="fc" id="L43">            List&lt;Question&gt; defaults = QuestionJson.fromJson(defaultJson.get());</span>
-<span class="fc" id="L44">            saveAll(defaults);</span>
-<span class="fc" id="L45">            return defaults;</span>
+<span class="fc" id="L42">        return load().questions();</span>
+    }
+
+    private QuestionJson.Bank load() {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (!Files.exists(file)) {</span>
+<span class="fc" id="L47">            QuestionJson.Bank defaults = new QuestionJson.Bank(QuestionJson.fromJson(defaultJson.get()), null);</span>
+<span class="fc" id="L48">            write(defaults);</span>
+<span class="fc" id="L49">            return defaults;</span>
         }
         try {
-<span class="fc" id="L48">            String encrypted = Files.readString(file, StandardCharsets.UTF_8);</span>
-<span class="fc" id="L49">            return QuestionJson.fromJson(crypto.decrypt(encrypted));</span>
-<span class="nc" id="L50">        } catch (IOException e) {</span>
-<span class="nc" id="L51">            throw new UncheckedIOException(&quot;Could not read the question bank&quot;, e);</span>
+<span class="fc" id="L52">            String encrypted = Files.readString(file, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L53">            return QuestionJson.bankFromJson(crypto.decrypt(encrypted));</span>
+<span class="nc" id="L54">        } catch (IOException e) {</span>
+<span class="nc" id="L55">            throw new UncheckedIOException(&quot;Could not read the question bank&quot;, e);</span>
         }
     }
 
     @Override
     public synchronized void saveAll(List&lt;Question&gt; questions) {
+        // The owner is inside the encrypted, authenticated file, so it cannot be removed without the key.
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        write(new QuestionJson.Bank(questions, Files.exists(file) ? load().owner() : null));</span>
+<span class="fc" id="L63">    }</span>
+
+    @Override
+    public synchronized String owner() {
+<span class="fc" id="L67">        return load().owner();</span>
+    }
+
+    @Override
+    public synchronized void setOwner(String ownerId) {
+<span class="fc" id="L72">        write(new QuestionJson.Bank(load().questions(), ownerId));</span>
+<span class="fc" id="L73">    }</span>
+
+    @Override
+    public synchronized List&lt;Question&gt; resetToDefaults() {
         try {
-<span class="fc" id="L58">            Files.createDirectories(file.toAbsolutePath().getParent());</span>
-<span class="fc" id="L59">            Path tmp = file.resolveSibling(file.getFileName() + &quot;.tmp&quot;);</span>
-<span class="fc" id="L60">            Files.writeString(tmp, crypto.encrypt(QuestionJson.toJson(questions)), StandardCharsets.UTF_8);</span>
-<span class="fc" id="L61">            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="nc" id="L62">        } catch (IOException e) {</span>
-<span class="nc" id="L63">            throw new UncheckedIOException(&quot;Could not save the question bank&quot;, e);</span>
-<span class="fc" id="L64">        }</span>
-<span class="fc" id="L65">    }</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            if (Files.exists(file)) {</span>
+<span class="fc" id="L79">                String stamp = java.time.LocalDateTime.now()</span>
+<span class="fc" id="L80">                        .format(java.time.format.DateTimeFormatter.ofPattern(&quot;yyyyMMdd-HHmmss&quot;));</span>
+<span class="fc" id="L81">                Files.move(file, file.resolveSibling(file.getFileName() + &quot;.before-reset-&quot; + stamp),</span>
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+<span class="nc" id="L84">        } catch (IOException e) {</span>
+<span class="nc" id="L85">            throw new UncheckedIOException(&quot;Could not reset the question bank&quot;, e);</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">        return load().questions();</span>
+    }
+
+    private void write(QuestionJson.Bank bank) {
+        try {
+<span class="fc" id="L92">            Files.createDirectories(file.toAbsolutePath().getParent());</span>
+<span class="fc" id="L93">            Path tmp = file.resolveSibling(file.getFileName() + &quot;.tmp&quot;);</span>
+<span class="fc" id="L94">            Files.writeString(tmp, crypto.encrypt(QuestionJson.toJson(bank)), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L95">            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L96">        } catch (IOException e) {</span>
+<span class="nc" id="L97">            throw new UncheckedIOException(&quot;Could not save the question bank&quot;, e);</span>
+<span class="fc" id="L98">        }</span>
+<span class="fc" id="L99">    }</span>
 
     static String readDefaultResource() {
-<span class="fc" id="L68">        try (InputStream in = EncryptedQuestionRepository.class.getResourceAsStream(DEFAULT_RESOURCE)) {</span>
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">            if (in == null) {</span>
-<span class="nc" id="L70">                throw new IllegalStateException(&quot;Missing resource &quot; + DEFAULT_RESOURCE);</span>
+<span class="fc" id="L102">        try (InputStream in = EncryptedQuestionRepository.class.getResourceAsStream(DEFAULT_RESOURCE)) {</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">            if (in == null) {</span>
+<span class="nc" id="L104">                throw new IllegalStateException(&quot;Missing resource &quot; + DEFAULT_RESOURCE);</span>
             }
-<span class="fc" id="L72">            return new String(in.readAllBytes(), StandardCharsets.UTF_8);</span>
-<span class="nc" id="L73">        } catch (IOException e) {</span>
-<span class="nc" id="L74">            throw new UncheckedIOException(e);</span>
+<span class="fc" id="L106">            return new String(in.readAllBytes(), StandardCharsets.UTF_8);</span>
+<span class="nc" id="L107">        } catch (IOException e) {</span>
+<span class="nc" id="L108">            throw new UncheckedIOException(e);</span>
         }
     }
 }

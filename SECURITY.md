@@ -27,7 +27,13 @@ This is stated honestly here rather than claiming more than the design gives.
   `admin.properties`. The plain password is never written to disk (`PasswordHasher`). Password arrays are
   cleared from memory after use.
 - **Constant-time comparison** (`MessageDigest.isEqual`) so the check does not leak timing information.
-- **Brute-force protection:** 5 wrong passwords lock the login for 60 seconds.
+- **Brute-force protection:** 5 wrong passwords lock the login for 60 seconds. The count of wrong attempts and the
+  lockout time are stored in `admin.properties`, so closing and restarting the game does not give new attempts.
+- **Password bound to the question bank:** when the password is created, a random admin id is stored in
+  `admin.properties` and, encrypted, inside `questions.dat` (`security/BankOwner`). If `admin.properties` is deleted,
+  a new password cannot simply be created for the existing bank: the game first asks to reset the bank to the 42
+  built-in questions (the old file is kept as `questions.dat.before-reset-<time>`). A password file that belongs to a
+  different bank is refused at login. Setups from before this change are linked at their first successful login.
 - **Sessions:** a successful login returns an `AdminSession` with a random 192-bit token that **expires after
   15 minutes**. *Log out* ends the session and removes the question table (with the answers) from the screen.
 - **Changing the password** requires a valid session *and* the current password.
@@ -76,5 +82,7 @@ Even if a future screen forgot to ask for the password, the service would refuse
 `src/test/java/com/eduludo/security/SecurityTest.java` and `service/QuestionServiceTest.java` check:
 the hash-only storage, right and wrong passwords, weak-password rejection, one-time setup, the lockout and its
 expiry, session expiry, password change, encryption round-trip (including Hebrew text), tamper detection, a wrong key,
-and that every admin operation is refused without a valid session.
+and that every admin operation is refused without a valid session. `security/AdminBindingTest.java` checks the
+binding to the bank, the refused re-creation after a deleted password file and that the lockout survives a restart;
+`Controller/AdminControllerTest.java` checks the same through the question manager.
 

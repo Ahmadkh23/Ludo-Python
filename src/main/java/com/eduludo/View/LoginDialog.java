@@ -5,7 +5,6 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -91,7 +90,7 @@ public final class LoginDialog extends JDialog {
 
     /** Shows the dialog; returns true once {@code attempt} accepted the input. */
     public static boolean show(Component parent, boolean create, Function<char[][], String> attempt) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         LoginDialog d = new LoginDialog(owner, create, attempt);
         d.setVisible(true);
         return d.success;

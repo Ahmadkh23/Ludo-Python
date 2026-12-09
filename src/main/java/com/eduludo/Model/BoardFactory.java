@@ -45,6 +45,7 @@ public final class BoardFactory {
      */
     public static Board restore(Difficulty difficulty, List<GameSnapshot.SpecialSquare> specialSquares) {
         Board board = createLayout(difficulty);
+        requireLevelCounts(difficulty, specialSquares);
         for (GameSnapshot.SpecialSquare s : specialSquares) {
             Square square = board.square(new Cell(s.row(), s.col()));
             if (square == null || square.type() != SquareType.REGULAR || !board.trackCells().contains(square.cell())) {
@@ -58,6 +59,32 @@ public final class BoardFactory {
             }
         }
         return board;
+    }
+
+    /** Every level has a fixed number of each random square (B11); a save file with other numbers was edited. */
+    private static void requireLevelCounts(Difficulty difficulty, List<GameSnapshot.SpecialSquare> squares) {
+        int safe = 0;
+        int surprise = 0;
+        java.util.Map<QuestionLevel, Integer> questions = new java.util.EnumMap<>(QuestionLevel.class);
+        java.util.Set<Cell> cells = new java.util.HashSet<>();
+        for (GameSnapshot.SpecialSquare s : squares) {
+            if (!cells.add(new Cell(s.row(), s.col()))) {
+                throw new IllegalArgumentException("The saved board has two special squares on " + s.row() + "," + s.col());
+            }
+            switch (s.type()) {
+                case SAFE -> safe++;
+                case QUESTION -> questions.merge(s.level(), 1, Integer::sum);
+                default -> surprise++;
+            }
+        }
+        boolean questionsOk = true;
+        for (QuestionLevel level : QuestionLevel.values()) {
+            questionsOk &= questions.getOrDefault(level, 0) == difficulty.questionsPerLevel();
+        }
+        if (safe != difficulty.safeSquares() || surprise != difficulty.surpriseSquares() || !questionsOk) {
+            throw new IllegalArgumentException("The saved board does not have the special squares of the "
+                    + difficulty.displayName() + " level");
+        }
     }
 
     /** Builds only the fixed layout (tracks, START, ARROW and HOME squares) with no random squares. */

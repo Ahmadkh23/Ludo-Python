@@ -57,9 +57,10 @@ administration. <b>Iteration 2 adds:</b></p>
   <li>New look: redesigned board and menu, day/night switch, and <b>3D block characters</b> that move, talk and get knocked out on a capture.</li>
 </ul>
 
-<div class="box"><b>Verification summary.</b> 172 JUnit 5 tests and 13 Swing interaction checks pass (9 from Iteration 1, 4 new).
-Line coverage measured with JaCoCo: <b>94.7%</b> of the model, services, persistence and security code (SDP target: 80%)
-and 71.0% of all code including the Swing screens. The save → quit → resume → statistics flow was also run on screen in
+<div class="box"><b>Verification summary.</b> 211 JUnit 5 tests, 13 headless Swing interaction checks (9 from Iteration 1, 4 new) and 8 real-dialog
+checks on screen pass. Line coverage measured with JaCoCo: <b>94.7%</b> of the model, services, persistence and security
+code (SDP target: 80%), <b>79.6%</b> of all code including the Swing screens, and 74.2% of the controllers (up from 21.4%
+after the independent review). The save → quit → resume → statistics flow was also run on screen in
 the real application. <code>dist/EduLudo/EduLudo.exe</code> (Java bundled) was built and launched on computer 1;
 <span class="todo">the run of the submitted ZIP on a second computer is still to be recorded before submission.</span></div>
 
@@ -111,10 +112,10 @@ tests, runs <b>all JUnit 5 tests</b> and the <b>Swing interaction checks</b> und
   <tr><td>Computer (AI) checkbox</td><td>Optionally makes a seat a computer player.</td></tr>
   <tr><td>Roll dice / click a piece</td><td>Roll only on the player's turn; legal pieces are highlighted (and bounce); a legal piece walks to its square. Acting out of turn is rejected.</td></tr>
   <tr><td>Quit game <span class="new">NEW</span></td><td>Between turns: <b>Save and quit</b> / Quit without saving / Cancel. In the middle of a turn only quitting is offered, with the reason. Exit from the window asks the same.</td></tr>
-  <tr><td>Resume saved game <span class="new">NEW</span></td><td>Enabled only when a game is saved; its tooltip names the level, the players and the play time. Continues the game exactly where it stopped; the save is then used up.</td></tr>
-  <tr><td>Statistics <span class="new">NEW</span></td><td>Headline numbers and three reports (Players, Levels, Months) with a wins-per-player chart; “Show” filters by level.</td></tr>
+  <tr><td>Resume saved game <span class="new">NEW</span></td><td>Enabled only when a game is saved; its tooltip names the level, the players and the play time. Continues the game exactly where it stopped. The save file is kept while the resumed game is played (a crash does not lose it) and removed when the game ends or is left without saving.</td></tr>
+  <tr><td>Statistics <span class="new">NEW</span></td><td>Headline numbers and three reports (Players, Levels, Months) with a wins-per-player chart; “Show” filters by level. Only games actually played are counted (the sample rows of the course CSV template are left out); names are grouped ignoring case and spaces.</td></tr>
   <tr><td>Game history</td><td>Completed games with date, level, duration (HH:MM:SS) and ranking; filter by level.</td></tr>
-  <tr><td>Question manager</td><td>Admin password created on first use, then required (5 wrong attempts lock login for 60 s). List, search, add, edit, delete.</td></tr>
+  <tr><td>Question manager</td><td>Admin password created on first use, then required (5 wrong attempts lock login for 60 s; the lockout is kept on disk, so restarting the game does not reset it). The password is tied to the question bank: deleting <code>admin.properties</code> does not give a new admin access to the existing bank; the game first asks to reset the bank to the built-in questions (the old file is kept as a backup). List, search, add, edit, delete.</td></tr>
   <tr><td>Undo / Redo in the question manager <span class="new">NEW</span></td><td>Buttons and Ctrl+Z / Ctrl+Y. The tooltip says what will be undone (e.g. “Undo delete question #12”). Cleared at log-out.</td></tr>
   <tr><td>Day/night switch</td><td>Switches every screen between the light and the dark palette.</td></tr>
 </table>
@@ -135,7 +136,7 @@ tests, runs <b>all JUnit 5 tests</b> and the <b>Swing interaction checks</b> und
   <tr><td>Save between turns, resume later (even the next day)</td><td>Same board (the random safe/question/surprise squares too), same piece positions, same player to roll, same pending extra roll, bonus roll, sixes in a row and lost turns. The timer continues from the saved play time (the pause does not count); the history keeps the original start date.</td></tr>
   <tr><td>Quit while a question or a move choice is open</td><td>“Save and quit” is not offered; the dialog explains that a game can be saved between turns.</td></tr>
   <tr><td>Save again</td><td>The new save replaces the old one (one saved game at a time).</td></tr>
-  <tr><td>Saved file damaged or edited</td><td>Resuming shows the reason and offers to delete the file; the menu stays usable. Invalid content (unknown version, a special square on a START square, a position beyond the finish, a finishing order that does not match the pieces) is refused.</td></tr>
+  <tr><td>Saved file damaged or edited</td><td>Resuming shows the reason and offers to delete the file; the menu stays usable. Invalid content is refused: unknown version, a special square on a START square, duplicate cells, square counts that do not match the level, a position beyond the finish, a finishing order that does not match the pieces, a game that is already over, two players' pieces on the same unprotected square, or more than two sixes in a row.</td></tr>
   <tr><td>Statistics with an empty history / a level without games</td><td>Zeros and “-” in the headline cards, empty tables, “No wins on this level yet.” in the chart.</td></tr>
   <tr><td>Statistics ranking</td><td>Players by wins, then win rate, then average place; levels in Easy → Hard order; months newest first. Ties for “most wins” go to the alphabetically first name.</td></tr>
   <tr><td>Undo an add / edit / delete</td><td>The bank is exactly as before; a deleted question comes back with its own number and answers; Redo carries the change out again. A new change empties the Redo list.</td></tr>
@@ -161,7 +162,7 @@ tests, runs <b>all JUnit 5 tests</b> and the <b>Swing interaction checks</b> und
 <figure><img src="img/knockout.png"><figcaption>A capture as a knockout, frame by frame: burst, tumble back to the castle, dizzy landing, and the trash talk in speech bubbles</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (172, all passing) <span class="new">NEW</span></h3>
+<h3>Automated tests: JUnit 5 (211, all passing) <span class="new">NEW</span></h3>
 <p>All tests moved from the team's own runner to JUnit 5.11.4 and run in every build (<code>build.bat</code> stops if one
 fails). Output: <code>test-results/iteration2-junit-tests.txt</code>.</p>
 <table>
@@ -169,32 +170,39 @@ fails). Output: <code>test-results/iteration2-junit-tests.txt</code>.</p>
   <tr><td>Game rules and model</td><td>GameRulesTest (42), ModelValuesTest (10), BoardFactoryTest (8), PlayerAndPieceTest (7), SquareAndCellTest (7), Iteration1RegressionTest (5), BoardInvariantTest (4), ReviewRegressionTest (3), GameInvariantTest (2), CombinedValidationTest (2), DiceStrategyTest (8), ComputerPlayerTest (2)</td></tr>
   <tr><td>Persistence and security</td><td>PersistenceTest (11), MiniJsonTest (10), QuestionJsonAndPathsTest (6), SecurityTest (7), PasswordHasherTest (4), QuestionServiceTest (5)</td></tr>
   <tr><td><b>New in Iteration 2</b></td><td><b>GameSnapshotTest (8), JsonSavedGameRepositoryTest (4)</b> – Memento; <b>StatisticsReportTest (7)</b> – Template Method; <b>ReportTableAdapterTest (3)</b> – Adapter; <b>QuestionCommandTest (7)</b> – Command</td></tr>
+  <tr><td><b>Added after the independent review</b></td><td><b>AppControllerTest (12), AdminControllerTest (10)</b> – the controllers with their real screens, a window without a display and dialogs that answer automatically; <b>SnapshotValidationTest (5)</b>, <b>AdminBindingTest (5)</b>, <b>HistoryAndBankFilesTest (4)</b>, <b>AppStartupTest (2)</b>, <b>PlayerNamesTest (1)</b></td></tr>
 </table>
 
 <h3>Line coverage (JaCoCo 0.8.12) <span class="new">NEW</span></h3>
 <table>
   <tr><th>Package</th><th>Line coverage</th><th>Package</th><th>Line coverage</th></tr>
-  <tr><td>Model</td><td>97.9% (810/827)</td><td>service</td><td>88.9% (64/72)</td></tr>
-  <tr><td>Model.ai / Model.dice</td><td>100% / 100%</td><td>service.command</td><td>98.5% (65/66)</td></tr>
-  <tr><td>persistence</td><td>89.7% (445/496)</td><td>service.stats</td><td>99.1% (112/113)</td></tr>
-  <tr><td>security</td><td>89.5% (154/172)</td><td>View (Swing screens)</td><td>63.8% (2045/3204)</td></tr>
-  <tr><td>Controller</td><td>21.4% (72/337)</td><td>App (entry point)</td><td>0% (needs a display)</td></tr>
-  <tr><td colspan="2"><b>Model, services, persistence, security: 94.7% (1723/1819)</b> — SDP target 80% met</td><td colspan="2"><b>All code: 71.0% (3840/5412)</b></td></tr>
+  <tr><td>Model</td><td>97.7% (847/867)</td><td>service</td><td>98.8% (79/80)</td></tr>
+  <tr><td>Model.ai / Model.dice</td><td>100% / 100%</td><td>service.command</td><td>100% (66/66)</td></tr>
+  <tr><td>persistence</td><td>89.0% (493/554)</td><td>service.stats</td><td>99.2% (118/119)</td></tr>
+  <tr><td>security</td><td>89.9% (187/208)</td><td>View (Swing screens)</td><td>72.1% (2357/3271)</td></tr>
+  <tr><td>Controller</td><td>74.2% (270/364)</td><td>App (entry point)</td><td>22.6% (12/53)</td></tr>
+  <tr><td colspan="2"><b>Model, services, persistence, security: 94.7% (1863/1967)</b> — SDP target 80% met</td><td colspan="2"><b>All code: 79.6% (4502/5655)</b></td></tr>
 </table>
-<p class="small">Coverage counts the JUnit tests and the Swing interaction checks together. The controllers open modal
-dialogs and the main window, which headless tests cannot click; those paths were checked by the on-screen run below.
+<p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together.
+The controllers now receive the window and the dialogs from outside (<code>AppWindow</code>, <code>Prompter</code>), so
+AppControllerTest and AdminControllerTest drive them headless. GameController (50%) is mostly animation timing and the
+computer player's delays, which were checked on screen.
 HTML report: <code>test-results/coverage-html/index.html</code>.</p>
 
-<h3>Swing interaction checks (13, all passing)</h3>
-<p><code>verify-ui.bat</code> / <code>verify-ui.sh</code> drive the real Swing panels and controllers headless:
+<h3>Swing interaction checks (13 headless + 8 on screen, all passing)</h3>
+<p><code>build.bat</code> / <code>build.sh</code> (and <code>verify-ui.bat</code> / <code>verify-ui.sh</code>) drive the real
+Swing panels headless:
 Iteration1Check (9 checks, unchanged) and <b>Iteration2Check (4 new)</b>: the resume and statistics menu buttons; saving
 to disk and resuming into the real game screen and controller; the statistics screen with three adapted tables, tab
-switching and the level filter; the Undo/Redo buttons. Log: <code>test-results/iteration2-ui-checks.txt</code>.</p>
+switching and the level filter; the Undo/Redo buttons. <b>DialogDisplayCheck (8, new)</b> then opens the real dialogs from the real main window on the
+screen and answers them automatically: How to play, resuming a damaged save (and deleting it), an unreadable history in
+History and in Statistics, the crash message without a window, and a tampered question bank at start-up (restored).
+Log: <code>test-results/iteration2-ui-checks.txt</code>.</p>
 
 <h3>On-screen run of the real application <span class="new">NEW</span></h3>
 <p>On 30/11/2026 the real application (computer 1, Windows 11) was driven on screen with a fresh data folder:
 start a Medium game with four players → Quit game → <b>Save and quit</b> (file written, menu shown, “Resume saved game”
-enabled) → <b>Resume saved game</b> (same board and pieces, timer continued, save file deleted) → Quit without saving
+enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) → Quit without saving
 (no file written) → Statistics. The screenshots in section 4 marked “real application” come from this run.
 <code>dist/EduLudo/EduLudo.exe</code> was launched with a double-click and opened the main window.</p>
 
@@ -221,6 +229,17 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued, s
   <tr><td>Table headers were missing in screens drawn before the window is shown (found while making the report screenshots)</td><td>StatisticsPanel, AdminPanel and HistoryPanel attach the header themselves.</td></tr>
   <tr><td>A JSON file nested thousands of levels deep ended the parser with a StackOverflowError (PR #6)</td><td>MiniJson rejects nesting deeper than 64 levels with a clear error.</td></tr>
   <tr><td>Setup screen player-count dropdown had unreadable colours (PR #10)</td><td>Dropdown colours fixed for both palettes.</td></tr>
+  <tr><th colspan="2">Found by the independent review (06/12/2026) and fixed</th></tr>
+  <tr><td>BUG-01: every error/confirm dialog opened from the main menu crashed (a JFrame is not inside a window, so the owner lookup returned null)</td><td>All dialogs find their owner through <code>Theme.windowOf</code>, which accepts a window itself or null. Checked on screen by DialogDisplayCheck.</td></tr>
+  <tr><td>BUG-02: a damaged or edited save could be restored into an impossible game (game already over, shared unprotected squares, wrong square counts)</td><td><code>Game.restore</code> and <code>BoardFactory.restore</code> check these rules and refuse the file with the reason.</td></tr>
+  <tr><td>BUG-03: the sample rows of the course CSV template were counted as real games in the statistics</td><td>The history repository offers <code>findPlayed()</code>, which leaves the template rows out; the statistics use it.</td></tr>
+  <tr><td>BUG-04: deleting <code>admin.properties</code> let anyone create a new password and edit the existing bank</td><td>The bank stores the id of its admin (encrypted). Without the password file the bank must first be reset to the built-in questions; the old bank is kept as a backup file.</td></tr>
+  <tr><td>BUG-05: restarting the game reset the login lockout</td><td>Failed attempts and the lockout time are kept in <code>admin.properties</code>.</td></tr>
+  <tr><td>BUG-06: “Dana” and “dana ” were two different players in the standings</td><td>Names are grouped ignoring case and surrounding spaces; the newest spelling is shown.</td></tr>
+  <tr><td>BUG-07: unreadable history rows were skipped silently</td><td>The History screen says how many rows could not be read.</td></tr>
+  <tr><td>R-1: the save was deleted as soon as a game was resumed, so a crash lost it</td><td>The save is kept while the resumed game is played and removed when it ends or is left without saving.</td></tr>
+  <tr><td>Controllers 21% covered; <code>ReportTableAdapter.update()</code> not used</td><td>Window and dialogs are passed in (<code>AppWindow</code>, <code>Prompter</code>); 22 controller tests added. The statistics screen keeps its adapters and refreshes them with <code>update()</code>.</td></tr>
+  <tr><td>The board animation was not smooth (every frame redrew the whole board: 19 ms per frame, 50 ms on a 150% display)</td><td>The board is drawn once into an image at the screen's scale and reused; pieces move between squares at 60 frames per second. Measured: 3.5 ms per frame (9.7 ms at 150%).</td></tr>
 </table>
 
 <h3>Evidence per Iteration 2 task</h3>
@@ -230,8 +249,10 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued, s
   <tr><td>F2 Statistics service (Template Method)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest</td></tr>
   <tr><td>F3 Statistics screen (Adapter)</td><td>Omar Ahmad</td><td>ReportTableAdapterTest, Iteration2Check T2.2/T2.3</td></tr>
   <tr><td>F4 Undo/redo in the question manager (Command)</td><td>Kasem Hilf</td><td>QuestionCommandTest, Iteration2Check T2.4</td></tr>
-  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>172/172 tests, coverage report</td></tr>
+  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>211/211 tests, coverage report (94.7% logic, 79.6% all code)</td></tr>
   <tr><td>T2.6–T2.10 Visual redesign, characters, theme switch, JSON fix, invariant tests</td><td>All</td><td>PRs #5–#12, build and all checks green</td></tr>
+  <tr><td>T2.16 Fixes from the independent review (BUG-01…07, R-1, controller tests)</td><td>All</td><td>AppControllerTest, AdminControllerTest, SnapshotValidationTest, AdminBindingTest, HistoryAndBankFilesTest, PlayerNamesTest, AppStartupTest, DialogDisplayCheck</td></tr>
+  <tr><td>T2.17 Smooth and faster board drawing</td><td>Mohamad Amara</td><td>Frame time measured before/after (below); on-screen run</td></tr>
   <tr><td>T2.11 Executable</td><td>Kasem Hilf</td><td>EduLudo.exe launched on computer 1; second computer to do</td></tr>
 </table>
 

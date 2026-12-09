@@ -150,14 +150,14 @@ public final class StartPanel extends JPanel {
     /** Enables &quot;Resume saved game&quot; when a saved game exists; {@code description} says which game it is. */
     public void setSavedGame(boolean available, String description) {
 <span class="fc" id="L152">        resume.setEnabled(available);</span>
-<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        resume.setToolTipText(available ? &quot;Continue: &quot; + description</span>
-<span class="nc" id="L154">                : &quot;No saved game. Quit a game with \&quot;Save and quit\&quot; to continue it later.&quot;);</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        resume.setToolTipText(available ? &quot;Continue: &quot; + description</span>
+<span class="fc" id="L154">                : &quot;No saved game. Quit a game with \&quot;Save and quit\&quot; to continue it later.&quot;);</span>
 <span class="fc" id="L155">    }</span>
 
     public void setBankInfo(String text) {
-<span class="nc" id="L158">        bankInfo.setText(text);</span>
-<span class="nc" id="L159">        revalidate();</span>
-<span class="nc" id="L160">    }</span>
+<span class="fc" id="L158">        bankInfo.setText(text);</span>
+<span class="fc" id="L159">        revalidate();</span>
+<span class="fc" id="L160">    }</span>
 
     @Override
     protected void paintComponent(Graphics graphics) {

@@ -11,6 +11,7 @@ flowchart LR
     subgraph Controller["Controller (com.eduludo.Controller)"]
         AC[AppController] --> GC[GameController]
         AC --> ADC[AdminController]
+        AC -. "AppWindow, Prompter (injected)" .-> W[MainFrame, Dialogs]
     end
     subgraph Model["Model (com.eduludo.Model)"]
         G[Game] --> B[Board]
@@ -40,8 +41,11 @@ flowchart LR
 | **Controller** (`Controller`) | Receives user actions, calls the model, plays the computer seats, switches screens, saves history. | model, view, services |
 | **Service / security / persistence** | Question access rules, admin login, encryption, files. | model records |
 
-The model is fully tested without a UI (172 JUnit 5 tests and 13 Swing interaction checks; 94.7% line coverage of the
-model, services, persistence and security). The views never change the model directly.
+The model is fully tested without a UI (211 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks;
+94.7% line coverage of the model, services, persistence and security, 79.6% of all code). The views never change the
+model directly. The controllers receive the window (`View/AppWindow`, implemented by `MainFrame`) and the dialogs
+(`View/Prompter`, `Prompter.SWING` in the game) from outside, so tests drive them with a window that needs no display
+and dialogs that answer automatically.
 
 ## 2. Design patterns
 

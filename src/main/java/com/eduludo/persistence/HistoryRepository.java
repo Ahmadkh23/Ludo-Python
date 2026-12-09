@@ -16,5 +16,18 @@ public interface HistoryRepository {
 
     /** All games, newest first. */
     List<GameRecord> findAll();
+
+    /**
+     * The games that were really played, newest first: without example rows that came with the file (the course
+     * template has one). Used for the statistics.
+     */
+    default List<GameRecord> findPlayed() {
+        return findAll();
+    }
+
+    /** How many damaged rows the last {@link #findAll()} skipped (0 if none). */
+    default int skippedRows() {
+        return 0;
+    }
 }
 

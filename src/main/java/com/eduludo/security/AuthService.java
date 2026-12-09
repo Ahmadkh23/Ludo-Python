@@ -41,8 +41,7 @@ public final class AuthService {
     private final int iterations;
     private final Map<String, Instant> sessions = new HashMap<>();
     private final SecureRandom random = new SecureRandom();
-    private int failedAttempts;
-    private Instant lockedUntil = Instant.EPOCH;
+    private BankOwner bank;
 
     public AuthService(Path credentialsFile) {
         this(credentialsFile, Clock.systemUTC(), PasswordHasher.DEFAULT_ITERATIONS);
@@ -55,9 +54,22 @@ public final class AuthService {
         this.iterations = iterations;
     }
 
+    /** Links the password to the data it protects (see {@link BankOwner}). */
+    public synchronized void bindTo(BankOwner bank) {
+        this.bank = bank;
+    }
+
     /** True once an admin password exists. */
     public boolean isConfigured() {
         return Files.exists(credentialsFile);
+    }
+
+    /**
+     * True when the password file is gone but the question bank still belongs to an admin: a new password may only
+     * be set after the bank is reset to the original questions.
+     */
+    public synchronized boolean isPasswordFileMissing() {
+        return !isConfigured() && bank != null && bank.owner() != null;
     }
 
     /** Returns null if the password is acceptable, otherwise the reason. */
@@ -82,11 +94,22 @@ public final class AuthService {
         if (isConfigured()) {
             throw new SecurityException("An admin password already exists");
         }
+        if (isPasswordFileMissing()) {
+            throw new SecurityException("The admin password file is missing, but the question bank belongs to an "
+                    + "admin. A new password can only be set after the questions are reset to the original ones.");
+        }
         String problem = validateNewPassword(password);
         if (problem != null) {
             throw new IllegalArgumentException(problem);
         }
-        store(password);
+        String id = newId();
+        Properties p = new Properties();
+        p.setProperty("id", id);
+        setPassword(p, password);
+        save(p);
+        if (bank != null) {
+            bank.setOwner(id);
+        }
     }
 
     /**
@@ -96,27 +119,38 @@ public final class AuthService {
      */
     public synchronized AdminSession login(char[] password) {
         Instant now = clock.instant();
-        if (now.isBefore(lockedUntil)) {
-            long secs = Duration.between(now, lockedUntil).toSeconds() + 1;
-            throw new SecurityException("Too many wrong attempts. Try again in " + secs + " seconds.");
-        }
         if (!isConfigured()) {
             throw new SecurityException("No admin password has been set yet");
         }
         Properties p = load();
+        // The lockout is kept in the file, so restarting the game does not give five new attempts.
+        Instant lockedUntil = Instant.ofEpochMilli(Long.parseLong(p.getProperty("lockedUntil", "0")));
+        if (now.isBefore(lockedUntil)) {
+            long secs = Duration.between(now, lockedUntil).toSeconds() + 1;
+            throw new SecurityException("Too many wrong attempts. Try again in " + secs + " seconds.");
+        }
+        int failedAttempts = Integer.parseInt(p.getProperty("failedAttempts", "0"));
         byte[] salt = Base64.getDecoder().decode(p.getProperty("salt"));
         byte[] hash = Base64.getDecoder().decode(p.getProperty("hash"));
         int iters = Integer.parseInt(p.getProperty("iterations"));
         if (!PasswordHasher.verify(password, salt, iters, hash)) {
             failedAttempts++;
             if (failedAttempts >= MAX_ATTEMPTS) {
-                failedAttempts = 0;
-                lockedUntil = now.plus(LOCKOUT);
+                p.setProperty("failedAttempts", "0");
+                p.setProperty("lockedUntil", Long.toString(now.plus(LOCKOUT).toEpochMilli()));
+                save(p);
                 throw new SecurityException("Wrong password. Login is locked for " + LOCKOUT.toSeconds() + " seconds.");
             }
+            p.setProperty("failedAttempts", Integer.toString(failedAttempts));
+            save(p);
             throw new SecurityException("Wrong password (" + (MAX_ATTEMPTS - failedAttempts) + " attempts left).");
         }
-        failedAttempts = 0;
+        requireSameOwner(p);
+        if (failedAttempts != 0 || p.getProperty("lockedUntil") != null) {
+            p.remove("failedAttempts");
+            p.remove("lockedUntil");
+            save(p);
+        }
         byte[] tokenBytes = new byte[24];
         random.nextBytes(tokenBytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
@@ -167,18 +201,49 @@ public final class AuthService {
         if (problem != null) {
             throw new IllegalArgumentException(problem);
         }
-        store(newPassword);
+        setPassword(p, newPassword);
+        save(p);
     }
 
-    private void store(char[] password) {
+    /**
+     * The password file must belong to this question bank. A bank without an owner (made before owners were
+     * recorded) is linked to the admin at the first login.
+     */
+    private void requireSameOwner(Properties p) {
+        if (bank == null) {
+            return;
+        }
+        String owner = bank.owner();
+        String id = p.getProperty("id");
+        if (owner == null) {
+            if (id == null) {
+                id = newId();
+                p.setProperty("id", id);
+                save(p);
+            }
+            bank.setOwner(id);
+        } else if (!owner.equals(id)) {
+            throw new SecurityException("This admin password file does not belong to this question bank");
+        }
+    }
+
+    private String newId() {
+        byte[] bytes = new byte[16];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private void setPassword(Properties p, char[] password) {
         byte[] salt = PasswordHasher.newSalt();
         byte[] hash = PasswordHasher.hash(password, salt, iterations);
-        Properties p = new Properties();
         p.setProperty("algorithm", "PBKDF2WithHmacSHA256");
         p.setProperty("iterations", Integer.toString(iterations));
         p.setProperty("salt", Base64.getEncoder().encodeToString(salt));
         p.setProperty("hash", Base64.getEncoder().encodeToString(hash));
         Arrays.fill(hash, (byte) 0);
+    }
+
+    private void save(Properties p) {
         try {
             Files.createDirectories(credentialsFile.toAbsolutePath().getParent());
             Path tmp = credentialsFile.resolveSibling(credentialsFile.getFileName() + ".tmp");

@@ -124,7 +124,7 @@ public final class StatisticsPanel extends JPanel {
     public void show(Difficulty level, StatisticsService.Overview overview, List&lt;ReportTableAdapter&lt;?&gt;&gt; tables,
                      List&lt;PlayerStandingsReport.Row&gt; standings) {
 <span class="fc" id="L126">        updating = true;</span>
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        filter.setSelectedIndex(level == null ? 0 : level.ordinal() + 1);</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        filter.setSelectedIndex(level == null ? 0 : level.ordinal() + 1);</span>
 <span class="fc" id="L128">        updating = false;</span>
 <span class="fc" id="L129">        games.setText(String.valueOf(overview.games()));</span>
 <span class="fc" id="L130">        totalTime.setText(GameRecord.formatSeconds(overview.totalSeconds()));</span>
@@ -236,7 +236,7 @@ public final class StatisticsPanel extends JPanel {
 <span class="fc" id="L236">        }</span>
 
         void setRows(List&lt;PlayerStandingsReport.Row&gt; rows) {
-<span class="pc bpc" id="L239" title="1 of 2 branches missed.">            this.rows = rows.stream().filter(r -&gt; r.wins() &gt; 0).limit(MAX_BARS).toList();</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">            this.rows = rows.stream().filter(r -&gt; r.wins() &gt; 0).limit(MAX_BARS).toList();</span>
 <span class="fc" id="L240">            repaint();</span>
 <span class="fc" id="L241">        }</span>
 

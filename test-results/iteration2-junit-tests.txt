@@ -1,4 +1,4 @@
-EduLudo Iteration 2 - JUnit 5 test run (30/11/2026 09:22, openjdk version "21.0.11" 2026-04-21 LTS)
+EduLudo Iteration 2 - JUnit 5 test run (06/12/2026 21:50, openjdk version "21.0.11" 2026-04-21 LTS)
 Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4)
 
 ╷
@@ -60,6 +60,19 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ anAdjacentBlockDoesNotOfferAZeroLengthMove() ✔
 │  │  ├─ aFullMoveTakesPriorityOverAPartialBlockedMove() ✔
 │  │  └─ boostMultipliesTheNormalDieByNMinusOne() ✔
+│  ├─ AppControllerTest ✔
+│  │  ├─ theStatisticsScreenOpensAndTheLevelFilterWorks() ✔
+│  │  ├─ aValidSetupStartsTheGame() ✔
+│  │  ├─ unreadableStatisticsAreReportedAndTheScreenStillOpens() ✔
+│  │  ├─ aDamagedSaveIsExplainedAndDeletedWhenThePlayerAgrees() ✔
+│  │  ├─ skippedHistoryRowsAreReported() ✔
+│  │  ├─ anUnreadableHistoryIsReportedAndTheScreenStillOpens() ✔
+│  │  ├─ invalidPlayersAreRefusedWithTheReason() ✔
+│  │  ├─ resumingWithoutASavedGameSaysSo() ✔
+│  │  ├─ aDamagedSaveIsKeptWhenThePlayerSaysNo() ✔
+│  │  ├─ theMainMenuOpensWithAllScreensRegistered() ✔
+│  │  ├─ howToPlayOpensTheRules() ✔
+│  │  └─ aSavedGameContinuesOnTheGameScreenAndTheSaveIsKeptWhilePlaying() ✔
 │  ├─ QuestionJsonAndPathsTest ✔
 │  │  ├─ levelNamesAreCaseInsensitiveAndTopicIsOptional() ✔
 │  │  ├─ theRootMustBeAnArrayOfObjects() ✔
@@ -67,48 +80,6 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ historyIsEmptyWhenNoGameWasPlayedYet() ✔
 │  │  ├─ theDataFolderCanBeOverriddenWithASystemProperty() ✔
 │  │  └─ dataFilesLiveInsideTheBaseFolder() ✔
-│  ├─ PasswordHasherTest ✔
-│  │  ├─ hashingIsRepeatableForTheSameSaltAndIterations() ✔
-│  │  ├─ theSaltAndIterationCountChangeTheHash() ✔
-│  │  ├─ theRightPasswordVerifiesAndAWrongOneDoesNot() ✔
-│  │  └─ encryptingTheSameTextTwiceGivesDifferentCiphertext() ✔
-│  ├─ ReportTableAdapterTest ✔
-│  │  ├─ oneAdapterClassServesEveryReport() ✔
-│  │  ├─ updateRecomputesTheRowsAndTellsTheTable() ✔
-│  │  └─ theAdapterAnswersTableQuestionsFromTheReport() ✔
-│  ├─ GameInvariantTest ✔
-│  │  ├─ aGameRecordAlwaysRanksEveryPlayerOnce() ✔
-│  │  └─ theRulesHoldAfterEveryActionOfCompleteGames() ✔
-│  ├─ PersistenceTest ✔
-│  │  ├─ questionsAreStoredEncryptedAndCreatedFromDefaultsOnFirstRun() ✔
-│  │  ├─ historyIsSavedAndReadBackNewestFirst() ✔
-│  │  ├─ anEmptyHistoryFileGetsItsHeaderBackInsteadOfFailingForever() ✔
-│  │  ├─ aDamagedHistoryLineIsSkipped() ✔
-│  │  ├─ aMismatchedHistoryHeaderIsNotOverwritten() ✔
-│  │  ├─ jsonRoundTripsAllValueTypes() ✔
-│  │  ├─ courseHistoryNeedsTwoNamesAndCsvSafeNames() ✔
-│  │  ├─ aHistoryFileSavedByExcelWithAByteOrderMarkIsStillUsable() ✔
-│  │  ├─ theDefaultQuestionBankIsValidAndLargeEnough() ✔
-│  │  ├─ firstRunStartsTheHistoryFromTheBundledLecturerCsv() ✔
-│  │  └─ attachedCourseTemplateSampleIsRead() ✔
-│  ├─ BoardFactoryTest ✔
-│  │  ├─ trackSizesAre52Then64Then72() ✔
-│  │  ├─ pathLengthsMatchTheSpecification() ✔
-│  │  ├─ everyPathIsContinuousUniqueAndInsideTheGrid() ✔
-│  │  ├─ randomSquaresChangeBetweenGamesButNeverReplaceFixedSquares() ✔
-│  │  ├─ eachColourHasItsOwnArrowsOnItsPathAndItsOwnFinish() ✔
-│  │  ├─ protectionRulesFollowTheSpecification() ✔
-│  │  ├─ fixedSquareCountsPerLevel() ✔
-│  │  └─ startSquaresAreOwnedAndInTheCornerOnMediumAndHard() ✔
-│  ├─ DiceStrategyTest ✔
-│  │  ├─ diceRollWithoutAMultiplierReportsNoMultiplierAndStepsEqualNormal() ✔
-│  │  ├─ diceRollWithAMultiplierComputesTheRightStepsAndDescription() ✔
-│  │  ├─ rollNeverExceedsTheDiesFaceCount() ✔
-│  │  ├─ ultraBoostDiceHasSixFacesAllReachable() ✔
-│  │  ├─ oneStepIsDescribedInSingular() ✔
-│  │  ├─ boostDiceHasThreeFacesAllReachable() ✔
-│  │  ├─ diceRollSixIsDetectedOnlyFromTheNormalFace() ✔
-│  │  └─ normalDiceHasSixFacesAllReachable() ✔
 │  ├─ GameSnapshotTest ✔
 │  │  ├─ theTimerContinuesFromTheSavedPlayTimeAndTheStartDateIsKept() ✔
 │  │  ├─ aRestoredGameHasExactlyTheStateThatWasSaved() ✔
@@ -136,9 +107,6 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ blockedOnlyMoveMustStopBeforeBlock() ✔
 │  │  ├─ homeLaneUsesNormalWhenMultiplierZero() ✔
 │  │  └─ oddOpponentSurpriseRoundsUp() ✔
-│  ├─ ComputerPlayerTest ✔
-│  │  ├─ computerOnlyGamesAlwaysFinishOnEveryLevel() ✔
-│  │  └─ computerAnswersMatchTheConfiguredAccuracy() ✔
 │  ├─ QuestionCommandTest ✔
 │  │  ├─ theHistoryHasALimitAndCanBeCleared() ✔
 │  │  ├─ commandsUseTheCurrentSessionSoALoggedOutAdminCannotUndo() ✔
@@ -180,38 +148,115 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ allStringEscapesAreDecoded() ✔
 │  │  ├─ emptyContainersAndNestedValuesParse() ✔
 │  │  └─ controlCharactersAreEscapedWhenWriting() ✔
+│  ├─ ModelValuesTest ✔
+│  │  ├─ questionAnswersCannotBeChangedAfterCreation() ✔
+│  │  ├─ coloursAreSeatedClockwiseFromRed() ✔
+│  │  ├─ aValidQuestionIsTrimmedAndKnowsItsCorrectAnswer() ✔
+│  │  ├─ difficultySettingsMatchTheSpecification() ✔
+│  │  ├─ eachDifficultyUsesTheRightMultiplierDie() ✔
+│  │  ├─ invalidQuestionsAreRejectedByTheRecord() ✔
+│  │  ├─ questionLevelsMoveOneTwoOrThreeSteps() ✔
+│  │  ├─ withIdKeepsEverythingElse() ✔
+│  │  ├─ durationsAreFormattedAsMinutesOrHours() ✔
+│  │  └─ theGameRecordNamesTheWinnerAndCopiesTheRanking() ✔
+│  ├─ SnapshotValidationTest ✔
+│  │  ├─ thereAreAtMostTwoSixesInARow() ✔
+│  │  ├─ twoPlayersCannotShareAnUnprotectedSquare() ✔
+│  │  ├─ aFinishedPlayerMustBeInTheFinishingOrder() ✔
+│  │  ├─ theBoardMustHaveTheSquaresOfItsLevel() ✔
+│  │  └─ theUnchangedSnapshotIsAccepted() ✔
+│  ├─ PasswordHasherTest ✔
+│  │  ├─ hashingIsRepeatableForTheSameSaltAndIterations() ✔
+│  │  ├─ theSaltAndIterationCountChangeTheHash() ✔
+│  │  ├─ theRightPasswordVerifiesAndAWrongOneDoesNot() ✔
+│  │  └─ encryptingTheSameTextTwiceGivesDifferentCiphertext() ✔
+│  ├─ ReportTableAdapterTest ✔
+│  │  ├─ oneAdapterClassServesEveryReport() ✔
+│  │  ├─ updateRecomputesTheRowsAndTellsTheTable() ✔
+│  │  └─ theAdapterAnswersTableQuestionsFromTheReport() ✔
+│  ├─ GameInvariantTest ✔
+│  │  ├─ aGameRecordAlwaysRanksEveryPlayerOnce() ✔
+│  │  └─ theRulesHoldAfterEveryActionOfCompleteGames() ✔
+│  ├─ PersistenceTest ✔
+│  │  ├─ questionsAreStoredEncryptedAndCreatedFromDefaultsOnFirstRun() ✔
+│  │  ├─ historyIsSavedAndReadBackNewestFirst() ✔
+│  │  ├─ anEmptyHistoryFileGetsItsHeaderBackInsteadOfFailingForever() ✔
+│  │  ├─ aDamagedHistoryLineIsSkipped() ✔
+│  │  ├─ aMismatchedHistoryHeaderIsNotOverwritten() ✔
+│  │  ├─ jsonRoundTripsAllValueTypes() ✔
+│  │  ├─ courseHistoryNeedsTwoNamesAndCsvSafeNames() ✔
+│  │  ├─ aHistoryFileSavedByExcelWithAByteOrderMarkIsStillUsable() ✔
+│  │  ├─ theDefaultQuestionBankIsValidAndLargeEnough() ✔
+│  │  ├─ firstRunStartsTheHistoryFromTheBundledLecturerCsv() ✔
+│  │  └─ attachedCourseTemplateSampleIsRead() ✔
+│  ├─ PlayerNamesTest ✔
+│  │  └─ namesThatDifferOnlyInCapitalLettersAreOnePlayer() ✔
+│  ├─ BoardFactoryTest ✔
+│  │  ├─ trackSizesAre52Then64Then72() ✔
+│  │  ├─ pathLengthsMatchTheSpecification() ✔
+│  │  ├─ everyPathIsContinuousUniqueAndInsideTheGrid() ✔
+│  │  ├─ randomSquaresChangeBetweenGamesButNeverReplaceFixedSquares() ✔
+│  │  ├─ eachColourHasItsOwnArrowsOnItsPathAndItsOwnFinish() ✔
+│  │  ├─ protectionRulesFollowTheSpecification() ✔
+│  │  ├─ fixedSquareCountsPerLevel() ✔
+│  │  └─ startSquaresAreOwnedAndInTheCornerOnMediumAndHard() ✔
+│  ├─ DiceStrategyTest ✔
+│  │  ├─ diceRollWithoutAMultiplierReportsNoMultiplierAndStepsEqualNormal() ✔
+│  │  ├─ diceRollWithAMultiplierComputesTheRightStepsAndDescription() ✔
+│  │  ├─ rollNeverExceedsTheDiesFaceCount() ✔
+│  │  ├─ ultraBoostDiceHasSixFacesAllReachable() ✔
+│  │  ├─ oneStepIsDescribedInSingular() ✔
+│  │  ├─ boostDiceHasThreeFacesAllReachable() ✔
+│  │  ├─ diceRollSixIsDetectedOnlyFromTheNormalFace() ✔
+│  │  └─ normalDiceHasSixFacesAllReachable() ✔
+│  ├─ AdminControllerTest ✔
+│  │  ├─ aRefusedChangeShowsTheReason() ✔
+│  │  ├─ thePasswordCanBeChanged() ✔
+│  │  ├─ anExpiredSessionSendsTheAdminBackToTheMenu() ✔
+│  │  ├─ aWrongPasswordKeepsTheManagerClosed() ✔
+│  │  ├─ deleteUndoRedoAndLogoutGoThroughTheCommandHistory() ✔
+│  │  ├─ aDeletedPasswordFileDoesNotGiveAccessToTheChangedQuestions() ✔
+│  │  ├─ deletingNeedsAConfirmation() ✔
+│  │  ├─ aCancelledEditorChangesNothing() ✔
+│  │  ├─ theFirstVisitCreatesThePasswordAndOpensTheManager() ✔
+│  │  └─ addingAndEditingUseTheEditorAndCanBeUndone() ✔
+│  ├─ AdminBindingTest ✔
+│  │  ├─ theLockoutSurvivesARestart() ✔
+│  │  ├─ aPasswordFileFromAnotherBankIsRefused() ✔
+│  │  ├─ creatingThePasswordMakesTheAdminTheOwnerOfTheBank() ✔
+│  │  ├─ anOlderSetupIsLinkedToTheBankAtTheFirstLogin() ✔
+│  │  └─ aDeletedPasswordFileCannotBeRecreatedWhileTheBankBelongsToAnAdmin() ✔
+│  ├─ HistoryAndBankFilesTest ✔
+│  │  ├─ theCourseExampleRowIsNotCountedInTheStatistics() ✔
+│  │  ├─ aBankInTheOldFormatIsStillRead() ✔
+│  │  ├─ damagedRowsAreSkippedAndCounted() ✔
+│  │  └─ theQuestionBankKeepsItsOwnerEncryptedAndCanBeReset() ✔
+│  ├─ AppStartupTest ✔
+│  │  ├─ theGameDoesNotStartWhenTheRestoreIsRefused() ✔
+│  │  └─ aTamperedQuestionBankOffersToRestoreTheOriginalQuestions() ✔
+│  ├─ ComputerPlayerTest ✔
+│  │  ├─ computerOnlyGamesAlwaysFinishOnEveryLevel() ✔
+│  │  └─ computerAnswersMatchTheConfiguredAccuracy() ✔
 │  ├─ BoardInvariantTest ✔
 │  │  ├─ surpriseWeightsCoverExactlyOneHundredPercent() ✔
 │  │  ├─ everyPathIsContinuousUniqueAndEndsOnItsOwnHomeSquares() ✔
 │  │  ├─ randomSquaresChangeEveryGameButNeverReplaceAFixedSquare() ✔
 │  │  └─ theFixedLayoutMatchesEveryLevel() ✔
-│  ├─ CombinedValidationTest ✔
-│  │  ├─ csvSafeNameBoundary() ✔
-│  │  └─ completedMatchSavesAndReloadsCourseCsv() ✔
-│  └─ ModelValuesTest ✔
-│     ├─ questionAnswersCannotBeChangedAfterCreation() ✔
-│     ├─ coloursAreSeatedClockwiseFromRed() ✔
-│     ├─ aValidQuestionIsTrimmedAndKnowsItsCorrectAnswer() ✔
-│     ├─ difficultySettingsMatchTheSpecification() ✔
-│     ├─ eachDifficultyUsesTheRightMultiplierDie() ✔
-│     ├─ invalidQuestionsAreRejectedByTheRecord() ✔
-│     ├─ questionLevelsMoveOneTwoOrThreeSteps() ✔
-│     ├─ withIdKeepsEverythingElse() ✔
-│     ├─ durationsAreFormattedAsMinutesOrHours() ✔
-│     └─ theGameRecordNamesTheWinnerAndCopiesTheRanking() ✔
+│  └─ CombinedValidationTest ✔
+│     ├─ csvSafeNameBoundary() ✔
+│     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 2109 ms
-[        26 containers found      ]
+Test run finished after 10657 ms
+[        33 containers found      ]
 [         0 containers skipped    ]
-[        26 containers started    ]
+[        33 containers started    ]
 [         0 containers aborted    ]
-[        26 containers successful ]
+[        33 containers successful ]
 [         0 containers failed     ]
-[       172 tests found           ]
+[       211 tests found           ]
 [         0 tests skipped         ]
-[       172 tests started         ]
+[       211 tests started         ]
 [         0 tests aborted         ]
-[       172 tests successful      ]
+[       211 tests successful      ]
 [         0 tests failed          ]
-

@@ -11,7 +11,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 /** The application window. Screens are switched with a CardLayout. */
-public final class MainFrame extends JFrame {
+public final class MainFrame extends JFrame implements AppWindow {
 
     private static final long serialVersionUID = 1L;
 
@@ -22,48 +22,65 @@ public final class MainFrame extends JFrame {
     public static final String ADMIN = &quot;admin&quot;;
     public static final String STATISTICS = &quot;statistics&quot;;
 
-<span class="nc" id="L25">    private final CardLayout cards = new CardLayout();</span>
-<span class="nc" id="L26">    private final JPanel root = new JPanel(cards);</span>
+<span class="fc" id="L25">    private final CardLayout cards = new CardLayout();</span>
+<span class="fc" id="L26">    private final JPanel root = new JPanel(cards);</span>
 
     public MainFrame(Runnable onCloseRequest) {
-<span class="nc" id="L29">        super(&quot;EduLudo - Educational Ludo&quot;);</span>
-<span class="nc" id="L30">        Theme.installSwingDefaults();</span>
-<span class="nc" id="L31">        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);</span>
-<span class="nc" id="L32">        addWindowListener(new WindowAdapter() {</span>
+<span class="fc" id="L29">        super(&quot;EduLudo - Educational Ludo&quot;);</span>
+<span class="fc" id="L30">        Theme.installSwingDefaults();</span>
+<span class="fc" id="L31">        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);</span>
+<span class="fc" id="L32">        addWindowListener(new WindowAdapter() {</span>
             @Override
             public void windowClosing(WindowEvent e) {
 <span class="nc" id="L35">                onCloseRequest.run();</span>
 <span class="nc" id="L36">            }</span>
         });
-<span class="nc" id="L38">        root.setBackground(Theme.BACKGROUND);</span>
-<span class="nc" id="L39">        setContentPane(root);</span>
-<span class="nc" id="L40">        fitToScreen();</span>
-<span class="nc" id="L41">        setIconImage(AppIcon.create(64));</span>
-<span class="nc" id="L42">    }</span>
+<span class="fc" id="L38">        root.setBackground(Theme.BACKGROUND);</span>
+<span class="fc" id="L39">        setContentPane(root);</span>
+<span class="fc" id="L40">        fitToScreen();</span>
+<span class="fc" id="L41">        setIconImage(AppIcon.create(64));</span>
+<span class="fc" id="L42">    }</span>
 
     /**
      * Uses 1280x860 when it fits, otherwise the usable screen area (laptops with display scaling are often smaller),
      * so the window never opens larger than the screen.
      */
     private void fitToScreen() {
-<span class="nc" id="L49">        Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();</span>
-<span class="nc" id="L50">        int width = Math.min(1280, usable.width);</span>
-<span class="nc" id="L51">        int height = Math.min(860, usable.height);</span>
-<span class="nc" id="L52">        setMinimumSize(new Dimension(Math.min(900, width), Math.min(640, height)));</span>
-<span class="nc" id="L53">        setSize(width, height);</span>
-<span class="nc" id="L54">        setLocationRelativeTo(null);</span>
-<span class="nc bnc" id="L55" title="All 4 branches missed.">        if (width &lt; 1280 || height &lt; 860) {</span>
-<span class="nc" id="L56">            setExtendedState(MAXIMIZED_BOTH);</span>
+<span class="fc" id="L49">        Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();</span>
+<span class="fc" id="L50">        int width = Math.min(1280, usable.width);</span>
+<span class="fc" id="L51">        int height = Math.min(860, usable.height);</span>
+<span class="fc" id="L52">        setMinimumSize(new Dimension(Math.min(900, width), Math.min(640, height)));</span>
+<span class="fc" id="L53">        setSize(width, height);</span>
+<span class="fc" id="L54">        setLocationRelativeTo(null);</span>
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        if (width &lt; 1280 || height &lt; 860) {</span>
+<span class="fc" id="L56">            setExtendedState(MAXIMIZED_BOTH);</span>
         }
-<span class="nc" id="L58">    }</span>
+<span class="fc" id="L58">    }</span>
 
+    @Override
     public void addScreen(String name, JPanel panel) {
-<span class="nc" id="L61">        root.add(panel, name);</span>
-<span class="nc" id="L62">    }</span>
+<span class="fc" id="L62">        root.add(panel, name);</span>
+<span class="fc" id="L63">    }</span>
 
+    @Override
     public void show(String name) {
-<span class="nc" id="L65">        cards.show(root, name);</span>
-<span class="nc" id="L66">    }</span>
+<span class="fc" id="L67">        cards.show(root, name);</span>
+<span class="fc" id="L68">    }</span>
+
+    @Override
+    public void open() {
+<span class="nc" id="L72">        setVisible(true);</span>
+<span class="nc" id="L73">    }</span>
+
+    @Override
+    public void close() {
+<span class="nc" id="L77">        dispose();</span>
+<span class="nc" id="L78">    }</span>
+
+    @Override
+    public java.awt.Component component() {
+<span class="fc" id="L82">        return this;</span>
+    }
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

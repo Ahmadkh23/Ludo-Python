@@ -24,7 +24,7 @@ import java.util.Random;
  *   <li>The bank must keep at least {@value #MIN_TOTAL} questions and at least one question per level.</li>
  * </ul>
  */
-public final class QuestionService implements QuestionProvider {
+public final class QuestionService implements QuestionProvider, com.eduludo.security.BankOwner {
 
     public static final int MIN_TOTAL = 30;
 
@@ -70,6 +70,33 @@ public final class QuestionService implements QuestionProvider {
             counts.merge(q.level(), 1, Integer::sum);
         }
         return counts;
+    }
+
+    // ------------------------------------------------------------ owner of the bank
+
+    @Override
+    public synchronized String owner() {
+        return repository.owner();
+    }
+
+    @Override
+    public synchronized void setOwner(String ownerId) {
+        repository.setOwner(ownerId);
+    }
+
+    /**
+     * Used when the admin password file is missing: puts back the original questions (the changed bank is kept as
+     * a backup file) and removes the owner, so a new admin password can be set. The changed questions stay
+     * protected, because they are not opened for the new admin.
+     *
+     * @throws SecurityException unless the password file is really missing
+     */
+    public synchronized void resetForNewAdmin() {
+        if (!auth.isPasswordFileMissing()) {
+            throw new SecurityException("The question bank can only be reset this way when the admin password file is missing");
+        }
+        questions = new ArrayList<>(repository.resetToDefaults());
+        bags.clear();
     }
 
     // ------------------------------------------------------------ admin access

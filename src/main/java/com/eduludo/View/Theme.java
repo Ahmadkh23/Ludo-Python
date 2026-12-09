@@ -197,9 +197,12 @@ public final class Theme {
         DARK_COLORS.put(name, color);
     }
 
-    /** Shows a modal dialog with a soft theme-colored dim over its owner. */
+    /**
+     * Shows a modal dialog with a soft theme-colored dim over its owner. The owner may be a window, a component
+     * inside one, or null (no owner, for example while the game starts): then the dialog is shown without a dim.
+     */
     public static void showDimmed(Component owner, javax.swing.JDialog dialog) {
-        java.awt.Window window = owner instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(owner);
+        java.awt.Window window = windowOf(owner);
         if (window instanceof javax.swing.RootPaneContainer root) {
             Component oldGlass = root.getGlassPane();
             JPanel overlay = new JPanel();
@@ -216,6 +219,17 @@ public final class Theme {
         } else {
             dialog.setVisible(true);
         }
+    }
+
+    /**
+     * The window a component belongs to: the component itself if it is a window, its window if it is inside one,
+     * otherwise null. ({@code SwingUtilities.getWindowAncestor} alone returns null for a window and fails for null.)
+     */
+    public static java.awt.Window windowOf(Component component) {
+        if (component == null) {
+            return null;
+        }
+        return component instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(component);
     }
 
     private Theme() {

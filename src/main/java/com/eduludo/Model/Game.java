@@ -332,6 +332,18 @@ public final class Game {
             }
             game.finishOrder.add(finished);
         }
+        long finished = game.players.stream().filter(Player::hasFinished).count();
+        if (finished != game.finishOrder.size()) {
+            throw new IllegalArgumentException("A player who has finished is missing from the saved finishing order");
+        }
+        if (game.players.size() - finished < 2) {
+            throw new IllegalArgumentException("The saved game is already over");
+        }
+        game.requireNoSharedUnprotectedSquares();
+        if (snapshot.consecutiveSixes() < 0 || snapshot.consecutiveSixes() > 2) {
+            throw new IllegalArgumentException("Invalid number of sixes in a row: " + snapshot.consecutiveSixes()
+                    + " (the third six ends the turn, so it is 0 to 2)");
+        }
         game.currentIndex = snapshot.currentPlayer();
         if (game.currentPlayer().hasFinished()) {
             throw new IllegalArgumentException("The saved current player has already finished");
@@ -345,6 +357,27 @@ public final class Game {
         game.phase = Phase.WAITING_FOR_ROLL;
         game.resumed = true;
         return game;
+    }
+
+    /**
+     * In a real game pieces of two players never stand on the same unprotected square (the second one captures the
+     * first, and a Double Block cannot be landed on). A save file that breaks this was edited by hand.
+     */
+    private void requireNoSharedUnprotectedSquares() {
+        for (Player p : players) {
+            for (Piece piece : p.pieces()) {
+                Square square = squareOf(piece);
+                if (square == null || square.isProtected()) {
+                    continue;
+                }
+                for (Player other : players) {
+                    if (other != p && countAt(other, square.cell()) > 0) {
+                        throw new IllegalArgumentException("Pieces of " + p.name() + " and " + other.name()
+                                + " stand on the same unprotected square");
+                    }
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ actions

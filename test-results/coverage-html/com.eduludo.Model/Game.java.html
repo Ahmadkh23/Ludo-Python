@@ -170,12 +170,12 @@ public final class Game {
 
     /** The cell a piece stands on, or null while it is in its castle. */
     public Cell cellOf(Piece piece) {
-<span class="pc bpc" id="L173" title="1 of 2 branches missed.">        return piece.isInCastle() ? null : board.path(piece.owner().color()).get(piece.position());</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        return piece.isInCastle() ? null : board.path(piece.owner().color()).get(piece.position());</span>
     }
 
     public Square squareOf(Piece piece) {
 <span class="fc" id="L177">        Cell c = cellOf(piece);</span>
-<span class="pc bpc" id="L178" title="1 of 2 branches missed.">        return c == null ? null : board.square(c);</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        return c == null ? null : board.square(c);</span>
     }
 
     /** All pieces (of every player) currently standing on the cell. */
@@ -332,417 +332,450 @@ public final class Game {
             }
 <span class="fc" id="L333">            game.finishOrder.add(finished);</span>
 <span class="fc" id="L334">        }</span>
-<span class="fc" id="L335">        game.currentIndex = snapshot.currentPlayer();</span>
-<span class="pc bpc" id="L336" title="1 of 2 branches missed.">        if (game.currentPlayer().hasFinished()) {</span>
-<span class="nc" id="L337">            throw new IllegalArgumentException(&quot;The saved current player has already finished&quot;);</span>
+<span class="fc" id="L335">        long finished = game.players.stream().filter(Player::hasFinished).count();</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">        if (finished != game.finishOrder.size()) {</span>
+<span class="fc" id="L337">            throw new IllegalArgumentException(&quot;A player who has finished is missing from the saved finishing order&quot;);</span>
         }
-<span class="fc" id="L339">        game.consecutiveSixes = snapshot.consecutiveSixes();</span>
-<span class="fc" id="L340">        game.extraTurnOwed = snapshot.extraTurnOwed();</span>
-<span class="fc" id="L341">        game.bonusRollPending = snapshot.bonusRollPending();</span>
-<span class="fc" id="L342">        game.bonusRollActive = snapshot.bonusRollActive();</span>
-<span class="fc" id="L343">        game.startedAt = snapshot.startedAtMillis();</span>
-<span class="fc" id="L344">        game.timeOrigin = clock.getAsLong() - snapshot.elapsedSeconds() * 1000;</span>
-<span class="fc" id="L345">        game.phase = Phase.WAITING_FOR_ROLL;</span>
-<span class="fc" id="L346">        game.resumed = true;</span>
-<span class="fc" id="L347">        return game;</span>
+<span class="pc bpc" id="L339" title="1 of 2 branches missed.">        if (game.players.size() - finished &lt; 2) {</span>
+<span class="nc" id="L340">            throw new IllegalArgumentException(&quot;The saved game is already over&quot;);</span>
+        }
+<span class="fc" id="L342">        game.requireNoSharedUnprotectedSquares();</span>
+<span class="fc bfc" id="L343" title="All 4 branches covered.">        if (snapshot.consecutiveSixes() &lt; 0 || snapshot.consecutiveSixes() &gt; 2) {</span>
+<span class="fc" id="L344">            throw new IllegalArgumentException(&quot;Invalid number of sixes in a row: &quot; + snapshot.consecutiveSixes()</span>
+                    + &quot; (the third six ends the turn, so it is 0 to 2)&quot;);
+        }
+<span class="fc" id="L347">        game.currentIndex = snapshot.currentPlayer();</span>
+<span class="pc bpc" id="L348" title="1 of 2 branches missed.">        if (game.currentPlayer().hasFinished()) {</span>
+<span class="nc" id="L349">            throw new IllegalArgumentException(&quot;The saved current player has already finished&quot;);</span>
+        }
+<span class="fc" id="L351">        game.consecutiveSixes = snapshot.consecutiveSixes();</span>
+<span class="fc" id="L352">        game.extraTurnOwed = snapshot.extraTurnOwed();</span>
+<span class="fc" id="L353">        game.bonusRollPending = snapshot.bonusRollPending();</span>
+<span class="fc" id="L354">        game.bonusRollActive = snapshot.bonusRollActive();</span>
+<span class="fc" id="L355">        game.startedAt = snapshot.startedAtMillis();</span>
+<span class="fc" id="L356">        game.timeOrigin = clock.getAsLong() - snapshot.elapsedSeconds() * 1000;</span>
+<span class="fc" id="L357">        game.phase = Phase.WAITING_FOR_ROLL;</span>
+<span class="fc" id="L358">        game.resumed = true;</span>
+<span class="fc" id="L359">        return game;</span>
     }
+
+    /**
+     * In a real game pieces of two players never stand on the same unprotected square (the second one captures the
+     * first, and a Double Block cannot be landed on). A save file that breaks this was edited by hand.
+     */
+    private void requireNoSharedUnprotectedSquares() {
+<span class="fc bfc" id="L367" title="All 2 branches covered.">        for (Player p : players) {</span>
+<span class="fc bfc" id="L368" title="All 2 branches covered.">            for (Piece piece : p.pieces()) {</span>
+<span class="fc" id="L369">                Square square = squareOf(piece);</span>
+<span class="fc bfc" id="L370" title="All 4 branches covered.">                if (square == null || square.isProtected()) {</span>
+<span class="fc" id="L371">                    continue;</span>
+                }
+<span class="fc bfc" id="L373" title="All 2 branches covered.">                for (Player other : players) {</span>
+<span class="fc bfc" id="L374" title="All 4 branches covered.">                    if (other != p &amp;&amp; countAt(other, square.cell()) &gt; 0) {</span>
+<span class="fc" id="L375">                        throw new IllegalArgumentException(&quot;Pieces of &quot; + p.name() + &quot; and &quot; + other.name()</span>
+                                + &quot; stand on the same unprotected square&quot;);
+                    }
+<span class="fc" id="L378">                }</span>
+<span class="fc" id="L379">            }</span>
+<span class="fc" id="L380">        }</span>
+<span class="fc" id="L381">    }</span>
 
     // ------------------------------------------------------------------ actions
 
     /** Rolls the dice for the current player. */
     public DiceRoll roll() {
-<span class="fc" id="L354">        requirePhase(Phase.WAITING_FOR_ROLL);</span>
-<span class="fc" id="L355">        Player player = currentPlayer();</span>
-<span class="fc" id="L356">        boolean bonus = bonusRollActive;</span>
-<span class="fc" id="L357">        int normal = normalDie.roll(rng);</span>
-<span class="fc bfc" id="L358" title="All 2 branches covered.">        DiceStrategy multDie = bonus ? bonusDie : multiplierDie;</span>
-<span class="fc bfc" id="L359" title="All 2 branches covered.">        int face = multDie == null ? 0 : multDie.roll(rng);</span>
-<span class="fc bfc" id="L360" title="All 2 branches covered.">        int steps = multDie == null ? normal : normal * (face - 1);</span>
-<span class="fc bfc" id="L361" title="All 2 branches covered.">        lastRoll = new DiceRoll(normal, face, multDie == null ? null : multDie.name(), steps, bonus);</span>
-<span class="fc bfc" id="L362" title="All 2 branches covered.">        fire(GameEvent.Type.ROLLED, player.name() + (bonus ? &quot; (bonus roll)&quot; : &quot;&quot;) + &quot; rolled &quot; + lastRoll.describe() + &quot;.&quot;);</span>
+<span class="fc" id="L387">        requirePhase(Phase.WAITING_FOR_ROLL);</span>
+<span class="fc" id="L388">        Player player = currentPlayer();</span>
+<span class="fc" id="L389">        boolean bonus = bonusRollActive;</span>
+<span class="fc" id="L390">        int normal = normalDie.roll(rng);</span>
+<span class="fc bfc" id="L391" title="All 2 branches covered.">        DiceStrategy multDie = bonus ? bonusDie : multiplierDie;</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">        int face = multDie == null ? 0 : multDie.roll(rng);</span>
+<span class="fc bfc" id="L393" title="All 2 branches covered.">        int steps = multDie == null ? normal : normal * (face - 1);</span>
+<span class="fc bfc" id="L394" title="All 2 branches covered.">        lastRoll = new DiceRoll(normal, face, multDie == null ? null : multDie.name(), steps, bonus);</span>
+<span class="fc bfc" id="L395" title="All 2 branches covered.">        fire(GameEvent.Type.ROLLED, player.name() + (bonus ? &quot; (bonus roll)&quot; : &quot;&quot;) + &quot; rolled &quot; + lastRoll.describe() + &quot;.&quot;);</span>
 
-<span class="fc bfc" id="L364" title="All 4 branches covered.">        if (bonus &amp;&amp; normal == 6) extraTurnOwed = true;</span>
-<span class="fc bfc" id="L365" title="All 2 branches covered.">        if (!bonus) {</span>
-<span class="fc bfc" id="L366" title="All 2 branches covered.">            if (normal == 6) {</span>
-<span class="fc" id="L367">                consecutiveSixes++;</span>
-<span class="fc bfc" id="L368" title="All 2 branches covered.">                if (consecutiveSixes == 3) {</span>
-<span class="fc" id="L369">                    fire(GameEvent.Type.THIRD_SIX, &quot;Third 6 in a row! The roll is cancelled and the turn passes.&quot;);</span>
-<span class="fc" id="L370">                    nextPlayer();</span>
-<span class="fc" id="L371">                    return lastRoll;</span>
+<span class="fc bfc" id="L397" title="All 4 branches covered.">        if (bonus &amp;&amp; normal == 6) extraTurnOwed = true;</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">        if (!bonus) {</span>
+<span class="fc bfc" id="L399" title="All 2 branches covered.">            if (normal == 6) {</span>
+<span class="fc" id="L400">                consecutiveSixes++;</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">                if (consecutiveSixes == 3) {</span>
+<span class="fc" id="L402">                    fire(GameEvent.Type.THIRD_SIX, &quot;Third 6 in a row! The roll is cancelled and the turn passes.&quot;);</span>
+<span class="fc" id="L403">                    nextPlayer();</span>
+<span class="fc" id="L404">                    return lastRoll;</span>
                 }
-<span class="fc" id="L373">                extraTurnOwed = true;</span>
+<span class="fc" id="L406">                extraTurnOwed = true;</span>
             } else {
-<span class="fc" id="L375">                consecutiveSixes = 0;</span>
-<span class="fc" id="L376">                extraTurnOwed = false;</span>
+<span class="fc" id="L408">                consecutiveSixes = 0;</span>
+<span class="fc" id="L409">                extraTurnOwed = false;</span>
             }
         }
 
-<span class="fc" id="L380">        options = computeOptions(player, lastRoll);</span>
-<span class="fc bfc" id="L381" title="All 2 branches covered.">        if (options.isEmpty()) {</span>
-<span class="fc" id="L382">            fire(GameEvent.Type.NO_MOVES, player.name() + &quot; has no legal move.&quot;);</span>
-<span class="fc" id="L383">            finishAction();</span>
+<span class="fc" id="L413">        options = computeOptions(player, lastRoll);</span>
+<span class="fc bfc" id="L414" title="All 2 branches covered.">        if (options.isEmpty()) {</span>
+<span class="fc" id="L415">            fire(GameEvent.Type.NO_MOVES, player.name() + &quot; has no legal move.&quot;);</span>
+<span class="fc" id="L416">            finishAction();</span>
         } else {
-<span class="fc" id="L385">            phase = Phase.CHOOSING_MOVE;</span>
+<span class="fc" id="L418">            phase = Phase.CHOOSING_MOVE;</span>
         }
-<span class="fc" id="L387">        return lastRoll;</span>
+<span class="fc" id="L420">        return lastRoll;</span>
     }
 
     /** Performs one of {@link #options()}. */
     public void choose(MoveOption option) {
-<span class="fc" id="L392">        requirePhase(Phase.CHOOSING_MOVE);</span>
-<span class="fc bfc" id="L393" title="All 2 branches covered.">        if (!options.contains(option)) {</span>
-<span class="fc" id="L394">            throw new IllegalArgumentException(&quot;Not a legal move: &quot; + option);</span>
+<span class="fc" id="L425">        requirePhase(Phase.CHOOSING_MOVE);</span>
+<span class="fc bfc" id="L426" title="All 2 branches covered.">        if (!options.contains(option)) {</span>
+<span class="fc" id="L427">            throw new IllegalArgumentException(&quot;Not a legal move: &quot; + option);</span>
         }
-<span class="fc" id="L396">        options = List.of();</span>
-<span class="fc" id="L397">        Piece piece = option.piece();</span>
-<span class="fc bfc" id="L398" title="All 2 branches covered.">        if (option.kind() == MoveOption.Kind.ENTER) {</span>
-<span class="fc" id="L399">            piece.setPosition(0);</span>
-<span class="fc" id="L400">            fire(GameEvent.Type.ENTERED, piece + &quot; enters the board.&quot;);</span>
-<span class="fc" id="L401">            land(piece, false);</span>
+<span class="fc" id="L429">        options = List.of();</span>
+<span class="fc" id="L430">        Piece piece = option.piece();</span>
+<span class="fc bfc" id="L431" title="All 2 branches covered.">        if (option.kind() == MoveOption.Kind.ENTER) {</span>
+<span class="fc" id="L432">            piece.setPosition(0);</span>
+<span class="fc" id="L433">            fire(GameEvent.Type.ENTERED, piece + &quot; enters the board.&quot;);</span>
+<span class="fc" id="L434">            land(piece, false);</span>
         } else {
-<span class="fc" id="L403">            int moved = option.target() - piece.position();</span>
-<span class="fc" id="L404">            piece.setPosition(option.target());</span>
-<span class="fc" id="L405">            fire(GameEvent.Type.MOVED, piece + &quot; moves &quot; + moved + &quot; squares.&quot;);</span>
-<span class="fc" id="L406">            land(piece, true);</span>
+<span class="fc" id="L436">            int moved = option.target() - piece.position();</span>
+<span class="fc" id="L437">            piece.setPosition(option.target());</span>
+<span class="fc" id="L438">            fire(GameEvent.Type.MOVED, piece + &quot; moves &quot; + moved + &quot; squares.&quot;);</span>
+<span class="fc" id="L439">            land(piece, true);</span>
         }
-<span class="fc" id="L408">    }</span>
+<span class="fc" id="L441">    }</span>
 
     /** Convenience for the UI: performs the legal move of this piece, if there is one. */
     public boolean chooseMoveFor(Piece piece) {
-<span class="fc bfc" id="L412" title="All 2 branches covered.">        for (MoveOption o : options) {</span>
-<span class="fc bfc" id="L413" title="All 2 branches covered.">            if (o.piece() == piece) {</span>
-<span class="fc" id="L414">                choose(o);</span>
-<span class="fc" id="L415">                return true;</span>
+<span class="fc bfc" id="L445" title="All 2 branches covered.">        for (MoveOption o : options) {</span>
+<span class="fc bfc" id="L446" title="All 2 branches covered.">            if (o.piece() == piece) {</span>
+<span class="fc" id="L447">                choose(o);</span>
+<span class="fc" id="L448">                return true;</span>
             }
-<span class="fc" id="L417">        }</span>
-<span class="fc" id="L418">        return false;</span>
+<span class="fc" id="L450">        }</span>
+<span class="fc" id="L451">        return false;</span>
     }
 
     /** Answers the pending question with answer index 0 to 3. Returns true if correct. */
     public boolean answer(int answerIndex) {
-<span class="fc" id="L423">        requirePhase(Phase.ANSWERING_QUESTION);</span>
-<span class="pc bpc" id="L424" title="2 of 4 branches missed.">        if (answerIndex &lt; 0 || answerIndex &gt;= Question.OPTION_COUNT) {</span>
-<span class="nc" id="L425">            throw new IllegalArgumentException(&quot;Answer must be between 0 and 3&quot;);</span>
+<span class="fc" id="L456">        requirePhase(Phase.ANSWERING_QUESTION);</span>
+<span class="pc bpc" id="L457" title="2 of 4 branches missed.">        if (answerIndex &lt; 0 || answerIndex &gt;= Question.OPTION_COUNT) {</span>
+<span class="nc" id="L458">            throw new IllegalArgumentException(&quot;Answer must be between 0 and 3&quot;);</span>
         }
-<span class="fc" id="L427">        Question q = pendingQuestion;</span>
-<span class="fc" id="L428">        Piece piece = pendingPiece;</span>
-<span class="fc" id="L429">        pendingQuestion = null;</span>
-<span class="fc" id="L430">        pendingPiece = null;</span>
-<span class="fc" id="L431">        boolean correct = q.isCorrect(answerIndex);</span>
-<span class="fc" id="L432">        int k = q.level().steps();</span>
-<span class="fc bfc" id="L433" title="All 2 branches covered.">        int moved = correct ? advanceFreely(piece, k) : moveBack(piece, k);</span>
-<span class="fc bfc" id="L434" title="All 2 branches covered.">        fire(GameEvent.Type.QUESTION_ANSWERED, correct</span>
-<span class="fc" id="L435">                ? &quot;Correct! &quot; + piece + &quot; moves &quot; + moved + &quot; forward.&quot;</span>
-<span class="fc" id="L436">                : &quot;Wrong (the answer was: &quot; + q.options().get(q.correctIndex()) + &quot;). &quot; + piece + &quot; moves &quot; + moved + &quot; back.&quot;);</span>
-<span class="fc bfc" id="L437" title="All 2 branches covered.">        if (moved &gt; 0) land(piece, true);</span>
-<span class="fc" id="L438">        else finishAction();</span>
-<span class="fc" id="L439">        return correct;</span>
+<span class="fc" id="L460">        Question q = pendingQuestion;</span>
+<span class="fc" id="L461">        Piece piece = pendingPiece;</span>
+<span class="fc" id="L462">        pendingQuestion = null;</span>
+<span class="fc" id="L463">        pendingPiece = null;</span>
+<span class="fc" id="L464">        boolean correct = q.isCorrect(answerIndex);</span>
+<span class="fc" id="L465">        int k = q.level().steps();</span>
+<span class="fc bfc" id="L466" title="All 2 branches covered.">        int moved = correct ? advanceFreely(piece, k) : moveBack(piece, k);</span>
+<span class="fc bfc" id="L467" title="All 2 branches covered.">        fire(GameEvent.Type.QUESTION_ANSWERED, correct</span>
+<span class="fc" id="L468">                ? &quot;Correct! &quot; + piece + &quot; moves &quot; + moved + &quot; forward.&quot;</span>
+<span class="fc" id="L469">                : &quot;Wrong (the answer was: &quot; + q.options().get(q.correctIndex()) + &quot;). &quot; + piece + &quot; moves &quot; + moved + &quot; back.&quot;);</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">        if (moved &gt; 0) land(piece, true);</span>
+<span class="fc" id="L471">        else finishAction();</span>
+<span class="fc" id="L472">        return correct;</span>
     }
 
     /** Surprise &quot;move an opponent&quot;: rolls the normal die and moves the chosen opponent piece back half of it. */
     public int chooseOpponentPiece(Piece target) {
-<span class="fc" id="L444">        requirePhase(Phase.CHOOSING_OPPONENT);</span>
-<span class="pc bpc" id="L445" title="1 of 2 branches missed.">        if (!opponentCandidates.contains(target)) {</span>
-<span class="nc" id="L446">            throw new IllegalArgumentException(&quot;Not a valid opponent piece: &quot; + target);</span>
+<span class="fc" id="L477">        requirePhase(Phase.CHOOSING_OPPONENT);</span>
+<span class="pc bpc" id="L478" title="1 of 2 branches missed.">        if (!opponentCandidates.contains(target)) {</span>
+<span class="nc" id="L479">            throw new IllegalArgumentException(&quot;Not a valid opponent piece: &quot; + target);</span>
         }
-<span class="fc" id="L448">        opponentCandidates = List.of();</span>
-<span class="fc" id="L449">        int roll = normalDie.roll(rng);</span>
-<span class="fc" id="L450">        int half = (roll + 1) / 2;</span>
-<span class="fc" id="L451">        int moved = moveBack(target, half);</span>
-<span class="fc" id="L452">        fire(GameEvent.Type.OPPONENT_MOVED, &quot;Rolled &quot; + roll + &quot;: &quot; + target + &quot; moves back &quot; + moved + &quot; (half of &quot; + roll + &quot;).&quot;);</span>
+<span class="fc" id="L481">        opponentCandidates = List.of();</span>
+<span class="fc" id="L482">        int roll = normalDie.roll(rng);</span>
+<span class="fc" id="L483">        int half = (roll + 1) / 2;</span>
+<span class="fc" id="L484">        int moved = moveBack(target, half);</span>
+<span class="fc" id="L485">        fire(GameEvent.Type.OPPONENT_MOVED, &quot;Rolled &quot; + roll + &quot;: &quot; + target + &quot; moves back &quot; + moved + &quot; (half of &quot; + roll + &quot;).&quot;);</span>
         // The pushed piece can still capture, but its new square's question/surprise is not triggered:
         // it is not its owner's turn, so the current player must not answer for it or win its bonus roll.
-<span class="pc bpc" id="L455" title="1 of 2 branches missed.">        if (moved &gt; 0) land(target, false);</span>
-<span class="nc" id="L456">        else finishAction();</span>
-<span class="fc" id="L457">        return moved;</span>
+<span class="pc bpc" id="L488" title="1 of 2 branches missed.">        if (moved &gt; 0) land(target, false);</span>
+<span class="nc" id="L489">        else finishAction();</span>
+<span class="fc" id="L490">        return moved;</span>
     }
 
     // ------------------------------------------------------------------ rules
 
     private List&lt;MoveOption&gt; computeOptions(Player player, DiceRoll roll) {
-<span class="fc" id="L463">        List&lt;MoveOption&gt; result = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L464">        List&lt;MoveOption&gt; partialMoves = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L465">        List&lt;Cell&gt; path = board.path(player.color());</span>
-<span class="fc" id="L466">        int finish = board.finishIndex();</span>
-<span class="fc bfc" id="L467" title="All 2 branches covered.">        for (Piece piece : player.pieces()) {</span>
-<span class="fc bfc" id="L468" title="All 2 branches covered.">            if (piece.isFinished()) {</span>
-<span class="fc" id="L469">                continue;</span>
+<span class="fc" id="L496">        List&lt;MoveOption&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L497">        List&lt;MoveOption&gt; partialMoves = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L498">        List&lt;Cell&gt; path = board.path(player.color());</span>
+<span class="fc" id="L499">        int finish = board.finishIndex();</span>
+<span class="fc bfc" id="L500" title="All 2 branches covered.">        for (Piece piece : player.pieces()) {</span>
+<span class="fc bfc" id="L501" title="All 2 branches covered.">            if (piece.isFinished()) {</span>
+<span class="fc" id="L502">                continue;</span>
             }
-<span class="fc bfc" id="L471" title="All 2 branches covered.">            if (piece.isInCastle()) {</span>
+<span class="fc bfc" id="L504" title="All 2 branches covered.">            if (piece.isInCastle()) {</span>
                 // Leaving the castle uses the normal die only.
-<span class="fc bfc" id="L473" title="All 4 branches covered.">                if (roll.normal() == 6 &amp;&amp; !isBlockedFor(path.get(0), player)) {</span>
-<span class="fc" id="L474">                    result.add(new MoveOption(piece, MoveOption.Kind.ENTER, 0));</span>
+<span class="fc bfc" id="L506" title="All 4 branches covered.">                if (roll.normal() == 6 &amp;&amp; !isBlockedFor(path.get(0), player)) {</span>
+<span class="fc" id="L507">                    result.add(new MoveOption(piece, MoveOption.Kind.ENTER, 0));</span>
                 }
             } else {
-<span class="fc bfc" id="L477" title="All 2 branches covered.">                int steps = squareOf(piece).type() == SquareType.HOME ? roll.normal() : roll.steps();</span>
-<span class="fc bfc" id="L478" title="All 2 branches covered.">                if (steps &lt;= 0) continue;</span>
-<span class="fc" id="L479">                int target = piece.position() + steps;</span>
-<span class="fc bfc" id="L480" title="All 2 branches covered.">                if (target &lt;= finish) {</span>
-<span class="fc" id="L481">                    int reachable = piece.position();</span>
-<span class="fc bfc" id="L482" title="All 4 branches covered.">                    while (reachable &lt; target &amp;&amp; !isBlockedFor(path.get(reachable + 1), player)) {</span>
-<span class="fc" id="L483">                        reachable++;</span>
+<span class="fc bfc" id="L510" title="All 2 branches covered.">                int steps = squareOf(piece).type() == SquareType.HOME ? roll.normal() : roll.steps();</span>
+<span class="fc bfc" id="L511" title="All 2 branches covered.">                if (steps &lt;= 0) continue;</span>
+<span class="fc" id="L512">                int target = piece.position() + steps;</span>
+<span class="fc bfc" id="L513" title="All 2 branches covered.">                if (target &lt;= finish) {</span>
+<span class="fc" id="L514">                    int reachable = piece.position();</span>
+<span class="fc bfc" id="L515" title="All 4 branches covered.">                    while (reachable &lt; target &amp;&amp; !isBlockedFor(path.get(reachable + 1), player)) {</span>
+<span class="fc" id="L516">                        reachable++;</span>
                     }
-<span class="fc bfc" id="L485" title="All 2 branches covered.">                    if (reachable == target) {</span>
-<span class="fc" id="L486">                        result.add(new MoveOption(piece, MoveOption.Kind.MOVE, target));</span>
-<span class="fc bfc" id="L487" title="All 2 branches covered.">                    } else if (reachable &gt; piece.position()) {</span>
-<span class="fc" id="L488">                        partialMoves.add(new MoveOption(piece, MoveOption.Kind.MOVE, reachable));</span>
+<span class="fc bfc" id="L518" title="All 2 branches covered.">                    if (reachable == target) {</span>
+<span class="fc" id="L519">                        result.add(new MoveOption(piece, MoveOption.Kind.MOVE, target));</span>
+<span class="fc bfc" id="L520" title="All 2 branches covered.">                    } else if (reachable &gt; piece.position()) {</span>
+<span class="fc" id="L521">                        partialMoves.add(new MoveOption(piece, MoveOption.Kind.MOVE, reachable));</span>
                     }
                 }
             }
-<span class="fc" id="L492">        }</span>
+<span class="fc" id="L525">        }</span>
         // A full move (including castle entry) must be used when available.
         // Only otherwise may a piece stop immediately before an opponent block.
-<span class="fc bfc" id="L495" title="All 2 branches covered.">        return List.copyOf(result.isEmpty() ? partialMoves : result);</span>
+<span class="fc bfc" id="L528" title="All 2 branches covered.">        return List.copyOf(result.isEmpty() ? partialMoves : result);</span>
     }
 
     private void land(Piece piece, boolean squareEffects) {
         while (true) {
-<span class="fc bfc" id="L500" title="All 2 branches covered.">            if (piece.isInCastle()) { finishAction(); return; }</span>
-<span class="fc" id="L501">            Square square = squareOf(piece);</span>
-<span class="fc bfc" id="L502" title="All 2 branches covered.">            if (!square.isProtected()) captureAt(piece, square.cell());</span>
-<span class="fc bfc" id="L503" title="All 2 branches covered.">            if (piece.isFinished()) { onPieceFinished(piece); finishAction(); return; }</span>
-<span class="fc bfc" id="L504" title="All 4 branches covered.">            if (squareEffects &amp;&amp; square.type() == SquareType.QUESTION) {</span>
-<span class="pc bpc" id="L505" title="1 of 2 branches missed.">                if (questions == null) throw new IllegalStateException(&quot;No question provider configured&quot;);</span>
-<span class="fc" id="L506">                pendingQuestion = questions.draw(square.questionLevel());</span>
-<span class="fc" id="L507">                pendingPiece = piece;</span>
-<span class="fc" id="L508">                phase = Phase.ANSWERING_QUESTION;</span>
-<span class="fc" id="L509">                fire(GameEvent.Type.QUESTION_ASKED, piece + &quot; landed on a &quot;</span>
-<span class="fc" id="L510">                        + square.questionLevel().displayName().toLowerCase(Locale.ROOT) + &quot; question square.&quot;);</span>
-<span class="fc" id="L511">                return;</span>
+<span class="fc bfc" id="L533" title="All 2 branches covered.">            if (piece.isInCastle()) { finishAction(); return; }</span>
+<span class="fc" id="L534">            Square square = squareOf(piece);</span>
+<span class="fc bfc" id="L535" title="All 2 branches covered.">            if (!square.isProtected()) captureAt(piece, square.cell());</span>
+<span class="fc bfc" id="L536" title="All 2 branches covered.">            if (piece.isFinished()) { onPieceFinished(piece); finishAction(); return; }</span>
+<span class="fc bfc" id="L537" title="All 4 branches covered.">            if (squareEffects &amp;&amp; square.type() == SquareType.QUESTION) {</span>
+<span class="pc bpc" id="L538" title="1 of 2 branches missed.">                if (questions == null) throw new IllegalStateException(&quot;No question provider configured&quot;);</span>
+<span class="fc" id="L539">                pendingQuestion = questions.draw(square.questionLevel());</span>
+<span class="fc" id="L540">                pendingPiece = piece;</span>
+<span class="fc" id="L541">                phase = Phase.ANSWERING_QUESTION;</span>
+<span class="fc" id="L542">                fire(GameEvent.Type.QUESTION_ASKED, piece + &quot; landed on a &quot;</span>
+<span class="fc" id="L543">                        + square.questionLevel().displayName().toLowerCase(Locale.ROOT) + &quot; question square.&quot;);</span>
+<span class="fc" id="L544">                return;</span>
             }
-<span class="fc bfc" id="L513" title="All 4 branches covered.">            if (squareEffects &amp;&amp; square.type() == SquareType.SURPRISE) {</span>
-<span class="fc" id="L514">                lastSurprise = Surprise.draw(rng);</span>
-<span class="fc" id="L515">                fire(GameEvent.Type.SURPRISE, &quot;Surprise for &quot; + piece + &quot;: &quot; + lastSurprise.description());</span>
-<span class="fc" id="L516">                int before = piece.position();</span>
-<span class="fc bfc" id="L517" title="All 2 branches covered.">                if (lastSurprise.apply(this, piece)) return;</span>
-<span class="fc bfc" id="L518" title="All 2 branches covered.">                if (piece.position() != before) continue;</span>
+<span class="fc bfc" id="L546" title="All 4 branches covered.">            if (squareEffects &amp;&amp; square.type() == SquareType.SURPRISE) {</span>
+<span class="fc" id="L547">                lastSurprise = Surprise.draw(rng);</span>
+<span class="fc" id="L548">                fire(GameEvent.Type.SURPRISE, &quot;Surprise for &quot; + piece + &quot;: &quot; + lastSurprise.description());</span>
+<span class="fc" id="L549">                int before = piece.position();</span>
+<span class="fc bfc" id="L550" title="All 2 branches covered.">                if (lastSurprise.apply(this, piece)) return;</span>
+<span class="fc bfc" id="L551" title="All 2 branches covered.">                if (piece.position() != before) continue;</span>
             }
-<span class="fc" id="L520">            finishAction();</span>
-<span class="fc" id="L521">            return;</span>
+<span class="fc" id="L553">            finishAction();</span>
+<span class="fc" id="L554">            return;</span>
         }
     }
 
     private void captureAt(Piece mover, Cell cell) {
-<span class="fc bfc" id="L526" title="All 2 branches covered.">        for (Player p : players) {</span>
-<span class="fc bfc" id="L527" title="All 2 branches covered.">            if (p == mover.owner()) {</span>
-<span class="fc" id="L528">                continue;</span>
+<span class="fc bfc" id="L559" title="All 2 branches covered.">        for (Player p : players) {</span>
+<span class="fc bfc" id="L560" title="All 2 branches covered.">            if (p == mover.owner()) {</span>
+<span class="fc" id="L561">                continue;</span>
             }
-<span class="fc bfc" id="L530" title="All 2 branches covered.">            if (countAt(p, cell) == 1) {</span>
-<span class="fc bfc" id="L531" title="All 2 branches covered.">                for (Piece victim : p.pieces()) {</span>
-<span class="fc bfc" id="L532" title="All 4 branches covered.">                    if (!victim.isInCastle() &amp;&amp; cell.equals(cellOf(victim))) {</span>
-<span class="fc" id="L533">                        victim.setPosition(Piece.IN_CASTLE);</span>
-<span class="fc" id="L534">                        fire(GameEvent.Type.CAPTURED, mover + &quot; captured &quot; + victim + &quot;! It goes back to its castle.&quot;);</span>
+<span class="fc bfc" id="L563" title="All 2 branches covered.">            if (countAt(p, cell) == 1) {</span>
+<span class="fc bfc" id="L564" title="All 2 branches covered.">                for (Piece victim : p.pieces()) {</span>
+<span class="fc bfc" id="L565" title="All 4 branches covered.">                    if (!victim.isInCastle() &amp;&amp; cell.equals(cellOf(victim))) {</span>
+<span class="fc" id="L566">                        victim.setPosition(Piece.IN_CASTLE);</span>
+<span class="fc" id="L567">                        fire(GameEvent.Type.CAPTURED, mover + &quot; captured &quot; + victim + &quot;! It goes back to its castle.&quot;);</span>
                     }
-<span class="fc" id="L536">                }</span>
+<span class="fc" id="L569">                }</span>
             }
-<span class="fc" id="L538">        }</span>
-<span class="fc" id="L539">    }</span>
+<span class="fc" id="L571">        }</span>
+<span class="fc" id="L572">    }</span>
 
     private int countAt(Player p, Cell cell) {
-<span class="fc" id="L542">        int count = 0;</span>
-<span class="fc bfc" id="L543" title="All 2 branches covered.">        for (Piece piece : p.pieces()) {</span>
-<span class="fc bfc" id="L544" title="All 4 branches covered.">            if (!piece.isInCastle() &amp;&amp; cell.equals(cellOf(piece))) {</span>
-<span class="fc" id="L545">                count++;</span>
+<span class="fc" id="L575">        int count = 0;</span>
+<span class="fc bfc" id="L576" title="All 2 branches covered.">        for (Piece piece : p.pieces()) {</span>
+<span class="fc bfc" id="L577" title="All 4 branches covered.">            if (!piece.isInCastle() &amp;&amp; cell.equals(cellOf(piece))) {</span>
+<span class="fc" id="L578">                count++;</span>
             }
-<span class="fc" id="L547">        }</span>
-<span class="fc" id="L548">        return count;</span>
+<span class="fc" id="L580">        }</span>
+<span class="fc" id="L581">        return count;</span>
     }
 
     /** Moves forward up to k squares, stopping before an opponent block or at the finish. Returns squares moved. */
     private int advanceFreely(Piece piece, int k) {
-<span class="pc bpc" id="L553" title="2 of 4 branches missed.">        if (piece.isInCastle() || piece.isFinished()) {</span>
-<span class="nc" id="L554">            return 0;</span>
+<span class="pc bpc" id="L586" title="2 of 4 branches missed.">        if (piece.isInCastle() || piece.isFinished()) {</span>
+<span class="nc" id="L587">            return 0;</span>
         }
-<span class="fc" id="L556">        List&lt;Cell&gt; path = board.path(piece.owner().color());</span>
-<span class="fc" id="L557">        int moved = 0;</span>
-<span class="fc bfc" id="L558" title="All 4 branches covered.">        while (moved &lt; k &amp;&amp; piece.position() &lt; board.finishIndex()</span>
-<span class="fc bfc" id="L559" title="All 2 branches covered.">                &amp;&amp; !isBlockedFor(path.get(piece.position() + 1), piece.owner())) {</span>
-<span class="fc" id="L560">            piece.setPosition(piece.position() + 1);</span>
-<span class="fc" id="L561">            moved++;</span>
+<span class="fc" id="L589">        List&lt;Cell&gt; path = board.path(piece.owner().color());</span>
+<span class="fc" id="L590">        int moved = 0;</span>
+<span class="fc bfc" id="L591" title="All 4 branches covered.">        while (moved &lt; k &amp;&amp; piece.position() &lt; board.finishIndex()</span>
+<span class="fc bfc" id="L592" title="All 2 branches covered.">                &amp;&amp; !isBlockedFor(path.get(piece.position() + 1), piece.owner())) {</span>
+<span class="fc" id="L593">            piece.setPosition(piece.position() + 1);</span>
+<span class="fc" id="L594">            moved++;</span>
         }
-<span class="fc" id="L563">        return moved;</span>
+<span class="fc" id="L596">        return moved;</span>
     }
 
     /** Moves back up to k squares, never behind the START square and never onto an opponent block. */
     private int moveBack(Piece piece, int k) {
-<span class="pc bpc" id="L568" title="2 of 4 branches missed.">        if (piece.isInCastle() || piece.isFinished()) {</span>
-<span class="nc" id="L569">            return 0;</span>
+<span class="pc bpc" id="L601" title="2 of 4 branches missed.">        if (piece.isInCastle() || piece.isFinished()) {</span>
+<span class="nc" id="L602">            return 0;</span>
         }
-<span class="fc" id="L571">        List&lt;Cell&gt; path = board.path(piece.owner().color());</span>
-<span class="fc" id="L572">        int moved = 0;</span>
-<span class="pc bpc" id="L573" title="1 of 6 branches missed.">        while (moved &lt; k &amp;&amp; piece.position() &gt; 0 &amp;&amp; !isBlockedFor(path.get(piece.position() - 1), piece.owner())) {</span>
-<span class="fc" id="L574">            piece.setPosition(piece.position() - 1);</span>
-<span class="fc" id="L575">            moved++;</span>
+<span class="fc" id="L604">        List&lt;Cell&gt; path = board.path(piece.owner().color());</span>
+<span class="fc" id="L605">        int moved = 0;</span>
+<span class="pc bpc" id="L606" title="1 of 6 branches missed.">        while (moved &lt; k &amp;&amp; piece.position() &gt; 0 &amp;&amp; !isBlockedFor(path.get(piece.position() - 1), piece.owner())) {</span>
+<span class="fc" id="L607">            piece.setPosition(piece.position() - 1);</span>
+<span class="fc" id="L608">            moved++;</span>
         }
-<span class="fc" id="L577">        return moved;</span>
+<span class="fc" id="L610">        return moved;</span>
     }
 
     private void onPieceFinished(Piece piece) {
-<span class="fc" id="L581">        fire(GameEvent.Type.PIECE_FINISHED, piece + &quot; reached the finish!&quot;);</span>
-<span class="fc" id="L582">        Player owner = piece.owner();</span>
-<span class="pc bpc" id="L583" title="1 of 4 branches missed.">        if (owner.hasFinished() &amp;&amp; !finishOrder.contains(owner)) {</span>
-<span class="fc" id="L584">            finishOrder.add(owner);</span>
-<span class="fc" id="L585">            fire(GameEvent.Type.PLAYER_FINISHED, owner.name() + &quot; finished in place &quot; + finishOrder.size() + &quot;!&quot;);</span>
+<span class="fc" id="L614">        fire(GameEvent.Type.PIECE_FINISHED, piece + &quot; reached the finish!&quot;);</span>
+<span class="fc" id="L615">        Player owner = piece.owner();</span>
+<span class="pc bpc" id="L616" title="1 of 4 branches missed.">        if (owner.hasFinished() &amp;&amp; !finishOrder.contains(owner)) {</span>
+<span class="fc" id="L617">            finishOrder.add(owner);</span>
+<span class="fc" id="L618">            fire(GameEvent.Type.PLAYER_FINISHED, owner.name() + &quot; finished in place &quot; + finishOrder.size() + &quot;!&quot;);</span>
         }
-<span class="fc" id="L587">    }</span>
+<span class="fc" id="L620">    }</span>
 
     /** Ends the current action: game over, bonus roll, extra turn for a 6, or the next player. */
     private void finishAction() {
-<span class="fc" id="L591">        options = List.of();</span>
-<span class="fc bfc" id="L592" title="All 2 branches covered.">        if (checkGameOver()) {</span>
-<span class="fc" id="L593">            return;</span>
+<span class="fc" id="L624">        options = List.of();</span>
+<span class="fc bfc" id="L625" title="All 2 branches covered.">        if (checkGameOver()) {</span>
+<span class="fc" id="L626">            return;</span>
         }
-<span class="fc" id="L595">        Player player = currentPlayer();</span>
-<span class="fc bfc" id="L596" title="All 2 branches covered.">        if (player.hasFinished()) {</span>
-<span class="fc" id="L597">            nextPlayer();</span>
-<span class="fc" id="L598">            return;</span>
+<span class="fc" id="L628">        Player player = currentPlayer();</span>
+<span class="fc bfc" id="L629" title="All 2 branches covered.">        if (player.hasFinished()) {</span>
+<span class="fc" id="L630">            nextPlayer();</span>
+<span class="fc" id="L631">            return;</span>
         }
-<span class="fc bfc" id="L600" title="All 2 branches covered.">        if (bonusRollPending) {</span>
-<span class="fc" id="L601">            bonusRollPending = false;</span>
-<span class="fc" id="L602">            bonusRollActive = true;</span>
-<span class="fc" id="L603">            phase = Phase.WAITING_FOR_ROLL;</span>
-<span class="fc" id="L604">            fire(GameEvent.Type.BONUS_ROLL, player.name() + &quot; gets a bonus roll with the UltraBoost die.&quot;);</span>
-<span class="fc" id="L605">            return;</span>
+<span class="fc bfc" id="L633" title="All 2 branches covered.">        if (bonusRollPending) {</span>
+<span class="fc" id="L634">            bonusRollPending = false;</span>
+<span class="fc" id="L635">            bonusRollActive = true;</span>
+<span class="fc" id="L636">            phase = Phase.WAITING_FOR_ROLL;</span>
+<span class="fc" id="L637">            fire(GameEvent.Type.BONUS_ROLL, player.name() + &quot; gets a bonus roll with the UltraBoost die.&quot;);</span>
+<span class="fc" id="L638">            return;</span>
         }
-<span class="fc" id="L607">        bonusRollActive = false;</span>
-<span class="fc bfc" id="L608" title="All 2 branches covered.">        if (extraTurnOwed) {</span>
-<span class="fc" id="L609">            extraTurnOwed = false;</span>
-<span class="fc" id="L610">            phase = Phase.WAITING_FOR_ROLL;</span>
-<span class="fc" id="L611">            fire(GameEvent.Type.EXTRA_TURN, player.name() + &quot; rolled a 6 and rolls again.&quot;);</span>
-<span class="fc" id="L612">            return;</span>
+<span class="fc" id="L640">        bonusRollActive = false;</span>
+<span class="fc bfc" id="L641" title="All 2 branches covered.">        if (extraTurnOwed) {</span>
+<span class="fc" id="L642">            extraTurnOwed = false;</span>
+<span class="fc" id="L643">            phase = Phase.WAITING_FOR_ROLL;</span>
+<span class="fc" id="L644">            fire(GameEvent.Type.EXTRA_TURN, player.name() + &quot; rolled a 6 and rolls again.&quot;);</span>
+<span class="fc" id="L645">            return;</span>
         }
-<span class="fc" id="L614">        nextPlayer();</span>
-<span class="fc" id="L615">    }</span>
+<span class="fc" id="L647">        nextPlayer();</span>
+<span class="fc" id="L648">    }</span>
 
     private boolean checkGameOver() {
-<span class="fc bfc" id="L618" title="All 2 branches covered.">        long remaining = players.stream().filter(p -&gt; !p.hasFinished()).count();</span>
-<span class="fc bfc" id="L619" title="All 2 branches covered.">        if (remaining &gt; 1) {</span>
-<span class="fc" id="L620">            return false;</span>
+<span class="fc bfc" id="L651" title="All 2 branches covered.">        long remaining = players.stream().filter(p -&gt; !p.hasFinished()).count();</span>
+<span class="fc bfc" id="L652" title="All 2 branches covered.">        if (remaining &gt; 1) {</span>
+<span class="fc" id="L653">            return false;</span>
         }
-<span class="fc bfc" id="L622" title="All 2 branches covered.">        for (Player p : players) {</span>
-<span class="fc bfc" id="L623" title="All 2 branches covered.">            if (!finishOrder.contains(p)) {</span>
-<span class="fc" id="L624">                finishOrder.add(p);</span>
+<span class="fc bfc" id="L655" title="All 2 branches covered.">        for (Player p : players) {</span>
+<span class="fc bfc" id="L656" title="All 2 branches covered.">            if (!finishOrder.contains(p)) {</span>
+<span class="fc" id="L657">                finishOrder.add(p);</span>
             }
-<span class="fc" id="L626">        }</span>
-<span class="fc" id="L627">        phase = Phase.GAME_OVER;</span>
-<span class="fc" id="L628">        endedAt = clock.getAsLong();</span>
-<span class="fc" id="L629">        fire(GameEvent.Type.GAME_OVER, &quot;Game over! Winner: &quot; + finishOrder.get(0).name() + &quot;.&quot;);</span>
-<span class="fc" id="L630">        return true;</span>
+<span class="fc" id="L659">        }</span>
+<span class="fc" id="L660">        phase = Phase.GAME_OVER;</span>
+<span class="fc" id="L661">        endedAt = clock.getAsLong();</span>
+<span class="fc" id="L662">        fire(GameEvent.Type.GAME_OVER, &quot;Game over! Winner: &quot; + finishOrder.get(0).name() + &quot;.&quot;);</span>
+<span class="fc" id="L663">        return true;</span>
     }
 
     private void nextPlayer() {
-<span class="fc" id="L634">        consecutiveSixes = 0;</span>
-<span class="fc" id="L635">        extraTurnOwed = false;</span>
-<span class="fc" id="L636">        bonusRollPending = false;</span>
-<span class="fc" id="L637">        bonusRollActive = false;</span>
-<span class="fc" id="L638">        options = List.of();</span>
-<span class="fc" id="L639">        int n = players.size();</span>
-<span class="fc" id="L640">        int idx = currentIndex;</span>
-<span class="pc bpc" id="L641" title="1 of 2 branches missed.">        for (int i = 0; i &lt; 2 * n; i++) {</span>
-<span class="fc" id="L642">            idx = (idx + 1) % n;</span>
-<span class="fc" id="L643">            Player candidate = players.get(idx);</span>
-<span class="fc bfc" id="L644" title="All 2 branches covered.">            if (candidate.hasFinished()) {</span>
-<span class="fc" id="L645">                continue;</span>
+<span class="fc" id="L667">        consecutiveSixes = 0;</span>
+<span class="fc" id="L668">        extraTurnOwed = false;</span>
+<span class="fc" id="L669">        bonusRollPending = false;</span>
+<span class="fc" id="L670">        bonusRollActive = false;</span>
+<span class="fc" id="L671">        options = List.of();</span>
+<span class="fc" id="L672">        int n = players.size();</span>
+<span class="fc" id="L673">        int idx = currentIndex;</span>
+<span class="pc bpc" id="L674" title="1 of 2 branches missed.">        for (int i = 0; i &lt; 2 * n; i++) {</span>
+<span class="fc" id="L675">            idx = (idx + 1) % n;</span>
+<span class="fc" id="L676">            Player candidate = players.get(idx);</span>
+<span class="fc bfc" id="L677" title="All 2 branches covered.">            if (candidate.hasFinished()) {</span>
+<span class="fc" id="L678">                continue;</span>
             }
-<span class="fc bfc" id="L647" title="All 2 branches covered.">            if (candidate.isSkipNextTurn()) {</span>
-<span class="fc" id="L648">                candidate.setSkipNextTurn(false);</span>
-<span class="fc" id="L649">                fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + &quot; loses this turn.&quot;);</span>
-<span class="fc" id="L650">                continue;</span>
+<span class="fc bfc" id="L680" title="All 2 branches covered.">            if (candidate.isSkipNextTurn()) {</span>
+<span class="fc" id="L681">                candidate.setSkipNextTurn(false);</span>
+<span class="fc" id="L682">                fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + &quot; loses this turn.&quot;);</span>
+<span class="fc" id="L683">                continue;</span>
             }
-<span class="fc" id="L652">            currentIndex = idx;</span>
-<span class="fc" id="L653">            phase = Phase.WAITING_FOR_ROLL;</span>
-<span class="fc" id="L654">            fire(GameEvent.Type.TURN_CHANGED, &quot;It's &quot; + candidate.name() + &quot;'s turn (&quot; + candidate.color().displayName() + &quot;).&quot;);</span>
-<span class="fc" id="L655">            return;</span>
+<span class="fc" id="L685">            currentIndex = idx;</span>
+<span class="fc" id="L686">            phase = Phase.WAITING_FOR_ROLL;</span>
+<span class="fc" id="L687">            fire(GameEvent.Type.TURN_CHANGED, &quot;It's &quot; + candidate.name() + &quot;'s turn (&quot; + candidate.color().displayName() + &quot;).&quot;);</span>
+<span class="fc" id="L688">            return;</span>
         }
-<span class="nc" id="L657">        throw new IllegalStateException(&quot;No player can take a turn&quot;);</span>
+<span class="nc" id="L690">        throw new IllegalStateException(&quot;No player can take a turn&quot;);</span>
     }
 
     private void requirePhase(Phase expected) {
-<span class="fc bfc" id="L661" title="All 2 branches covered.">        if (phase != expected) {</span>
-<span class="fc" id="L662">            throw new IllegalStateException(&quot;Action not allowed in phase &quot; + phase + &quot; (expected &quot; + expected + &quot;)&quot;);</span>
+<span class="fc bfc" id="L694" title="All 2 branches covered.">        if (phase != expected) {</span>
+<span class="fc" id="L695">            throw new IllegalStateException(&quot;Action not allowed in phase &quot; + phase + &quot; (expected &quot; + expected + &quot;)&quot;);</span>
         }
-<span class="fc" id="L664">    }</span>
+<span class="fc" id="L697">    }</span>
 
     // ------------------------------------------------------------------ surprise hooks (called by Surprise)
 
     void surpriseSendToFinish(Piece piece) {
-<span class="fc" id="L669">        piece.setPosition(board.finishIndex());</span>
-<span class="fc" id="L670">    }</span>
+<span class="fc" id="L702">        piece.setPosition(board.finishIndex());</span>
+<span class="fc" id="L703">    }</span>
 
     void surpriseSendToCastle(Piece piece) {
-<span class="fc" id="L673">        piece.setPosition(Piece.IN_CASTLE);</span>
-<span class="fc" id="L674">    }</span>
+<span class="fc" id="L706">        piece.setPosition(Piece.IN_CASTLE);</span>
+<span class="fc" id="L707">    }</span>
 
     void surpriseMoveBack(Piece piece, int squares) {
-<span class="fc" id="L677">        moveBack(piece, squares);</span>
-<span class="fc" id="L678">    }</span>
+<span class="fc" id="L710">        moveBack(piece, squares);</span>
+<span class="fc" id="L711">    }</span>
 
     void surpriseLoseNextTurn(Player player) {
-<span class="fc" id="L681">        player.setSkipNextTurn(true);</span>
-<span class="fc" id="L682">    }</span>
+<span class="fc" id="L714">        player.setSkipNextTurn(true);</span>
+<span class="fc" id="L715">    }</span>
 
     void surpriseGrantBonusRoll() {
-<span class="fc" id="L685">        bonusRollPending = true;</span>
-<span class="fc" id="L686">    }</span>
+<span class="fc" id="L718">        bonusRollPending = true;</span>
+<span class="fc" id="L719">    }</span>
 
     /** Returns true if the player must now choose an opponent piece. */
     boolean surpriseRequestOpponent(Piece piece) {
-<span class="fc" id="L690">        List&lt;Piece&gt; candidates = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L691" title="All 2 branches covered.">        for (Player p : players) {</span>
-<span class="fc bfc" id="L692" title="All 2 branches covered.">            if (p != piece.owner()) {</span>
-<span class="fc bfc" id="L693" title="All 2 branches covered.">                for (Piece op : p.pieces()) {</span>
-<span class="fc bfc" id="L694" title="All 4 branches covered.">                    if (op.isActive() &amp;&amp; op.position() &gt; 0) {</span>
-<span class="fc" id="L695">                        candidates.add(op);</span>
+<span class="fc" id="L723">        List&lt;Piece&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L724" title="All 2 branches covered.">        for (Player p : players) {</span>
+<span class="fc bfc" id="L725" title="All 2 branches covered.">            if (p != piece.owner()) {</span>
+<span class="fc bfc" id="L726" title="All 2 branches covered.">                for (Piece op : p.pieces()) {</span>
+<span class="fc bfc" id="L727" title="All 4 branches covered.">                    if (op.isActive() &amp;&amp; op.position() &gt; 0) {</span>
+<span class="fc" id="L728">                        candidates.add(op);</span>
                     }
-<span class="fc" id="L697">                }</span>
+<span class="fc" id="L730">                }</span>
             }
-<span class="fc" id="L699">        }</span>
-<span class="pc bpc" id="L700" title="1 of 2 branches missed.">        if (candidates.isEmpty()) {</span>
-<span class="nc" id="L701">            fire(GameEvent.Type.OPPONENT_MOVED, &quot;No opponent piece can be moved back. Nothing happens.&quot;);</span>
-<span class="nc" id="L702">            return false;</span>
+<span class="fc" id="L732">        }</span>
+<span class="pc bpc" id="L733" title="1 of 2 branches missed.">        if (candidates.isEmpty()) {</span>
+<span class="nc" id="L734">            fire(GameEvent.Type.OPPONENT_MOVED, &quot;No opponent piece can be moved back. Nothing happens.&quot;);</span>
+<span class="nc" id="L735">            return false;</span>
         }
-<span class="fc" id="L704">        opponentCandidates = List.copyOf(candidates);</span>
-<span class="fc" id="L705">        phase = Phase.CHOOSING_OPPONENT;</span>
-<span class="fc" id="L706">        return true;</span>
+<span class="fc" id="L737">        opponentCandidates = List.copyOf(candidates);</span>
+<span class="fc" id="L738">        phase = Phase.CHOOSING_OPPONENT;</span>
+<span class="fc" id="L739">        return true;</span>
     }
 
     // ------------------------------------------------------------------ history
 
     /** Builds the history entry for a finished game. */
     public GameRecord toRecord() {
-<span class="pc bpc" id="L713" title="1 of 2 branches missed.">        if (!isOver()) {</span>
-<span class="nc" id="L714">            throw new IllegalStateException(&quot;The game is not over yet&quot;);</span>
+<span class="pc bpc" id="L746" title="1 of 2 branches missed.">        if (!isOver()) {</span>
+<span class="nc" id="L747">            throw new IllegalStateException(&quot;The game is not over yet&quot;);</span>
         }
-<span class="fc" id="L716">        List&lt;GameRecord.RankedPlayer&gt; ranking = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L717" title="All 2 branches covered.">        for (int i = 0; i &lt; finishOrder.size(); i++) {</span>
-<span class="fc" id="L718">            Player p = finishOrder.get(i);</span>
-<span class="fc" id="L719">            ranking.add(new GameRecord.RankedPlayer(i + 1, p.name(), p.color(), p.isComputer()));</span>
+<span class="fc" id="L749">        List&lt;GameRecord.RankedPlayer&gt; ranking = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L750" title="All 2 branches covered.">        for (int i = 0; i &lt; finishOrder.size(); i++) {</span>
+<span class="fc" id="L751">            Player p = finishOrder.get(i);</span>
+<span class="fc" id="L752">            ranking.add(new GameRecord.RankedPlayer(i + 1, p.name(), p.color(), p.isComputer()));</span>
         }
-<span class="fc" id="L721">        return new GameRecord(UUID.randomUUID().toString().substring(0, 8), Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDateTime(), difficulty(),</span>
-<span class="fc" id="L722">                elapsedSeconds(), ranking);</span>
+<span class="fc" id="L754">        return new GameRecord(UUID.randomUUID().toString().substring(0, 8), Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDateTime(), difficulty(),</span>
+<span class="fc" id="L755">                elapsedSeconds(), ranking);</span>
     }
 
     // ------------------------------------------------------------------ builder
 
     /** A seat at the table before the game starts. */
-<span class="fc" id="L728">    public record PlayerSpec(String name, PlayerColor color, boolean computer) {</span>
+<span class="fc" id="L761">    public record PlayerSpec(String name, PlayerColor color, boolean computer) {</span>
     }
 
     public static Builder builder() {
-<span class="fc" id="L732">        return new Builder();</span>
+<span class="fc" id="L765">        return new Builder();</span>
     }
 
     /** Builder pattern: validates the setup (2-4 players, unique colours and names) and creates the game. */
-<span class="fc" id="L736">    public static final class Builder {</span>
+<span class="fc" id="L769">    public static final class Builder {</span>
         public static final int MIN_PLAYERS = 2;
         public static final int MAX_PLAYERS = 4;
         public static final int MAX_NAME_LENGTH = 20;
 
-<span class="fc" id="L741">        private Difficulty difficulty = Difficulty.EASY;</span>
-<span class="fc" id="L742">        private final List&lt;PlayerSpec&gt; specs = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L774">        private Difficulty difficulty = Difficulty.EASY;</span>
+<span class="fc" id="L775">        private final List&lt;PlayerSpec&gt; specs = new ArrayList&lt;&gt;();</span>
         private QuestionProvider questions;
-<span class="fc" id="L744">        private Random rng = new Random();</span>
-<span class="fc" id="L745">        private LongSupplier clock = System::currentTimeMillis;</span>
+<span class="fc" id="L777">        private Random rng = new Random();</span>
+<span class="fc" id="L778">        private LongSupplier clock = System::currentTimeMillis;</span>
         private Board board;
         private DiceStrategy normalDie;
         private DiceStrategy multiplierDie;
@@ -750,86 +783,86 @@ public final class Game {
         private DiceStrategy bonusDie;
 
         public Builder difficulty(Difficulty difficulty) {
-<span class="fc" id="L753">            this.difficulty = Objects.requireNonNull(difficulty);</span>
-<span class="fc" id="L754">            return this;</span>
+<span class="fc" id="L786">            this.difficulty = Objects.requireNonNull(difficulty);</span>
+<span class="fc" id="L787">            return this;</span>
         }
 
         public Builder addPlayer(String name, PlayerColor color, boolean computer) {
-<span class="pc bpc" id="L758" title="1 of 2 branches missed.">            specs.add(new PlayerSpec(name == null ? &quot;&quot; : name.strip(), color, computer));</span>
-<span class="fc" id="L759">            return this;</span>
+<span class="pc bpc" id="L791" title="1 of 2 branches missed.">            specs.add(new PlayerSpec(name == null ? &quot;&quot; : name.strip(), color, computer));</span>
+<span class="fc" id="L792">            return this;</span>
         }
 
         public Builder questions(QuestionProvider questions) {
-<span class="fc" id="L763">            this.questions = questions;</span>
-<span class="fc" id="L764">            return this;</span>
+<span class="fc" id="L796">            this.questions = questions;</span>
+<span class="fc" id="L797">            return this;</span>
         }
 
         public Builder random(Random rng) {
-<span class="fc" id="L768">            this.rng = Objects.requireNonNull(rng);</span>
-<span class="fc" id="L769">            return this;</span>
+<span class="fc" id="L801">            this.rng = Objects.requireNonNull(rng);</span>
+<span class="fc" id="L802">            return this;</span>
         }
 
         public Builder clock(LongSupplier clock) {
-<span class="fc" id="L773">            this.clock = Objects.requireNonNull(clock);</span>
-<span class="fc" id="L774">            return this;</span>
+<span class="fc" id="L806">            this.clock = Objects.requireNonNull(clock);</span>
+<span class="fc" id="L807">            return this;</span>
         }
 
         /** Use a prepared board (tests). Its difficulty overrides {@link #difficulty}. */
         public Builder board(Board board) {
-<span class="fc" id="L779">            this.board = board;</span>
-<span class="fc" id="L780">            return this;</span>
+<span class="fc" id="L812">            this.board = board;</span>
+<span class="fc" id="L813">            return this;</span>
         }
 
         public Builder normalDie(DiceStrategy die) {
-<span class="fc" id="L784">            this.normalDie = die;</span>
-<span class="fc" id="L785">            return this;</span>
+<span class="fc" id="L817">            this.normalDie = die;</span>
+<span class="fc" id="L818">            return this;</span>
         }
 
         public Builder multiplierDie(DiceStrategy die) {
-<span class="fc" id="L789">            this.multiplierDie = die;</span>
-<span class="fc" id="L790">            this.multiplierDieSet = true;</span>
-<span class="fc" id="L791">            return this;</span>
+<span class="fc" id="L822">            this.multiplierDie = die;</span>
+<span class="fc" id="L823">            this.multiplierDieSet = true;</span>
+<span class="fc" id="L824">            return this;</span>
         }
 
         public Builder bonusDie(DiceStrategy die) {
-<span class="fc" id="L795">            this.bonusDie = die;</span>
-<span class="fc" id="L796">            return this;</span>
+<span class="fc" id="L828">            this.bonusDie = die;</span>
+<span class="fc" id="L829">            return this;</span>
         }
 
         public Game build() {
-<span class="pc bpc" id="L800" title="1 of 4 branches missed.">            if (specs.size() &lt; MIN_PLAYERS || specs.size() &gt; MAX_PLAYERS) {</span>
-<span class="fc" id="L801">                throw new IllegalArgumentException(&quot;A game needs 2 to 4 players&quot;);</span>
+<span class="pc bpc" id="L833" title="1 of 4 branches missed.">            if (specs.size() &lt; MIN_PLAYERS || specs.size() &gt; MAX_PLAYERS) {</span>
+<span class="fc" id="L834">                throw new IllegalArgumentException(&quot;A game needs 2 to 4 players&quot;);</span>
             }
-<span class="fc" id="L803">            Set&lt;PlayerColor&gt; colors = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L804">            Set&lt;String&gt; names = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L805" title="All 2 branches covered.">            for (PlayerSpec s : specs) {</span>
-<span class="pc bpc" id="L806" title="1 of 2 branches missed.">                if (s.color() == null) {</span>
-<span class="nc" id="L807">                    throw new IllegalArgumentException(&quot;Every player needs a colour&quot;);</span>
+<span class="fc" id="L836">            Set&lt;PlayerColor&gt; colors = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L837">            Set&lt;String&gt; names = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L838" title="All 2 branches covered.">            for (PlayerSpec s : specs) {</span>
+<span class="pc bpc" id="L839" title="1 of 2 branches missed.">                if (s.color() == null) {</span>
+<span class="nc" id="L840">                    throw new IllegalArgumentException(&quot;Every player needs a colour&quot;);</span>
                 }
-<span class="fc bfc" id="L809" title="All 2 branches covered.">                if (!colors.add(s.color())) {</span>
-<span class="fc" id="L810">                    throw new IllegalArgumentException(&quot;Each player must have a different colour&quot;);</span>
+<span class="fc bfc" id="L842" title="All 2 branches covered.">                if (!colors.add(s.color())) {</span>
+<span class="fc" id="L843">                    throw new IllegalArgumentException(&quot;Each player must have a different colour&quot;);</span>
                 }
-<span class="fc bfc" id="L812" title="All 2 branches covered.">                if (s.name().isEmpty()) {</span>
-<span class="fc" id="L813">                    throw new IllegalArgumentException(&quot;Every player needs a name&quot;);</span>
+<span class="fc bfc" id="L845" title="All 2 branches covered.">                if (s.name().isEmpty()) {</span>
+<span class="fc" id="L846">                    throw new IllegalArgumentException(&quot;Every player needs a name&quot;);</span>
                 }
-<span class="fc bfc" id="L815" title="All 2 branches covered.">                if (s.name().length() &gt; MAX_NAME_LENGTH) {</span>
-<span class="fc" id="L816">                    throw new IllegalArgumentException(&quot;Names can have at most &quot; + MAX_NAME_LENGTH + &quot; characters&quot;);</span>
+<span class="fc bfc" id="L848" title="All 2 branches covered.">                if (s.name().length() &gt; MAX_NAME_LENGTH) {</span>
+<span class="fc" id="L849">                    throw new IllegalArgumentException(&quot;Names can have at most &quot; + MAX_NAME_LENGTH + &quot; characters&quot;);</span>
                 }
-<span class="fc bfc" id="L818" title="All 4 branches covered.">                if (s.name().indexOf(',') &gt;= 0 || s.name().indexOf('&quot;') &gt;= 0</span>
-<span class="fc bfc" id="L819" title="All 4 branches covered.">                        || s.name().indexOf('\n') &gt;= 0 || s.name().indexOf('\r') &gt;= 0) {</span>
-<span class="fc" id="L820">                    throw new IllegalArgumentException(&quot;Names cannot contain commas, quotation marks or line breaks&quot;);</span>
+<span class="fc bfc" id="L851" title="All 4 branches covered.">                if (s.name().indexOf(',') &gt;= 0 || s.name().indexOf('&quot;') &gt;= 0</span>
+<span class="fc bfc" id="L852" title="All 4 branches covered.">                        || s.name().indexOf('\n') &gt;= 0 || s.name().indexOf('\r') &gt;= 0) {</span>
+<span class="fc" id="L853">                    throw new IllegalArgumentException(&quot;Names cannot contain commas, quotation marks or line breaks&quot;);</span>
                 }
-<span class="fc bfc" id="L822" title="All 2 branches covered.">                if (!names.add(s.name().toLowerCase(Locale.ROOT))) {</span>
-<span class="fc" id="L823">                    throw new IllegalArgumentException(&quot;Each player must have a different name&quot;);</span>
+<span class="fc bfc" id="L855" title="All 2 branches covered.">                if (!names.add(s.name().toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L856">                    throw new IllegalArgumentException(&quot;Each player must have a different name&quot;);</span>
                 }
-<span class="fc" id="L825">            }</span>
-<span class="fc bfc" id="L826" title="All 2 branches covered.">            Difficulty level = board != null ? board.difficulty() : difficulty;</span>
-<span class="fc bfc" id="L827" title="All 4 branches covered.">            if (level != Difficulty.EASY &amp;&amp; questions == null) {</span>
-<span class="fc" id="L828">                throw new IllegalArgumentException(&quot;Medium and Hard games need a question bank&quot;);</span>
+<span class="fc" id="L858">            }</span>
+<span class="fc bfc" id="L859" title="All 2 branches covered.">            Difficulty level = board != null ? board.difficulty() : difficulty;</span>
+<span class="fc bfc" id="L860" title="All 4 branches covered.">            if (level != Difficulty.EASY &amp;&amp; questions == null) {</span>
+<span class="fc" id="L861">                throw new IllegalArgumentException(&quot;Medium and Hard games need a question bank&quot;);</span>
             }
             // Turn order follows the clockwise seating order of the colours.
-<span class="fc" id="L831">            specs.sort((a, b) -&gt; Integer.compare(a.color().ordinal(), b.color().ordinal()));</span>
-<span class="fc" id="L832">            return new Game(this);</span>
+<span class="fc" id="L864">            specs.sort((a, b) -&gt; Integer.compare(a.color().ordinal(), b.color().ordinal()));</span>
+<span class="fc" id="L865">            return new Game(this);</span>
         }
     }
 }

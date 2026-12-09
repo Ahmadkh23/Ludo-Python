@@ -11,7 +11,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -53,7 +52,7 @@ public final class Dialogs {
                         + "on the main menu.\n\nA game that is not saved is not kept in the history."
                 : "A game can only be saved between turns, before the dice are rolled.\n\n"
                         + "Quit without saving? This game is not kept in the history.";
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         JDialog dialog = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));
@@ -103,7 +102,7 @@ public final class Dialogs {
 
     /** A custom themed message/confirmation window avoids platform-native white-on-white buttons. */
     private static boolean message(Component parent, String title, String text, boolean confirmation) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         JDialog dialog = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));
@@ -145,7 +144,7 @@ public final class Dialogs {
 
     /** Surprise "sabotage": the player picks which opponent piece moves back. Returns the index in the list. */
     public static int chooseOpponentPiece(Component parent, List<Piece> candidates, int finishIndex) {
-        Window owner = SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         JDialog d = new JDialog(owner, "Surprise - choose an opponent piece", JDialog.ModalityType.APPLICATION_MODAL);
         d.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         int[] chosen = {0};
@@ -184,7 +183,7 @@ public final class Dialogs {
 
     /** Final ranking. Returns true if the players want a rematch with the same settings. */
     public static boolean gameOver(Component parent, GameRecord record) {
-        Window owner = SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         JDialog d = new JDialog(owner, "Game over", JDialog.ModalityType.APPLICATION_MODAL);
         boolean[] again = {false};
         Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));
@@ -235,7 +234,7 @@ public final class Dialogs {
 
     /** The game rules and square legend. */
     public static void rules(Component parent) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         JDialog d = new JDialog(owner, "How to play", JDialog.ModalityType.APPLICATION_MODAL);
         JEditorPane html = new JEditorPane("text/html", rulesHtml());
         html.putClientProperty("eduLudo.rulesHtml", Boolean.TRUE);

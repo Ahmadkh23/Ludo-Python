@@ -10,7 +10,6 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
-import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import java.awt.BorderLayout;
 import java.awt.Component;
@@ -137,7 +136,7 @@ public final class QuestionDialog extends JDialog {
 
     /** Shows the question and returns the chosen answer index (0-3). */
     public static int ask(Component parent, Question question, String playerName, PlayerColor playerColor) {
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         QuestionDialog d = new QuestionDialog(owner, question, playerName, playerColor);
         Theme.showDimmed(owner, d);
         return d.chosen;

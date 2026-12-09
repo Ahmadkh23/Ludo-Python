@@ -33,28 +33,62 @@ public final class QuestionJson {
 <span class="fc" id="L33">        return MiniJson.write(list);</span>
     }
 
-    public static List&lt;Question&gt; fromJson(String json) {
-<span class="fc" id="L37">        Object root = MiniJson.parse(json);</span>
-<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!(root instanceof List&lt;?&gt; list)) {</span>
-<span class="fc" id="L39">            throw new IllegalArgumentException(&quot;The question file must contain a JSON array&quot;);</span>
+    /** A question bank and the id of the admin who owns it (null while no admin password exists). */
+    public record Bank(List&lt;Question&gt; questions, String owner) {
+<span class="fc" id="L38">        public Bank {</span>
+<span class="fc" id="L39">            questions = List.copyOf(questions);</span>
+<span class="fc" id="L40">        }</span>
+    }
+
+    /** Writes the bank; without an owner this is the plain array format of the bundled questions. */
+    public static String toJson(Bank bank) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (bank.owner() == null) {</span>
+<span class="fc" id="L46">            return toJson(bank.questions());</span>
         }
-<span class="fc" id="L41">        List&lt;Question&gt; result = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (Object o : list) {</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (!(o instanceof Map&lt;?, ?&gt; m)) {</span>
-<span class="fc" id="L44">                throw new IllegalArgumentException(&quot;Each question must be a JSON object&quot;);</span>
+<span class="fc" id="L48">        Map&lt;String, Object&gt; root = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L49">        root.put(&quot;owner&quot;, bank.owner());</span>
+<span class="fc" id="L50">        root.put(&quot;questions&quot;, MiniJson.parse(toJson(bank.questions())));</span>
+<span class="fc" id="L51">        return MiniJson.write(root);</span>
+    }
+
+    /** Reads either format: a plain array of questions, or {&quot;owner&quot;: ..., &quot;questions&quot;: [...]}. */
+    public static Bank bankFromJson(String json) {
+<span class="fc" id="L56">        Object root = MiniJson.parse(json);</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (root instanceof Map&lt;?, ?&gt; m) {</span>
+<span class="fc" id="L58">            Object owner = m.get(&quot;owner&quot;);</span>
+<span class="pc bpc" id="L59" title="2 of 4 branches missed.">            if (!(owner instanceof String id) || id.isBlank()) {</span>
+<span class="nc" id="L60">                throw new IllegalArgumentException(&quot;The question file has an invalid owner&quot;);</span>
             }
-<span class="fc" id="L46">            int id = ((Number) m.get(&quot;id&quot;)).intValue();</span>
-<span class="fc" id="L47">            QuestionLevel level = QuestionLevel.valueOf(String.valueOf(m.get(&quot;level&quot;)).toUpperCase(Locale.ROOT));</span>
-<span class="fc bfc" id="L48" title="All 2 branches covered.">            String topic = m.get(&quot;topic&quot;) == null ? &quot;&quot; : String.valueOf(m.get(&quot;topic&quot;));</span>
-<span class="fc" id="L49">            String text = String.valueOf(m.get(&quot;text&quot;));</span>
-<span class="fc" id="L50">            List&lt;String&gt; options = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L51" title="All 2 branches covered.">            for (Object opt : (List&lt;?&gt;) m.get(&quot;options&quot;)) {</span>
-<span class="fc" id="L52">                options.add(String.valueOf(opt));</span>
-<span class="fc" id="L53">            }</span>
-<span class="fc" id="L54">            int correct = ((Number) m.get(&quot;correct&quot;)).intValue();</span>
-<span class="fc" id="L55">            result.add(new Question(id, level, topic, text, options, correct));</span>
-<span class="fc" id="L56">        }</span>
-<span class="fc" id="L57">        return result;</span>
+<span class="fc" id="L62">            return new Bank(questions(m.get(&quot;questions&quot;)), id);</span>
+        }
+<span class="fc" id="L64">        return new Bank(questions(root), null);</span>
+    }
+
+    public static List&lt;Question&gt; fromJson(String json) {
+<span class="fc" id="L68">        return questions(MiniJson.parse(json));</span>
+    }
+
+    private static List&lt;Question&gt; questions(Object root) {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!(root instanceof List&lt;?&gt; list)) {</span>
+<span class="fc" id="L73">            throw new IllegalArgumentException(&quot;The question file must contain a JSON array&quot;);</span>
+        }
+<span class="fc" id="L75">        List&lt;Question&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        for (Object o : list) {</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (!(o instanceof Map&lt;?, ?&gt; m)) {</span>
+<span class="fc" id="L78">                throw new IllegalArgumentException(&quot;Each question must be a JSON object&quot;);</span>
+            }
+<span class="fc" id="L80">            int id = ((Number) m.get(&quot;id&quot;)).intValue();</span>
+<span class="fc" id="L81">            QuestionLevel level = QuestionLevel.valueOf(String.valueOf(m.get(&quot;level&quot;)).toUpperCase(Locale.ROOT));</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            String topic = m.get(&quot;topic&quot;) == null ? &quot;&quot; : String.valueOf(m.get(&quot;topic&quot;));</span>
+<span class="fc" id="L83">            String text = String.valueOf(m.get(&quot;text&quot;));</span>
+<span class="fc" id="L84">            List&lt;String&gt; options = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            for (Object opt : (List&lt;?&gt;) m.get(&quot;options&quot;)) {</span>
+<span class="fc" id="L86">                options.add(String.valueOf(opt));</span>
+<span class="fc" id="L87">            }</span>
+<span class="fc" id="L88">            int correct = ((Number) m.get(&quot;correct&quot;)).intValue();</span>
+<span class="fc" id="L89">            result.add(new Question(id, level, topic, text, options, correct));</span>
+<span class="fc" id="L90">        }</span>
+<span class="fc" id="L91">        return result;</span>
     }
 }
 

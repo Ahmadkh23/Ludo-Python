@@ -24,7 +24,7 @@ import java.util.Random;
  *   &lt;li&gt;The bank must keep at least {@value #MIN_TOTAL} questions and at least one question per level.&lt;/li&gt;
  * &lt;/ul&gt;
  */
-public final class QuestionService implements QuestionProvider {
+public final class QuestionService implements QuestionProvider, com.eduludo.security.BankOwner {
 
     public static final int MIN_TOTAL = 30;
 
@@ -62,45 +62,72 @@ public final class QuestionService implements QuestionProvider {
 
     /** Number of questions per level (no answers revealed), shown on the start screen. */
     public synchronized Map&lt;QuestionLevel, Integer&gt; countByLevel() {
-<span class="nc" id="L65">        Map&lt;QuestionLevel, Integer&gt; counts = new EnumMap&lt;&gt;(QuestionLevel.class);</span>
-<span class="nc bnc" id="L66" title="All 2 branches missed.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
-<span class="nc" id="L67">            counts.put(l, 0);</span>
+<span class="fc" id="L65">        Map&lt;QuestionLevel, Integer&gt; counts = new EnumMap&lt;&gt;(QuestionLevel.class);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
+<span class="fc" id="L67">            counts.put(l, 0);</span>
         }
-<span class="nc bnc" id="L69" title="All 2 branches missed.">        for (Question q : questions) {</span>
-<span class="nc" id="L70">            counts.merge(q.level(), 1, Integer::sum);</span>
-<span class="nc" id="L71">        }</span>
-<span class="nc" id="L72">        return counts;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (Question q : questions) {</span>
+<span class="fc" id="L70">            counts.merge(q.level(), 1, Integer::sum);</span>
+<span class="fc" id="L71">        }</span>
+<span class="fc" id="L72">        return counts;</span>
     }
+
+    // ------------------------------------------------------------ owner of the bank
+
+    @Override
+    public synchronized String owner() {
+<span class="fc" id="L79">        return repository.owner();</span>
+    }
+
+    @Override
+    public synchronized void setOwner(String ownerId) {
+<span class="fc" id="L84">        repository.setOwner(ownerId);</span>
+<span class="fc" id="L85">    }</span>
+
+    /**
+     * Used when the admin password file is missing: puts back the original questions (the changed bank is kept as
+     * a backup file) and removes the owner, so a new admin password can be set. The changed questions stay
+     * protected, because they are not opened for the new admin.
+     *
+     * @throws SecurityException unless the password file is really missing
+     */
+    public synchronized void resetForNewAdmin() {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (!auth.isPasswordFileMissing()) {</span>
+<span class="fc" id="L96">            throw new SecurityException(&quot;The question bank can only be reset this way when the admin password file is missing&quot;);</span>
+        }
+<span class="fc" id="L98">        questions = new ArrayList&lt;&gt;(repository.resetToDefaults());</span>
+<span class="fc" id="L99">        bags.clear();</span>
+<span class="fc" id="L100">    }</span>
 
     // ------------------------------------------------------------ admin access
 
     public synchronized List&lt;Question&gt; listAll(AdminSession session) {
-<span class="fc" id="L78">        auth.requireValid(session);</span>
-<span class="fc" id="L79">        return List.copyOf(questions);</span>
+<span class="fc" id="L105">        auth.requireValid(session);</span>
+<span class="fc" id="L106">        return List.copyOf(questions);</span>
     }
 
     /** Adds a question (its id is assigned automatically) and returns the stored copy. */
     public synchronized Question add(AdminSession session, Question question) {
-<span class="fc" id="L84">        auth.requireValid(session);</span>
-<span class="fc" id="L85">        int nextId = questions.stream().mapToInt(Question::id).max().orElse(0) + 1;</span>
-<span class="fc" id="L86">        Question stored = question.withId(nextId);</span>
-<span class="fc" id="L87">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L88">        updated.add(stored);</span>
-<span class="fc" id="L89">        commit(updated);</span>
-<span class="fc" id="L90">        return stored;</span>
+<span class="fc" id="L111">        auth.requireValid(session);</span>
+<span class="fc" id="L112">        int nextId = questions.stream().mapToInt(Question::id).max().orElse(0) + 1;</span>
+<span class="fc" id="L113">        Question stored = question.withId(nextId);</span>
+<span class="fc" id="L114">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L115">        updated.add(stored);</span>
+<span class="fc" id="L116">        commit(updated);</span>
+<span class="fc" id="L117">        return stored;</span>
     }
 
     public synchronized void update(AdminSession session, Question question) {
-<span class="fc" id="L94">        auth.requireValid(session);</span>
-<span class="fc" id="L95">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L96">        int idx = indexOf(question.id());</span>
-<span class="fc" id="L97">        Question old = updated.get(idx);</span>
-<span class="fc" id="L98">        updated.set(idx, question);</span>
-<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (old.level() != question.level()) {</span>
-<span class="fc" id="L100">            checkLevelsStillCovered(updated);</span>
+<span class="fc" id="L121">        auth.requireValid(session);</span>
+<span class="fc" id="L122">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L123">        int idx = indexOf(question.id());</span>
+<span class="fc" id="L124">        Question old = updated.get(idx);</span>
+<span class="fc" id="L125">        updated.set(idx, question);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (old.level() != question.level()) {</span>
+<span class="fc" id="L127">            checkLevelsStillCovered(updated);</span>
         }
-<span class="fc" id="L102">        commit(updated);</span>
-<span class="fc" id="L103">    }</span>
+<span class="fc" id="L129">        commit(updated);</span>
+<span class="fc" id="L130">    }</span>
 
     /**
      * Puts a question back with its own id, as it was before it was deleted (used to undo a delete and to redo
@@ -109,56 +136,56 @@ public final class QuestionService implements QuestionProvider {
      * @throws IllegalStateException if a question with that id exists already
      */
     public synchronized void restore(AdminSession session, Question question) {
-<span class="fc" id="L112">        auth.requireValid(session);</span>
-<span class="fc bfc" id="L113" title="All 4 branches covered.">        if (questions.stream().anyMatch(q -&gt; q.id() == question.id())) {</span>
-<span class="fc" id="L114">            throw new IllegalStateException(&quot;Question #&quot; + question.id() + &quot; already exists&quot;);</span>
+<span class="fc" id="L139">        auth.requireValid(session);</span>
+<span class="fc bfc" id="L140" title="All 4 branches covered.">        if (questions.stream().anyMatch(q -&gt; q.id() == question.id())) {</span>
+<span class="fc" id="L141">            throw new IllegalStateException(&quot;Question #&quot; + question.id() + &quot; already exists&quot;);</span>
         }
-<span class="fc" id="L116">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L117">        updated.add(question);</span>
-<span class="fc" id="L118">        updated.sort(java.util.Comparator.comparingInt(Question::id));</span>
-<span class="fc" id="L119">        commit(updated);</span>
-<span class="fc" id="L120">    }</span>
+<span class="fc" id="L143">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L144">        updated.add(question);</span>
+<span class="fc" id="L145">        updated.sort(java.util.Comparator.comparingInt(Question::id));</span>
+<span class="fc" id="L146">        commit(updated);</span>
+<span class="fc" id="L147">    }</span>
 
     /** The stored question with this id. */
     public synchronized Question find(AdminSession session, int questionId) {
-<span class="fc" id="L124">        auth.requireValid(session);</span>
-<span class="fc" id="L125">        return questions.get(indexOf(questionId));</span>
+<span class="fc" id="L151">        auth.requireValid(session);</span>
+<span class="fc" id="L152">        return questions.get(indexOf(questionId));</span>
     }
 
     public synchronized void delete(AdminSession session, int questionId) {
-<span class="fc" id="L129">        auth.requireValid(session);</span>
-<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (questions.size() &lt;= MIN_TOTAL) {</span>
-<span class="fc" id="L131">            throw new IllegalStateException(&quot;The bank must keep at least &quot; + MIN_TOTAL</span>
+<span class="fc" id="L156">        auth.requireValid(session);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (questions.size() &lt;= MIN_TOTAL) {</span>
+<span class="fc" id="L158">            throw new IllegalStateException(&quot;The bank must keep at least &quot; + MIN_TOTAL</span>
                     + &quot; questions. Add a new question before deleting this one, or edit it instead.&quot;);
         }
-<span class="fc" id="L134">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L135">        updated.remove(indexOf(questionId));</span>
-<span class="fc" id="L136">        checkLevelsStillCovered(updated);</span>
-<span class="fc" id="L137">        commit(updated);</span>
-<span class="fc" id="L138">    }</span>
+<span class="fc" id="L161">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L162">        updated.remove(indexOf(questionId));</span>
+<span class="fc" id="L163">        checkLevelsStillCovered(updated);</span>
+<span class="fc" id="L164">        commit(updated);</span>
+<span class="fc" id="L165">    }</span>
 
     private void checkLevelsStillCovered(List&lt;Question&gt; list) {
-<span class="fc bfc" id="L141" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
-<span class="fc bfc" id="L142" title="All 4 branches covered.">            if (list.stream().noneMatch(q -&gt; q.level() == l)) {</span>
-<span class="fc" id="L143">                throw new IllegalStateException(&quot;At least one &quot; + l.displayName() + &quot; question must remain.&quot;);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
+<span class="fc bfc" id="L169" title="All 4 branches covered.">            if (list.stream().noneMatch(q -&gt; q.level() == l)) {</span>
+<span class="fc" id="L170">                throw new IllegalStateException(&quot;At least one &quot; + l.displayName() + &quot; question must remain.&quot;);</span>
             }
         }
-<span class="fc" id="L146">    }</span>
+<span class="fc" id="L173">    }</span>
 
     private int indexOf(int id) {
-<span class="fc bfc" id="L149" title="All 2 branches covered.">        for (int i = 0; i &lt; questions.size(); i++) {</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">            if (questions.get(i).id() == id) {</span>
-<span class="fc" id="L151">                return i;</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        for (int i = 0; i &lt; questions.size(); i++) {</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">            if (questions.get(i).id() == id) {</span>
+<span class="fc" id="L178">                return i;</span>
             }
         }
-<span class="fc" id="L154">        throw new IllegalArgumentException(&quot;No question with id &quot; + id);</span>
+<span class="fc" id="L181">        throw new IllegalArgumentException(&quot;No question with id &quot; + id);</span>
     }
 
     private void commit(List&lt;Question&gt; updated) {
-<span class="fc" id="L158">        repository.saveAll(updated);</span>
-<span class="fc" id="L159">        questions = updated;</span>
-<span class="fc" id="L160">        bags.clear();</span>
-<span class="fc" id="L161">    }</span>
+<span class="fc" id="L185">        repository.saveAll(updated);</span>
+<span class="fc" id="L186">        questions = updated;</span>
+<span class="fc" id="L187">        bags.clear();</span>
+<span class="fc" id="L188">    }</span>
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

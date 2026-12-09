@@ -43,6 +43,8 @@ for check in Iteration1Check Iteration2Check; do
         -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec,append=true \
         -cp "build/classes${SEP}build/test-classes" "com.eduludo.Model.$check"
 done
+# The dialog checks open real windows (they close themselves); without a display they report that they were skipped.
+java -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec,append=true     -cp "build/classes${SEP}build/test-classes" com.eduludo.DialogDisplayCheck
 
 echo "=== Coverage report (build/coverage/index.html)"
 java -jar "$JACOCO_CLI" report build/coverage/jacoco.exec --classfiles build/classes --sourcefiles src/main/java \

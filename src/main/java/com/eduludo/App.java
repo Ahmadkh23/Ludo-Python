@@ -11,6 +11,7 @@ import com.eduludo.security.AuthService;
 import com.eduludo.security.CryptoBox;
 import com.eduludo.service.QuestionService;
 import com.eduludo.View.Dialogs;
+import com.eduludo.View.Prompter;
 
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -60,23 +61,27 @@ public final class App {
             // the default look and feel is fine too
         }
         AuthService auth = new AuthService(paths.adminCredentials());
-        QuestionService questions = openQuestionBank(paths, auth);
+        QuestionService questions = openQuestionBank(paths, auth, Prompter.SWING);
         if (questions == null) {
             System.exit(1);
             return;
         }
+        auth.bindTo(questions);
         CsvHistoryRepository.seedFromCourseTemplate(paths.history());
         HistoryRepository history = new CsvHistoryRepository(paths.history());
         new AppController(questions, auth, history, new JsonSavedGameRepository(paths.savedGame())).show();
     }
 
-    /** Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions. */
-    private static QuestionService openQuestionBank(DataPaths paths, AuthService auth) {
+    /**
+     * Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions.
+     * Returns null if the player declines (the game then closes).
+     */
+    static QuestionService openQuestionBank(DataPaths paths, AuthService auth, Prompter prompts) {
         QuestionRepository repo = new EncryptedQuestionRepository(paths.questions(), new CryptoBox(QUESTION_FILE_SECRET));
         try {
             return new QuestionService(repo, auth, new Random());
         } catch (SecurityException | IllegalArgumentException e) {
-            boolean restore = Dialogs.confirm(null, "Restore question bank?",
+            boolean restore = prompts.confirm(null, "Restore question bank?",
                     "The question bank file is damaged or was changed outside the game:\n" + e.getMessage()
                             + "\n\nRestore the original questions? (The damaged file is kept as a backup.)");
             if (!restore) {
@@ -87,7 +92,7 @@ public final class App {
                 Files.move(paths.questions(), paths.questions().resolveSibling("questions.dat.damaged-" + stamp));
                 return new QuestionService(repo, auth, new Random());
             } catch (IOException | RuntimeException ex) {
-                Dialogs.error(null, "The question bank could not be restored: " + ex.getMessage());
+                prompts.error(null, "The question bank could not be restored: " + ex.getMessage());
                 return null;
             }
         }

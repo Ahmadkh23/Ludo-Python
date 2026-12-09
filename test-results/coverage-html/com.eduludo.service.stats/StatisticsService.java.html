@@ -29,7 +29,7 @@ public final class StatisticsService {
 
     /** Every finished game, newest first. */
     public List&lt;GameRecord&gt; games() {
-<span class="fc" id="L32">        return history.findAll();</span>
+<span class="fc" id="L32">        return history.findPlayed();</span>
     }
 
     /** The reports offered on the statistics screen, limited to one level ({@code null} = all levels). */
@@ -38,17 +38,18 @@ public final class StatisticsService {
     }
 
     public Overview overview(List&lt;GameRecord&gt; games, Difficulty level) {
-<span class="pc bpc" id="L41" title="3 of 4 branches missed.">        List&lt;GameRecord&gt; selected = games.stream().filter(g -&gt; level == null || g.difficulty() == level).toList();</span>
+<span class="pc bpc" id="L41" title="1 of 4 branches missed.">        List&lt;GameRecord&gt; selected = games.stream().filter(g -&gt; level == null || g.difficulty() == level).toList();</span>
 <span class="fc" id="L42">        long total = selected.stream().mapToLong(GameRecord::durationSeconds).sum();</span>
 <span class="fc bfc" id="L43" title="All 2 branches covered.">        long average = selected.isEmpty() ? 0 : Math.round((double) total / selected.size());</span>
 <span class="fc" id="L44">        List&lt;PlayerStandingsReport.Row&gt; standings = new PlayerStandingsReport(level).build(selected);</span>
 <span class="pc bpc" id="L45" title="1 of 4 branches missed.">        String top = standings.isEmpty() || standings.get(0).wins() == 0 ? &quot;-&quot;</span>
-<span class="fc" id="L46">                : standings.get(0).player() + &quot; (&quot; + standings.get(0).wins() + &quot; wins)&quot;;</span>
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        String fastest = selected.stream().filter(g -&gt; !g.ranking().isEmpty())</span>
-<span class="fc" id="L48">                .min((a, b) -&gt; Long.compare(a.durationSeconds(), b.durationSeconds()))</span>
-<span class="fc" id="L49">                .map(g -&gt; g.winnerName() + &quot;, &quot; + g.formattedDuration())</span>
-<span class="fc" id="L50">                .orElse(&quot;-&quot;);</span>
-<span class="fc" id="L51">        return new Overview(selected.size(), total, average, top, fastest);</span>
+<span class="fc" id="L46">                : standings.get(0).player() + &quot; (&quot; + standings.get(0).wins()</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                        + (standings.get(0).wins() == 1 ? &quot; win)&quot; : &quot; wins)&quot;);</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">        String fastest = selected.stream().filter(g -&gt; !g.ranking().isEmpty())</span>
+<span class="fc" id="L49">                .min((a, b) -&gt; Long.compare(a.durationSeconds(), b.durationSeconds()))</span>
+<span class="fc" id="L50">                .map(g -&gt; g.winnerName() + &quot;, &quot; + g.formattedDuration())</span>
+<span class="fc" id="L51">                .orElse(&quot;-&quot;);</span>
+<span class="fc" id="L52">        return new Overview(selected.size(), total, average, top, fastest);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

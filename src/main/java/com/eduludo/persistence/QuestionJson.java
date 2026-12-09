@@ -33,8 +33,42 @@ public final class QuestionJson {
         return MiniJson.write(list);
     }
 
-    public static List<Question> fromJson(String json) {
+    /** A question bank and the id of the admin who owns it (null while no admin password exists). */
+    public record Bank(List<Question> questions, String owner) {
+        public Bank {
+            questions = List.copyOf(questions);
+        }
+    }
+
+    /** Writes the bank; without an owner this is the plain array format of the bundled questions. */
+    public static String toJson(Bank bank) {
+        if (bank.owner() == null) {
+            return toJson(bank.questions());
+        }
+        Map<String, Object> root = new LinkedHashMap<>();
+        root.put("owner", bank.owner());
+        root.put("questions", MiniJson.parse(toJson(bank.questions())));
+        return MiniJson.write(root);
+    }
+
+    /** Reads either format: a plain array of questions, or {"owner": ..., "questions": [...]}. */
+    public static Bank bankFromJson(String json) {
         Object root = MiniJson.parse(json);
+        if (root instanceof Map<?, ?> m) {
+            Object owner = m.get("owner");
+            if (!(owner instanceof String id) || id.isBlank()) {
+                throw new IllegalArgumentException("The question file has an invalid owner");
+            }
+            return new Bank(questions(m.get("questions")), id);
+        }
+        return new Bank(questions(root), null);
+    }
+
+    public static List<Question> fromJson(String json) {
+        return questions(MiniJson.parse(json));
+    }
+
+    private static List<Question> questions(Object root) {
         if (!(root instanceof List<?> list)) {
             throw new IllegalArgumentException("The question file must contain a JSON array");
         }
