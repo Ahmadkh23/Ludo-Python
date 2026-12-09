@@ -852,7 +852,7 @@ public final class BoardCanvas extends JComponent {
 
     private void advanceSpeech() {
         pendingSpeeches.removeIf(speech -> !canSpeak(speech));
-        if (currentSpeech != null && (ticks >= currentSpeech.end() || !canSpeak(currentSpeech))) {
+        if (currentSpeech != null && ticks >= currentSpeech.end()) {
             currentSpeech = null;
             nextSpeech = ticks + SPEECH_GAP_TICKS;
             speechAudio.stop();
