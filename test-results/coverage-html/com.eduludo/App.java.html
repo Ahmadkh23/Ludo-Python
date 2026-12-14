@@ -98,33 +98,34 @@ public final class App {
         }
     }
 
-    private static void reportCrash(DataPaths paths, Throwable error) {
-<span class="nc" id="L102">        StringWriter sw = new StringWriter();</span>
-<span class="nc" id="L103">        error.printStackTrace(new PrintWriter(sw));</span>
-<span class="nc" id="L104">        Path logFile = paths.base().resolve(&quot;error.log&quot;);</span>
+    /** Package-private for the regression test of the Iteration 1 defect &quot;the crash reporter could loop forever&quot;. */
+    static void reportCrash(DataPaths paths, Throwable error) {
+<span class="fc" id="L103">        StringWriter sw = new StringWriter();</span>
+<span class="fc" id="L104">        error.printStackTrace(new PrintWriter(sw));</span>
+<span class="fc" id="L105">        Path logFile = paths.base().resolve(&quot;error.log&quot;);</span>
         try {
-<span class="nc" id="L106">            Files.createDirectories(paths.base());</span>
-<span class="nc" id="L107">            Files.writeString(logFile, LocalDateTime.now() + System.lineSeparator() + sw + System.lineSeparator(),</span>
+<span class="fc" id="L107">            Files.createDirectories(paths.base());</span>
+<span class="fc" id="L108">            Files.writeString(logFile, LocalDateTime.now() + System.lineSeparator() + sw + System.lineSeparator(),</span>
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-<span class="nc" id="L109">        } catch (IOException ignored) {</span>
+<span class="nc" id="L110">        } catch (IOException ignored) {</span>
             // nothing more we can do
-<span class="nc" id="L111">        }</span>
-<span class="nc" id="L112">        System.err.println(sw);</span>
+<span class="fc" id="L112">        }</span>
+<span class="fc" id="L113">        System.err.println(sw);</span>
         // Show at most one error dialog at a time. If showing it fails too (for example, no display),
         // do not report that failure again: that would loop forever and keep growing error.log.
-<span class="nc bnc" id="L115" title="All 4 branches missed.">        if (GraphicsEnvironment.isHeadless() || !showingCrashDialog.compareAndSet(false, true)) {</span>
-<span class="nc" id="L116">            return;</span>
+<span class="pc bpc" id="L116" title="3 of 4 branches missed.">        if (GraphicsEnvironment.isHeadless() || !showingCrashDialog.compareAndSet(false, true)) {</span>
+<span class="fc" id="L117">            return;</span>
         }
-<span class="nc" id="L118">        SwingUtilities.invokeLater(() -&gt; {</span>
+<span class="nc" id="L119">        SwingUtilities.invokeLater(() -&gt; {</span>
             try {
-<span class="nc" id="L120">                Dialogs.error(null, &quot;Unexpected error: &quot; + error + &quot;\nDetails were saved to &quot; + logFile);</span>
-<span class="nc" id="L121">            } catch (Throwable dialogFailure) {</span>
-<span class="nc" id="L122">                System.err.println(&quot;Could not show the error dialog: &quot; + dialogFailure);</span>
+<span class="nc" id="L121">                Dialogs.error(null, &quot;Unexpected error: &quot; + error + &quot;\nDetails were saved to &quot; + logFile);</span>
+<span class="nc" id="L122">            } catch (Throwable dialogFailure) {</span>
+<span class="nc" id="L123">                System.err.println(&quot;Could not show the error dialog: &quot; + dialogFailure);</span>
             } finally {
-<span class="nc" id="L124">                showingCrashDialog.set(false);</span>
+<span class="nc" id="L125">                showingCrashDialog.set(false);</span>
             }
-<span class="nc" id="L126">        });</span>
-<span class="nc" id="L127">    }</span>
+<span class="nc" id="L127">        });</span>
+<span class="nc" id="L128">    }</span>
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

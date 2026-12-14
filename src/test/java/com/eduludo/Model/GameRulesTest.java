@@ -636,6 +636,45 @@ public class GameRulesTest {
         assertEquals(PlayerColor.RED, ok.players().get(0).color(), "turn order follows seating (red first)");
     }
 
+    // ---------------------------------------------------------------- white-box: the other side of each check
+
+    @Test
+    void whiteBoxAnAnswerOutsideZeroToThreeIsRefusedAndTheQuestionStays() {
+        Game g = gameWithQuestionAt(10, QuestionLevel.EASY);
+        red(g).piece(1).setPosition(6);
+        normal.then(4);
+        g.roll();
+        g.chooseMoveFor(red(g).piece(1));
+        assertThrows(IllegalArgumentException.class, () -> g.answer(-1), "below 0");
+        assertThrows(IllegalArgumentException.class, () -> g.answer(4), "above 3");
+        assertEquals(Phase.ANSWERING_QUESTION, g.phase(), "the question is still open");
+        assertTrue(g.answer(0), "a valid answer is then accepted");
+    }
+
+    @Test
+    void whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen() {
+        Game g = gameWithSurpriseAt(20, 15);
+        green(g).piece(1).setPosition(30);
+        landOnSurprise(g);
+        assertEquals(Phase.CHOOSING_OPPONENT, g.phase());
+        assertThrows(IllegalArgumentException.class, () -> g.chooseOpponentPiece(green(g).piece(2)),
+                "a piece still in the castle is not offered");
+        assertThrows(IllegalArgumentException.class, () -> g.chooseOpponentPiece(red(g).piece(1)),
+                "the player's own piece is not offered");
+        assertEquals(Phase.CHOOSING_OPPONENT, g.phase(), "still choosing");
+    }
+
+    @Test
+    void whiteBoxSetupRefusesMoreThanFourPlayersAndAMissingColour() {
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().addPlayer("A", PlayerColor.RED, false)
+                .addPlayer("B", PlayerColor.GREEN, false).addPlayer("C", PlayerColor.YELLOW, false)
+                .addPlayer("D", PlayerColor.BLUE, false).addPlayer("E", PlayerColor.RED, false).build(), "at most 4");
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().addPlayer("A", null, false)
+                .addPlayer("B", PlayerColor.GREEN, false).build(), "every player needs a colour");
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().addPlayer(null, PlayerColor.RED, false)
+                .addPlayer("B", PlayerColor.GREEN, false).build(), "a missing name counts as empty");
+    }
+
     @Test
     void listenersReceiveEvents() {
         Game g = easyGame();

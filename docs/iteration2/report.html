@@ -27,6 +27,8 @@
   .pass { color: #1b7a3d; font-weight: 600; }
   .todo { color: #a35a00; font-weight: 600; }
   .small { font-size: 9pt; color: #51607d; }
+  table.cases td.small { word-break: break-all; }
+  table.keep { break-inside: avoid; }
 </style>
 </head>
 <body>
@@ -57,9 +59,9 @@ administration. <b>Iteration 2 adds:</b></p>
   <li>New look: redesigned board and menu, day/night switch, and <b>3D block characters</b> that move, talk and get knocked out on a capture.</li>
 </ul>
 
-<div class="box"><b>Verification summary.</b> 212 JUnit 5 tests, 13 headless Swing interaction checks (9 from Iteration 1, 4 new) and 8 real-dialog
-checks on screen pass. Line coverage measured with JaCoCo: <b>94.7%</b> of the model, services, persistence and security
-code (SDP target: 80%), <b>78.5%</b> of all code including the Swing screens, and 74.2% of the controllers (up from 21.4%
+<div class="box"><b>Verification summary.</b> 227 JUnit 5 tests, 13 headless Swing interaction checks (9 from Iteration 1, 4 new) and 8 real-dialog
+checks on screen pass. Line coverage measured with JaCoCo: <b>95.6%</b> of the model, services, persistence and security
+code (SDP target: 80%; branch coverage 91.8%), <b>79.6%</b> of all code including the Swing screens, and 74.7% of the controllers (up from 21.4%
 after the independent review). The save → quit → resume → statistics flow was also run on screen in
 the real application. <code>dist/EduLudo/EduLudo.exe</code> (Java bundled) was built and launched on computer 1;
 <span class="todo">the run of the submitted ZIP on a second computer is still to be recorded before submission.</span></div>
@@ -162,32 +164,55 @@ tests, runs <b>all JUnit 5 tests</b> and the <b>Swing interaction checks</b> und
 <figure><img src="img/knockout.png"><figcaption>A capture as a knockout, frame by frame: burst, tumble back to the castle, dizzy landing, and the trash talk in speech bubbles</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (212, all passing) <span class="new">NEW</span></h3>
+<h3>Automated tests: JUnit 5 (227, all passing) <span class="new">NEW</span></h3>
 <p>All tests moved from the team's own runner to JUnit 5.11.4 and run in every build (<code>build.bat</code> stops if one
 fails). Output: <code>test-results/iteration2-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
-  <tr><td>Game rules and model</td><td>GameRulesTest (43), ModelValuesTest (10), BoardFactoryTest (8), PlayerAndPieceTest (7), SquareAndCellTest (7), Iteration1RegressionTest (5), BoardInvariantTest (4), ReviewRegressionTest (3), GameInvariantTest (2), CombinedValidationTest (2), DiceStrategyTest (8), ComputerPlayerTest (2)</td></tr>
+  <tr><td>Game rules and model</td><td>GameRulesTest (46), ModelValuesTest (10), BoardFactoryTest (8), PlayerAndPieceTest (7), SquareAndCellTest (7), Iteration1RegressionTest (5), BoardInvariantTest (4), ReviewRegressionTest (3), GameInvariantTest (2), CombinedValidationTest (2), DiceStrategyTest (8), ComputerPlayerTest (2)</td></tr>
   <tr><td>Persistence and security</td><td>PersistenceTest (11), MiniJsonTest (10), QuestionJsonAndPathsTest (6), SecurityTest (7), PasswordHasherTest (4), QuestionServiceTest (5)</td></tr>
   <tr><td><b>New in Iteration 2</b></td><td><b>GameSnapshotTest (8), JsonSavedGameRepositoryTest (4)</b> – Memento; <b>StatisticsReportTest (7)</b> – Template Method; <b>ReportTableAdapterTest (3)</b> – Adapter; <b>QuestionCommandTest (7)</b> – Command</td></tr>
-  <tr><td><b>Added after the independent review</b></td><td><b>AppControllerTest (12), AdminControllerTest (10)</b> – the controllers with their real screens, a window without a display and dialogs that answer automatically; <b>SnapshotValidationTest (5)</b>, <b>AdminBindingTest (5)</b>, <b>HistoryAndBankFilesTest (4)</b>, <b>AppStartupTest (2)</b>, <b>PlayerNamesTest (1)</b></td></tr>
+  <tr><td><b>Added after the independent review</b></td><td><b>AppControllerTest (13), AdminControllerTest (10)</b> – the controllers with their real screens, a window without a display and dialogs that answer automatically; <b>SnapshotValidationTest (5)</b>, <b>AdminBindingTest (5)</b>, <b>HistoryAndBankFilesTest (4)</b>, <b>AppStartupTest (3)</b>, <b>PlayerNamesTest (1)</b></td></tr>
+  <tr><td><b>Report test cases and white-box</b></td><td><b>Iteration1CasesTest (6)</b> – the Iteration 1 report cases 1, 2, 3 and 7 on the real screens and the real GameController; <b>CsvHistoryBranchTest (4)</b> – every decision of the history CSV reader and writer; three white-box tests in GameRulesTest (invalid answer, invalid opponent piece, invalid setup)</td></tr>
 </table>
 
-<h3>Line coverage (JaCoCo 0.8.12) <span class="new">NEW</span></h3>
+<h3>Line and branch coverage (JaCoCo 0.8.12) <span class="new">NEW</span></h3>
 <table>
-  <tr><th>Package</th><th>Line coverage</th><th>Package</th><th>Line coverage</th></tr>
-  <tr><td>Model</td><td>97.7% (847/867)</td><td>service</td><td>98.8% (79/80)</td></tr>
-  <tr><td>Model.ai / Model.dice</td><td>100% / 100%</td><td>service.command</td><td>100% (66/66)</td></tr>
-  <tr><td>persistence</td><td>89.0% (493/554)</td><td>service.stats</td><td>99.2% (118/119)</td></tr>
-  <tr><td>security</td><td>89.9% (187/208)</td><td>View (Swing screens)</td><td>70.4% (2368/3362)</td></tr>
-  <tr><td>Controller</td><td>74.2% (270/364)</td><td>App (entry point)</td><td>22.6% (12/53)</td></tr>
-  <tr><td colspan="2"><b>Model, services, persistence, security: 94.7% (1863/1967)</b> — SDP target 80% met</td><td colspan="2"><b>All code: 78.5% (4513/5746)</b></td></tr>
+  <tr><th>Package</th><th>Lines</th><th>Branches</th><th>Package</th><th>Lines</th><th>Branches</th></tr>
+  <tr><td>Model</td><td>98.0% (850/867)</td><td>94.1% (447/475)</td><td>service</td><td>98.8% (79/80)</td><td>96.9% (31/32)</td></tr>
+  <tr><td>Model.ai / Model.dice</td><td>100% / 100%</td><td>100% / 100%</td><td>service.command</td><td>100% (66/66)</td><td>100% (20/20)</td></tr>
+  <tr><td>persistence</td><td>91.5% (507/554)</td><td>88.2% (253/287)</td><td>service.stats</td><td>99.2% (118/119)</td><td>86.0% (43/50)</td></tr>
+  <tr><td>security</td><td>89.9% (187/208)</td><td>83.8% (57/68)</td><td>View (Swing screens)</td><td>71.4% (2402/3362)</td><td>53.5% (534/998)</td></tr>
+  <tr><td>Controller</td><td>74.7% (272/364)</td><td>57.1% (76/133)</td><td>App (entry point)</td><td>39.6% (21/53)</td><td>30.0% (3/10)</td></tr>
+  <tr><td colspan="3"><b>Model, services, persistence, security: 95.6% of lines (1880/1967), 91.8% of branches (906/987)</b> — SDP target 80% met</td><td colspan="3"><b>All code: 79.6% of lines (4575/5746), 71.4% of branches (1519/2128)</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together.
-The controllers now receive the window and the dialogs from outside (<code>AppWindow</code>, <code>Prompter</code>), so
-AppControllerTest and AdminControllerTest drive them headless. GameController (50%) is mostly animation timing and the
-computer player's delays, which were checked on screen.
+The controllers receive the window and the dialogs from outside (<code>AppWindow</code>, <code>Prompter</code>), so
+AppControllerTest and AdminControllerTest drive them headless; Iteration1CasesTest drives GameController (51% of lines):
+its other half is the quit/game-over dialogs and the computer player's answer and sabotage delays, which were checked on screen.
 HTML report: <code>test-results/coverage-html/index.html</code>.</p>
+
+<div class="keep">
+<h3>White-box testing <span class="new">NEW</span></h3>
+<p>Black-box tests come from the rules (the cases below); white-box tests come from the code: JaCoCo marks every
+<code>if</code>, loop and <code>&amp;&amp;</code>/<code>||</code> condition that was taken only one way, and we wrote a test for the other way.
+Branch coverage of the game logic is 91.8%. The decisions of the rules engine and the test that takes each side:</p>
+<table>
+  <tr><th>Decision in the code</th><th>Both sides tested by</th></tr>
+  <tr><td><code>Game.computeOptions</code>: piece in the castle needs a 6; home path uses only the normal die; full move or stop before a block</td><td>aPieceLeavesTheCastleOnlyWithASix, onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed, aFullMoveTakesPriorityOverAPartialBlockedMove, allPartialChoicesAreAvailableWhenNoFullMoveExists, anAdjacentBlockDoesNotOfferAZeroLengthMove</td></tr>
+  <tr><td><code>Game.roll</code>: six / not six; third six in a row; bonus roll does not count</td><td>enteringPutsThePieceOnTheStartSquareAndASixGivesAnotherRoll, theThirdSixInARowIsCancelledAndTheTurnPasses, surpriseUltraBoostBonusRollDoesNotCountTowardThreeSixes</td></tr>
+  <tr><td><code>Game.land</code>: capture or protected square; question; surprise; chained effects</td><td>landingOnASingleOpponentPieceCapturesIt, piecesOnASafeSquareCannotBeCaptured, piecesOnAStartSquareCannotBeCaptured, answeringQuestionCanCaptureAndTriggerAnotherQuestion, surpriseBackThreeCanTriggerAQuestion</td></tr>
+  <tr><td><code>Game.answer</code>: correct / wrong; answer outside 0–3; stop at the finish, before a block, not behind the start</td><td>aCorrectAnswerMovesForwardByTheQuestionLevel, aWrongAnswerMovesBackByTheQuestionLevel, whiteBoxAnAnswerOutsideZeroToThreeIsRefusedAndTheQuestionStays, aCorrectAnswerStopsAtTheFinish, aCorrectAnswerStopsBeforeAnOpponentBlock, aWrongAnswerNeverMovesBehindTheStartSquare</td></tr>
+  <tr><td><code>Game.chooseOpponentPiece</code>: offered piece or not; odd roll rounded up; pushed piece captures but does not trigger its square</td><td>whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen, oddOpponentSurpriseRoundsUp, aPieceMovedBackBySabotageStillCaptures, aPieceMovedBackBySabotageDoesNotTriggerItsNewSquare</td></tr>
+  <tr><td><code>Game.Builder.build</code>: 2–4 players, colour and name present and unique</td><td>setupRulesAreEnforced, whiteBoxSetupRefusesMoreThanFourPlayersAndAMissingColour</td></tr>
+  <tr><td><code>Game.restore</code>: each rule a saved game must follow</td><td>SnapshotValidationTest (5), aDamagedSnapshotIsRefused</td></tr>
+  <tr><td><code>CsvHistoryRepository</code>: quoted fields, each kind of damaged row, invalid places and names, missing line break</td><td>CsvHistoryBranchTest (4), PersistenceTest</td></tr>
+  <tr><td><code>MiniJson</code>: every value type, escape, error and the nesting limit</td><td>MiniJsonTest (10)</td></tr>
+  <tr><td><code>AuthService</code>: right/wrong password, lockout, expiry, binding to the bank</td><td>SecurityTest (7), AdminBindingTest (5)</td></tr>
+</table>
+<p class="small">The branches still not taken are mostly defensive checks that the screens never reach (for example a
+piece that is not on the board being moved back) and I/O errors from the operating system.</p>
+</div>
 
 <h3>Swing interaction checks (13 headless + 8 on screen, all passing)</h3>
 <p><code>build.bat</code> / <code>build.sh</code> (and <code>verify-ui.bat</code> / <code>verify-ui.sh</code>) drive the real
@@ -206,27 +231,39 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
 (no file written) → Statistics. The screenshots in section 4 marked “real application” come from this run.
 <code>dist/EduLudo/EduLudo.exe</code> was launched with a double-click and opened the main window.</p>
 
-<h3>Executed test cases (Iteration 2)</h3>
-<table>
-  <tr><th>#</th><th>Input / action</th><th>Expected result</th><th>Result</th></tr>
-  <tr><td>11</td><td>Play 120 moves on Medium, save, restore an hour later</td><td>Restored snapshot equals the saved one; every square type equal</td><td class="pass">Pass</td></tr>
-  <tr><td>12</td><td>Save after 125 s, resume the next day, wait 10 s</td><td>Timer shows 125 s, then 135 s; start date unchanged</td><td class="pass">Pass</td></tr>
-  <tr><td>13</td><td>Roll a 6, then try to save</td><td>Save refused in the middle of a turn</td><td class="pass">Pass</td></tr>
-  <tr><td>14</td><td>Resume a Hard game and let the computer finish it</td><td>The game reaches game over with every player ranked</td><td class="pass">Pass</td></tr>
-  <tr><td>15</td><td>Load damaged save files (bad JSON, missing fields, unknown level, wrong version, bad squares)</td><td>Clear “damaged” message; nothing restored</td><td class="pass">Pass</td></tr>
-  <tr><td>16</td><td>Statistics of 4 games on 3 levels</td><td>Wins, win rate, average place, fastest win, per-level and per-month numbers as computed by hand</td><td class="pass">Pass</td></tr>
-  <tr><td>17</td><td>Choose “Medium” in the statistics filter</td><td>The controller recomputes for Medium only</td><td class="pass">Pass</td></tr>
-  <tr><td>18</td><td>Add a question, Undo, Redo</td><td>Removed, then back with the same number (#34)</td><td class="pass">Pass</td></tr>
-  <tr><td>19</td><td>Delete question #12, Undo</td><td>Back with its number and answers, list still in number order</td><td class="pass">Pass</td></tr>
-  <tr><td>20</td><td>Delete a 4th question when only 30 are left; Undo when the question already exists</td><td>Refused by the bank rule; Undo/Redo lists unchanged</td><td class="pass">Pass</td></tr>
-  <tr><td>21</td><td>Real app: Save and quit → Resume → Quit without saving → Statistics</td><td>See the on-screen run above</td><td class="pass">Pass</td></tr>
-  <tr><td>22</td><td>Run the submitted ZIP on a second computer</td><td>Window opens; a short game, save and resume work</td><td class="todo">To do before submission</td></tr>
+<h3>Executed test cases (Iteration 1 and Iteration 2)</h3>
+<p>Cases 1–10 are from the Iteration 1 report, 11–22 are new. The “JUnit test” column names the test method that checks the case in every build (cases 1, 2, 3 and 7 are in Iteration1CasesTest).</p>
+<table class="cases">
+  <colgroup><col style="width:4%"><col style="width:27%"><col style="width:27%"><col style="width:32%"><col style="width:10%"></colgroup>
+  <tr><th>#</th><th>Input / action</th><th>Expected result</th><th>JUnit test</th><th>Result</th></tr>
+  <tr><td>1</td><td>Click “Start a new game” on the menu</td><td>The menu sends the New-game action to its controller</td><td class="small">case1StartANewGameOnTheMenuSendsTheNewGameAction; Iteration1Check</td><td class="pass">Pass</td></tr>
+  <tr><td>2</td><td>Setup: blank name, then duplicate name, then duplicate colour; press Start</td><td>Each is rejected; the game does not start</td><td class="small">case2BlankNameDuplicateNameAndDuplicateColourAreRejected; setupRulesAreEnforced</td><td class="pass">Pass</td></tr>
+  <tr><td>3</td><td>Setup with 2, 3 and 4 players; press Start; press Back</td><td>Exactly that many players handed over; Back returns to the menu</td><td class="small">case3TwoThreeAndFourPlayersAreHandedOverAndBackReturnsToTheMenu</td><td class="pass">Pass</td></tr>
+  <tr><td>4</td><td>Roll a 6 and pick a castle piece; then roll 3 and move it</td><td>Piece enters, player rolls again; piece moves 3 and the turn passes</td><td class="small">enteringPutsThePieceOnTheStartSquareAndASixGivesAnotherRoll</td><td class="pass">Pass</td></tr>
+  <tr><td>5</td><td>Roll twice in a row; click an opponent’s piece</td><td>Second roll and opponent selection are rejected</td><td class="small">actionsAreRejectedInTheWrongPhase; theControllerIgnoresAClickOnAnOpponentPiece</td><td class="pass">Pass</td></tr>
+  <tr><td>6</td><td>Only move is blocked by an opponent double block</td><td>Stopping just before the block is offered</td><td class="small">blockedOnlyMoveMustStopBeforeBlock</td><td class="pass">Pass</td></tr>
+  <tr><td>7</td><td>Through the GameController: Roll (6), select the piece, Roll (3)</td><td>The piece enters, Alice keeps the turn; the piece moves 3 and the display switches to Bob</td><td class="small">case7ThroughTheControllerRollSixSelectThePieceRollThreeAndTheTurnPasses</td><td class="pass">Pass</td></tr>
+  <tr><td>8</td><td>Play a full match to the end</td><td>Ranking saved to the history CSV and read back</td><td class="small">completedMatchSavesAndReloadsCourseCsv</td><td class="pass">Pass</td></tr>
+  <tr><td>9</td><td>Run the JAR on a second computer with a fresh data folder</td><td>Window opens; menu → setup works; data folder created</td><td class="small">By hand, 08/11/2026 (Iteration 1)</td><td class="pass">Pass</td></tr>
+  <tr><td>10</td><td>Run the JAR on a machine with no display</td><td>Clear message and exit code 1, no error log loop</td><td class="small">By hand; withoutADisplayEachCrashIsLoggedOnceAndNothingLoops</td><td class="pass">Pass</td></tr>
+  <tr><td>11</td><td>Play 120 moves on Medium, save, restore an hour later</td><td>Restored snapshot equals the saved one; every square type equal</td><td class="small">aRestoredGameHasExactlyTheStateThatWasSaved</td><td class="pass">Pass</td></tr>
+  <tr><td>12</td><td>Save after 125 s, resume the next day, wait 10 s</td><td>Timer shows 125 s, then 135 s; start date unchanged</td><td class="small">theTimerContinuesFromTheSavedPlayTimeAndTheStartDateIsKept</td><td class="pass">Pass</td></tr>
+  <tr><td>13</td><td>Roll a 6, then try to save</td><td>Save refused in the middle of a turn</td><td class="small">aGameCanOnlyBeSavedBetweenTurns</td><td class="pass">Pass</td></tr>
+  <tr><td>14</td><td>Resume a Hard game and let the computer finish it</td><td>The game reaches game over with every player ranked</td><td class="small">aResumedGameCanBePlayedToTheEnd</td><td class="pass">Pass</td></tr>
+  <tr><td>15</td><td>Load damaged save files (bad JSON, missing fields, unknown level, wrong version, bad squares)</td><td>Clear “damaged” message; nothing restored</td><td class="small">aDamagedFileIsReportedClearly, aDamagedSnapshotIsRefused, SnapshotValidationTest</td><td class="pass">Pass</td></tr>
+  <tr><td>16</td><td>Statistics of 4 games on 3 levels</td><td>Wins, win rate, average place, fastest win, per-level and per-month numbers as computed by hand</td><td class="small">StatisticsReportTest (7)</td><td class="pass">Pass</td></tr>
+  <tr><td>17</td><td>Choose a level in the statistics filter</td><td>The controller recomputes for that level only</td><td class="small">theLevelHookSelectsOnlyGamesOfThatLevel, theStatisticsScreenOpensAndTheLevelFilterWorks; Iteration2Check T2.3</td><td class="pass">Pass</td></tr>
+  <tr><td>18</td><td>Add a question, Undo, Redo</td><td>Removed, then back with the same number (#34)</td><td class="small">addCanBeUndoneAndRedoneWithTheSameNumber</td><td class="pass">Pass</td></tr>
+  <tr><td>19</td><td>Delete question #12, Undo</td><td>Back with its number and answers, list still in number order</td><td class="small">deleteCanBeUndoneAndTheQuestionKeepsItsNumber</td><td class="pass">Pass</td></tr>
+  <tr><td>20</td><td>Delete a 4th question when only 30 are left; Undo when the question already exists</td><td>Refused by the bank rule; Undo/Redo lists unchanged</td><td class="small">aRefusedChangeIsNotRecordedAndAFailedUndoKeepsTheStacks</td><td class="pass">Pass</td></tr>
+  <tr><td>21</td><td>Real app: Save and quit → Resume → Quit without saving → Statistics</td><td>See the on-screen run above</td><td class="small">By hand, 30/11/2026; aSavedGameContinuesOnTheGameScreenAndTheSaveIsKeptWhilePlaying</td><td class="pass">Pass</td></tr>
+  <tr><td>22</td><td>Run the submitted ZIP on a second computer</td><td>Window opens; a short game, save and resume work</td><td class="small">By hand</td><td class="todo">To do before submission</td></tr>
 </table>
 
 <h3>Defects found and fixed in Iteration 2</h3>
 <table>
   <tr><th>Defect</th><th>Fix</th></tr>
-  <tr><td>Table headers were missing in screens drawn before the window is shown (found while making the report screenshots)</td><td>StatisticsPanel, AdminPanel and HistoryPanel attach the header themselves.</td></tr>
+  <tr><td>Table headers were missing in screens drawn before the window is shown (found while making the report screenshots)</td><td>StatisticsPanel, AdminPanel and HistoryPanel attach the header themselves. Test: everyTableHasItsColumnHeaderBeforeTheWindowIsShown.</td></tr>
   <tr><td>A JSON file nested thousands of levels deep ended the parser with a StackOverflowError (PR #6)</td><td>MiniJson rejects nesting deeper than 64 levels with a clear error.</td></tr>
   <tr><td>Setup screen player-count dropdown had unreadable colours (PR #10)</td><td>Dropdown colours fixed for both palettes.</td></tr>
   <tr><th colspan="2">Found by the independent review (06/12/2026) and fixed</th></tr>
@@ -249,10 +286,10 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
   <tr><td>F2 Statistics service (Template Method)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest</td></tr>
   <tr><td>F3 Statistics screen (Adapter)</td><td>Omar Ahmad</td><td>ReportTableAdapterTest, Iteration2Check T2.2/T2.3</td></tr>
   <tr><td>F4 Undo/redo in the question manager (Command)</td><td>Kasem Hilf</td><td>QuestionCommandTest, Iteration2Check T2.4</td></tr>
-  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>212/212 tests, coverage report (94.7% logic, 78.5% all code)</td></tr>
+  <tr><td>T2.5 JUnit 5 + JaCoCo coverage</td><td>Mohamad Amara</td><td>227/227 tests, coverage report (logic: 95.6% of lines, 91.8% of branches; all code 79.6%)</td></tr>
   <tr><td>T2.6–T2.10 Visual redesign, characters, theme switch, JSON fix, invariant tests</td><td>All</td><td>PRs #5–#12, build and all checks green</td></tr>
   <tr><td>T2.18 Recorded voice clips for the characters; “How to play” fix</td><td>Kasem Hilf</td><td>PR #14 (sounds), PR #13 (How to play); merged with the review fixes, all tests and checks green</td></tr>
-  <tr><td>T2.16 Fixes from the independent review (BUG-01…07, R-1, controller tests)</td><td>All</td><td>AppControllerTest, AdminControllerTest, SnapshotValidationTest, AdminBindingTest, HistoryAndBankFilesTest, PlayerNamesTest, AppStartupTest, DialogDisplayCheck</td></tr>
+  <tr><td>T2.16 Fixes from the independent review (BUG-01…07, R-1, controller tests)</td><td>All</td><td>AppControllerTest, AdminControllerTest, SnapshotValidationTest, AdminBindingTest, HistoryAndBankFilesTest, PlayerNamesTest, AppStartupTest, DialogDisplayCheck; Iteration1CasesTest and CsvHistoryBranchTest (report cases and white-box)</td></tr>
   <tr><td>T2.17 Smooth and faster board drawing</td><td>Mohamad Amara</td><td>Frame time measured before/after (below); on-screen run</td></tr>
   <tr><td>T2.11 Executable</td><td>Kasem Hilf</td><td>EduLudo.exe launched on computer 1; second computer to do</td></tr>
 </table>

@@ -78,4 +78,20 @@ class AppStartupTest {
         assertNull(App.openQuestionBank(paths, new AuthService(paths.adminCredentials(), Clock.systemUTC(), 1000), no));
         assertEquals(1, no.shown.size(), "the player was asked");
     }
+
+    /**
+     * Iteration 1 defect: when the error dialog itself failed (for example, no display), the crash reporter reported
+     * that failure again, forever, and error.log kept growing. Without a display it now writes one entry per error
+     * and returns.
+     */
+    @Test
+    void withoutADisplayEachCrashIsLoggedOnceAndNothingLoops() throws Exception {
+        assertTrue(java.awt.GraphicsEnvironment.isHeadless(), "the tests run without a display");
+        DataPaths paths = new DataPaths(Files.createTempDirectory("eduludo-crash"));
+        App.reportCrash(paths, new IllegalStateException("first failure"));
+        App.reportCrash(paths, new IllegalStateException("second failure"));
+        String log = Files.readString(paths.base().resolve("error.log"), StandardCharsets.UTF_8);
+        assertEquals(1, log.split("first failure", -1).length - 1, "logged once");
+        assertEquals(1, log.split("second failure", -1).length - 1, "logged once");
+    }
 }

@@ -98,7 +98,8 @@ public final class App {
         }
     }
 
-    private static void reportCrash(DataPaths paths, Throwable error) {
+    /** Package-private for the regression test of the Iteration 1 defect "the crash reporter could loop forever". */
+    static void reportCrash(DataPaths paths, Throwable error) {
         StringWriter sw = new StringWriter();
         error.printStackTrace(new PrintWriter(sw));
         Path logFile = paths.base().resolve("error.log");

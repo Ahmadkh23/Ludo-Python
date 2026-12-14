@@ -168,7 +168,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         try {
 <span class="fc" id="L169">            historyPanel.setRecords(history.findAll());</span>
 <span class="fc" id="L170">            int skipped = history.skippedRows();</span>
-<span class="pc bpc" id="L171" title="1 of 2 branches missed.">            if (skipped &gt; 0) {</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            if (skipped &gt; 0) {</span>
 <span class="pc bpc" id="L172" title="1 of 2 branches missed.">                prompts.info(frame.component(), &quot;Game history&quot;, skipped + (skipped == 1 ? &quot; row&quot; : &quot; rows&quot;)</span>
 <span class="pc bpc" id="L173" title="1 of 2 branches missed.">                        + &quot; of the history file could not be read and &quot; + (skipped == 1 ? &quot;is&quot; : &quot;are&quot;)</span>
                         + &quot; not shown. The file was left unchanged.&quot;);

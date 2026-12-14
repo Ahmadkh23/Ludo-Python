@@ -26,7 +26,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 |---|---|---|---|
 | P1 | 4 pieces per player, 2–4 players, unique colour and name | `Player`, `Game.Builder.build` | `setupRulesAreEnforced` |
 | P2 | Capture: landing on a single opponent piece on an unprotected square sends it to its castle | `Game.captureAt` | `landingOnASingleOpponentPieceCapturesIt` |
-| P3 | Double Block: two pieces of one colour block landing and passing, on any square type; broken when one moves | `Game.isBlockedFor`, `isPathClear` | `aDoubleBlockCannotBePassed`, `aDoubleBlockCannotBeLandedOn`, `aDoubleBlockOnTheStartSquareStopsEntering`, `aDoubleBlockIsBrokenWhenOnePieceMoves`, `ownPiecesFormABlockAndCanShareASquare` |
+| P3 | Double Block: two pieces of one colour block landing and passing, on any square type; broken when one moves | `Game.isBlockedFor`, `Game.computeOptions` (walks the path square by square) | `aDoubleBlockCannotBePassed`, `aDoubleBlockCannotBeLandedOn`, `aDoubleBlockOnTheStartSquareStopsEntering`, `aDoubleBlockIsBrokenWhenOnePieceMoves`, `ownPiecesFormABlockAndCanShareASquare` |
 | P4 | Normal die 1–6, equal probability | `NormalDice` | used by every rules test |
 | P5 | Boost die 1–3: steps = normal × (N−1) | `BoostDice`, `Game.roll` | `boostMultipliesTheNormalDieByNMinusOne`, `boostOfOneGivesZeroStepsAndNoMove` |
 | P6 | UltraBoost die 1–6: steps = normal × (N−1) | `UltraBoostDice` | `hardLevelUsesUltraBoostWithMultipliersUpToFive` |
@@ -52,31 +52,31 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 
 ## System flow (screens)
 
-| # | Requirement | Implementation |
-|---|---|---|
-| F1 | Start screen: start a game, game history, restricted question manager | `View/StartPanel` |
-| F2.1 | Choose the number of players and the level | `View/SetupPanel` |
-| F2.2 | Name and unique colour per player | `View/SetupPanel` (+ `Game.Builder` validation) |
-| F2.3 | Board screen shows the time, the player whose turn it is, the dice (with function), the board | `View/GamePanel`, `BoardCanvas`, `DiceView` |
-| F2.4 | Play from start to finish with questions, surprises and safe squares | `Controller/GameController` |
-| F2.5 | At the end the game is saved with the winners order, time and level | `GameController.finish` → `HistoryRepository.save` (`historyIsSavedAndReadBackNewestFirst`) |
-| F3 | Game history screen | `View/HistoryPanel` (with level filter and average time) |
-| F4 | Question manager: view, edit, add, delete | `View/AdminPanel`, `QuestionEditorDialog`, `Controller/AdminController` (`adminCanAddEditAndDelete`) |
-| F4.1 | Security: protected from players, choice justified and implemented in code | [SECURITY.md](../SECURITY.md), `security/*`, `QuestionService` (`SecurityTest`, `adminOperationsNeedAValidSession`) |
+| # | Requirement | Implementation | Tested by |
+|---|---|---|---|
+| F1 | Start screen: start a game, game history, restricted question manager | `View/StartPanel` | `case1StartANewGameOnTheMenuSendsTheNewGameAction`, `theMainMenuOpensWithAllScreensRegistered`, `theFirstVisitCreatesThePasswordAndOpensTheManager` |
+| F2.1 | Choose the number of players and the level | `View/SetupPanel` | `case3TwoThreeAndFourPlayersAreHandedOverAndBackReturnsToTheMenu`, `aValidSetupStartsTheGame` |
+| F2.2 | Name and unique colour per player | `View/SetupPanel` (+ `Game.Builder` validation) | `case2BlankNameDuplicateNameAndDuplicateColourAreRejected`, `setupRulesAreEnforced`, `invalidPlayersAreRefusedWithTheReason` |
+| F2.3 | Board screen shows the time, the player whose turn it is, the dice (with function), the board | `View/GamePanel`, `BoardCanvas`, `DiceView` | `case7ThroughTheControllerRollSixSelectThePieceRollThreeAndTheTurnPasses`, Iteration1Check T1.4/T1.10 (1366×768 and 1920×1080) |
+| F2.4 | Play from start to finish with questions, surprises and safe squares | `Controller/GameController` | `case7…`, `aComputerPlayerTakesItsTurnByItself`, `computerOnlyGamesAlwaysFinishOnEveryLevel`, `theRulesHoldAfterEveryActionOfCompleteGames` |
+| F2.5 | At the end the game is saved with the winners order, time and level | `GameController.finish` → `HistoryRepository.save` (`historyIsSavedAndReadBackNewestFirst`) | `historyIsSavedAndReadBackNewestFirst`, `completedMatchSavesAndReloadsCourseCsv`, `aGameRecordAlwaysRanksEveryPlayerOnce` |
+| F3 | Game history screen | `View/HistoryPanel` (with level filter and average time) | `anUnreadableHistoryIsReportedAndTheScreenStillOpens`, `skippedHistoryRowsAreReported`, `everyTableHasItsColumnHeaderBeforeTheWindowIsShown` |
+| F4 | Question manager: view, edit, add, delete | `View/AdminPanel`, `QuestionEditorDialog`, `Controller/AdminController` (`adminCanAddEditAndDelete`) | `adminCanAddEditAndDelete`, `addingAndEditingUseTheEditorAndCanBeUndone`, `deleteUndoRedoAndLogoutGoThroughTheCommandHistory` |
+| F4.1 | Security: protected from players, choice justified and implemented in code | [SECURITY.md](../SECURITY.md), `security/*`, `QuestionService` (`SecurityTest`, `adminOperationsNeedAValidSession`) | `SecurityTest`, `AdminBindingTest`, `adminOperationsNeedAValidSession`, `aWrongPasswordKeepsTheManagerClosed` |
 
 ## Data and non-functional requirements
 
 | # | Requirement | How it is met |
 |---|---|---|
-| D1 | Organised classes and data structures for history, profiles and questions | `GameRecord`, `Player`, `Question`, repositories – see [ARCHITECTURE.md](ARCHITECTURE.md) |
+| D1 | Organised classes and data structures for history, profiles and questions | `GameRecord`, `Player`, `Question`, repositories – see [ARCHITECTURE.md](ARCHITECTURE.md). Player profiles are built from the history by name (`StatisticsService`, Players report: games, wins, places, fastest win); there is no separate saved profile file. |
 | D2 | Security of sensitive data (questions and answers) at the data level | AES-GCM encrypted bank + session check in `QuestionService` |
 | D3 | History in a fixed schema published by the course | Implemented. `CsvHistoryRepository` writes the lecturer's eight columns exactly, and the lecturer's CSV is bundled in the JAR and copied to `history.csv` on first run (`seedFromCourseTemplate`). A file that does not match the course header is reported and left untouched. See `data/lecturer-history-template.csv`. |
 | N1 | Java | Java 17+ (built with `--release 17`) |
-| N2 | Runnable file in every submission, works on more than one computer | `dist/EduLudo.jar` (any OS with Java 17+) and `dist/EduLudo/EduLudo.exe` (Java bundled); no external libraries |
+| N2 | Runnable file in every submission, works on more than one computer | `dist/EduLudo.jar` (any OS with Java 17+) and `dist/EduLudo/EduLudo.exe` (Java bundled); no external libraries. Second computer: Iteration 1 done on 08/11/2026 (macOS); Iteration 2 still to be recorded. |
 | N3 | MVC architecture | `Model` / `View` / `Controller` packages, as named in the assignment. The View declares `Actions` interfaces that the controllers implement, so the View does not depend on the Controller. |
 | N4 | Design patterns | Iteration 2: Memento, Template Method, Adapter, Command (one per member, `iteration2_dp_python.pdf`). Iteration 1: Factory, Builder, Strategy (×2), State, Observer, Repository, Protection Proxy – see ARCHITECTURE.md |
 | N5 | Clear documentation | Javadoc on every class, README, ARCHITECTURE, SECURITY, this file |
-| N6 | Edge cases tested | Iteration 2: 212 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks (JaCoCo: 94.7% of the logic layers, 78.5% of all code). Iteration 1: 136 automated tests plus 9 Swing interaction checks (blocks, exact finish, third six, ×0 multiplier, question limits, tampered files, lockout, CSV written by Excel…) |
+| N6 | Edge cases tested | Iteration 2: 227 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks (JaCoCo: 95.6% of the lines and 91.8% of the branches of the logic layers, 79.6% of all code; every executed test case of both reports has a named JUnit test). Iteration 1: 134 automated tests in the submitted report (136 after the Excel CSV fix of 12/11/2026) plus 9 Swing interaction checks (blocks, exact finish, third six, ×0 multiplier, question limits, tampered files, lockout, CSV written by Excel…) |
 | N7 | GitHub, all members weekly | see [TEAM_PLAN.md](TEAM_PLAN.md) |
 
 ## Bonus features (beyond the requirements)
@@ -92,7 +92,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 
 | Point in the PDF | Our interpretation |
 |---|---|
-| Surprise "choose an opponent, roll, move one piece by half the roll" | The player chooses an opponent's piece; a normal die is rolled; that piece moves **back** ⌊roll/2⌋ squares (a surprise that helps the lander). |
+| Surprise "choose an opponent, roll, move one piece by half the roll" | The player chooses an opponent's piece; a normal die is rolled; that piece moves **back** ⌈roll/2⌉ squares, half the roll rounded up (a 5 moves it back 3; a surprise that helps the lander). Test: `oddOpponentSurpriseRoundsUp`, `surpriseMoveOpponentPushesTheChosenPieceBackHalfARoll`. |
 | Movement after a question or a surprise ("+3", "back 3") | Following the course clarification (ANSWERS.xlsx): the piece **does** capture and **does** trigger the square it lands on, so effects can chain. It stops before an opponent Double Block, never goes behind the start square or past the finish. A piece pushed back by the Sabotage surprise is the one exception: it can still capture, but its new square is not triggered, because it is not its owner's turn. |
 | Several single opponent pieces of different colours on the landing square | All of them are captured (each is "a single piece of another player"). |
 | Turn order | Clockwise seating: Red, Green, Yellow, Blue (only the colours in the game). |

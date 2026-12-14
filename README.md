@@ -107,7 +107,7 @@ src/main/java/com/eduludo/
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
   persistence/          repositories (DAO): encrypted questions, CSV history, saved game (JSON)
 src/main/resources/     the 42 default questions + the lecturer's history CSV
-src/test/java/          212 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
+src/test/java/          227 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
 lib/                    JUnit 5 and JaCoCo (test tools only, not part of the game)
 ```
 

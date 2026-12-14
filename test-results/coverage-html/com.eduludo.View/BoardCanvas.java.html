@@ -913,44 +913,44 @@ public final class BoardCanvas extends JComponent {
     };
 
     private String pick(String[] lines) {
-<span class="nc" id="L916">        return lines[chatter.nextInt(lines.length)];</span>
+<span class="fc" id="L916">        return lines[chatter.nextInt(lines.length)];</span>
     }
 
     /** Makes a piece say a line after {@code delay} ticks, replacing whatever it would say at the same time. */
     private void say(Piece piece, String text, int delay) {
-<span class="nc" id="L921">        say(piece, text, delay, SPEECH_TICKS);</span>
-<span class="nc" id="L922">    }</span>
+<span class="fc" id="L921">        say(piece, text, delay, SPEECH_TICKS);</span>
+<span class="fc" id="L922">    }</span>
 
     private void say(Piece piece, String text, int delay, int length) {
-<span class="nc bnc" id="L925" title="All 2 branches missed.">        if (!isActiveSpeaker(piece)) {</span>
+<span class="pc bpc" id="L925" title="1 of 2 branches missed.">        if (!isActiveSpeaker(piece)) {</span>
 <span class="nc" id="L926">            return;</span>
         }
-<span class="nc" id="L928">        long start = ticks + delay;</span>
-<span class="nc" id="L929">        long end = start + length;</span>
-<span class="nc bnc" id="L930" title="All 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
-<span class="nc" id="L931">        pendingSpeeches.add(new Speech(piece, text, start, end, false));</span>
-<span class="nc" id="L932">    }</span>
+<span class="fc" id="L928">        long start = ticks + delay;</span>
+<span class="fc" id="L929">        long end = start + length;</span>
+<span class="pc bpc" id="L930" title="3 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
+<span class="fc" id="L931">        pendingSpeeches.add(new Speech(piece, text, start, end, false));</span>
+<span class="fc" id="L932">    }</span>
 
     private boolean isActiveSpeaker(Piece piece) {
-<span class="nc bnc" id="L935" title="All 4 branches missed.">        return game.phase() != Phase.GAME_OVER &amp;&amp; piece.owner() == game.currentPlayer();</span>
+<span class="pc bpc" id="L935" title="2 of 4 branches missed.">        return game.phase() != Phase.GAME_OVER &amp;&amp; piece.owner() == game.currentPlayer();</span>
     }
 
     private boolean canSpeak(Speech speech) {
-<span class="pc bpc" id="L939" title="3 of 4 branches missed.">        return speech.castleExit() || isActiveSpeaker(speech.piece());</span>
+<span class="pc bpc" id="L939" title="1 of 4 branches missed.">        return speech.castleExit() || isActiveSpeaker(speech.piece());</span>
     }
 
     private void advanceSpeech() {
 <span class="pc bpc" id="L943" title="1 of 2 branches missed.">        pendingSpeeches.removeIf(speech -&gt; !canSpeak(speech));</span>
-<span class="pc bpc" id="L944" title="3 of 6 branches missed.">        if (currentSpeech != null &amp;&amp; ticks &gt;= currentSpeech.end() &amp;&amp; !isSpeechPlaying()) {</span>
-<span class="nc" id="L945">            currentSpeech = null;</span>
-<span class="nc" id="L946">            currentPlayback = null;</span>
-<span class="nc" id="L947">            nextSpeech = ticks + SPEECH_GAP_TICKS;</span>
+<span class="pc bpc" id="L944" title="1 of 6 branches missed.">        if (currentSpeech != null &amp;&amp; ticks &gt;= currentSpeech.end() &amp;&amp; !isSpeechPlaying()) {</span>
+<span class="fc" id="L945">            currentSpeech = null;</span>
+<span class="fc" id="L946">            currentPlayback = null;</span>
+<span class="fc" id="L947">            nextSpeech = ticks + SPEECH_GAP_TICKS;</span>
         }
-<span class="pc bpc" id="L949" title="1 of 4 branches missed.">        if (currentSpeech != null || ticks &lt; nextSpeech) {</span>
+<span class="fc bfc" id="L949" title="All 4 branches covered.">        if (currentSpeech != null || ticks &lt; nextSpeech) {</span>
 <span class="fc" id="L950">            return;</span>
         }
 <span class="fc" id="L952">        Speech next = pendingSpeeches.stream()</span>
-<span class="pc bpc" id="L953" title="1 of 2 branches missed.">                .filter(speech -&gt; speech.start() &lt;= ticks)</span>
+<span class="fc bfc" id="L953" title="All 2 branches covered.">                .filter(speech -&gt; speech.start() &lt;= ticks)</span>
 <span class="pc bnc" id="L954" title="All 2 branches missed.">                .min(Comparator.comparing((Speech speech) -&gt; !speech.castleExit()).thenComparingLong(Speech::start))</span>
 <span class="fc" id="L955">                .orElse(null);</span>
 <span class="fc bfc" id="L956" title="All 2 branches covered.">        if (next == null) {</span>
@@ -965,7 +965,7 @@ public final class BoardCanvas extends JComponent {
 <span class="fc" id="L965">    }</span>
 
     private boolean isSpeechPlaying() {
-<span class="nc bnc" id="L968" title="All 4 branches missed.">        return currentPlayback != null &amp;&amp; !currentPlayback.isDone();</span>
+<span class="pc bpc" id="L968" title="3 of 4 branches missed.">        return currentPlayback != null &amp;&amp; !currentPlayback.isDone();</span>
     }
 
     /** The line a piece is saying right now, or null. */
@@ -1015,31 +1015,31 @@ public final class BoardCanvas extends JComponent {
 <span class="fc" id="L1015">        Set&lt;Piece&gt; movable = movablePieces();</span>
 <span class="fc bfc" id="L1016" title="All 4 branches covered.">        boolean startedChoosing = !movable.isEmpty() &amp;&amp; !choosing;</span>
 <span class="fc bfc" id="L1017" title="All 2 branches covered.">        choosing = !movable.isEmpty();</span>
-<span class="pc bpc" id="L1018" title="4 of 8 branches missed.">        if (ticks &lt; nextChat || ticks &lt; nextSpeech || currentSpeech != null || !pendingSpeeches.isEmpty()</span>
-<span class="nc bnc" id="L1019" title="All 2 branches missed.">                || game.phase() == Phase.GAME_OVER) {</span>
+<span class="pc bpc" id="L1018" title="2 of 8 branches missed.">        if (ticks &lt; nextChat || ticks &lt; nextSpeech || currentSpeech != null || !pendingSpeeches.isEmpty()</span>
+<span class="pc bpc" id="L1019" title="1 of 2 branches missed.">                || game.phase() == Phase.GAME_OVER) {</span>
 <span class="fc" id="L1020">            return;</span>
         }
-<span class="nc" id="L1022">        nextChat = ticks + 140 + chatter.nextInt(120);</span>
-<span class="nc bnc" id="L1023" title="All 4 branches missed.">        if (startedChoosing &amp;&amp; chatter.nextInt(3) == 0) {</span>
+<span class="fc" id="L1022">        nextChat = ticks + 140 + chatter.nextInt(120);</span>
+<span class="pc bpc" id="L1023" title="3 of 4 branches missed.">        if (startedChoosing &amp;&amp; chatter.nextInt(3) == 0) {</span>
 <span class="nc" id="L1024">            List&lt;Piece&gt; list = new ArrayList&lt;&gt;(movable);</span>
 <span class="nc" id="L1025">            say(list.get(chatter.nextInt(list.size())), pick(PICK_ME), 0);</span>
 <span class="nc" id="L1026">            return;</span>
         }
-<span class="nc" id="L1028">        List&lt;Piece&gt; team = game.currentPlayer().pieces();</span>
-<span class="nc" id="L1029">        Piece first = team.get(chatter.nextInt(team.size()));</span>
-<span class="nc" id="L1030">        List&lt;Piece&gt; others = new ArrayList&lt;&gt;(team);</span>
-<span class="nc" id="L1031">        others.remove(first);</span>
-<span class="nc bnc" id="L1032" title="All 4 branches missed.">        if (others.isEmpty() || chatter.nextInt(4) == 0) {</span>
-<span class="nc" id="L1033">            say(first, pick(SOLO), 0);</span>
-<span class="nc" id="L1034">            return;</span>
+<span class="fc" id="L1028">        List&lt;Piece&gt; team = game.currentPlayer().pieces();</span>
+<span class="fc" id="L1029">        Piece first = team.get(chatter.nextInt(team.size()));</span>
+<span class="fc" id="L1030">        List&lt;Piece&gt; others = new ArrayList&lt;&gt;(team);</span>
+<span class="fc" id="L1031">        others.remove(first);</span>
+<span class="pc bpc" id="L1032" title="1 of 4 branches missed.">        if (others.isEmpty() || chatter.nextInt(4) == 0) {</span>
+<span class="fc" id="L1033">            say(first, pick(SOLO), 0);</span>
+<span class="fc" id="L1034">            return;</span>
         }
-<span class="nc" id="L1036">        String[] joke = CONVERSATIONS[chatter.nextInt(CONVERSATIONS.length)];</span>
-<span class="nc" id="L1037">        Piece second = others.get(chatter.nextInt(others.size()));</span>
-<span class="nc bnc" id="L1038" title="All 2 branches missed.">        for (int i = 0; i &lt; joke.length; i++) {</span>
-<span class="nc bnc" id="L1039" title="All 2 branches missed.">            say(i % 2 == 0 ? first : second, joke[i], i * SPEECH_TICKS * 2 / 3);</span>
+<span class="fc" id="L1036">        String[] joke = CONVERSATIONS[chatter.nextInt(CONVERSATIONS.length)];</span>
+<span class="fc" id="L1037">        Piece second = others.get(chatter.nextInt(others.size()));</span>
+<span class="fc bfc" id="L1038" title="All 2 branches covered.">        for (int i = 0; i &lt; joke.length; i++) {</span>
+<span class="fc bfc" id="L1039" title="All 2 branches covered.">            say(i % 2 == 0 ? first : second, joke[i], i * SPEECH_TICKS * 2 / 3);</span>
         }
-<span class="nc" id="L1041">        nextChat += (joke.length - 2) * SPEECH_TICKS;</span>
-<span class="nc" id="L1042">    }</span>
+<span class="fc" id="L1041">        nextChat += (joke.length - 2) * SPEECH_TICKS;</span>
+<span class="fc" id="L1042">    }</span>
 
     private void drawSpeech(Graphics2D g, Map&lt;Piece, Point2D&gt; heads) {
 <span class="fc" id="L1045">        Speech s = currentSpeech;</span>

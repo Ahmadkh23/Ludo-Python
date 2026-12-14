@@ -25,8 +25,8 @@ Tester / date / OS / Java / result: second machine, 08/11/2026, macOS 26.6.2 arm
 # Acceptance checklist - Iteration 2, group python
 
 ## Automated verification (computer 1, Windows 11, Java 21.0.11)
-- [x] `build.bat`: 212/212 JUnit 5 tests pass; 13/13 Swing interaction checks; 8/8 real-dialog checks.
-- [x] JaCoCo line coverage: 94.7% of model, services, persistence and security (SDP target 80%); 78.5% of all code.
+- [x] `build.bat`: 227/227 JUnit 5 tests pass; 13/13 Swing interaction checks; 8/8 real-dialog checks.
+- [x] JaCoCo coverage: 95.6% of the lines (91.8% of the branches) of model, services, persistence and security (SDP target 80%); 79.6% of all code.
 - [x] Findings of the independent review (BUG-01 to BUG-07, R-1, controller coverage) fixed and covered by tests.
 - [x] `dist/EduLudo/EduLudo.exe` built with `build.bat exe` and launched on computer 1.
 

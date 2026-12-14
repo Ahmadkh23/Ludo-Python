@@ -10,7 +10,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Prints the line coverage measured by JaCoCo, per package and per layer, from the CSV report the build creates.
+ * Prints the line coverage and the branch coverage (white-box: every decision taken both ways) measured by JaCoCo,
+ * per package and per layer, from the CSV report the build creates.
  * The same text is saved next to the HTML report ({@code build/coverage/summary.txt}).
  *
  * <pre>java -cp build/test-classes com.eduludo.tools.CoverageSummary build/coverage/coverage.csv</pre>
@@ -27,35 +28,41 @@ public final class CoverageSummary {
         for (String line : lines.subList(1, lines.size())) {
             String[] f = line.split(",");
             // GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,...
-            long[] counts = packages.computeIfAbsent(f[1], k -> new long[2]);
+            long[] counts = packages.computeIfAbsent(f[1], k -> new long[4]);
             counts[0] += Long.parseLong(f[7]);
             counts[1] += Long.parseLong(f[8]);
+            counts[2] += Long.parseLong(f[5]);
+            counts[3] += Long.parseLong(f[6]);
         }
-        StringBuilder out = new StringBuilder("Line coverage (JaCoCo): unit tests + Swing interaction checks\n");
-        long[] all = new long[2];
-        long[] logic = new long[2];
+        StringBuilder out = new StringBuilder("Line and branch coverage (JaCoCo): unit tests + Swing interaction checks\n");
+        long[] all = new long[4];
+        long[] logic = new long[4];
         for (Map.Entry<String, long[]> e : packages.entrySet()) {
             long[] c = e.getValue();
-            out.append(String.format(Locale.ROOT, "  %-32s %6.1f%%  (%d of %d lines)%n", e.getKey(), pct(c), c[1], c[0] + c[1]));
+            out.append(row(e.getKey(), c));
             add(all, c);
             if (!e.getKey().endsWith(".View") && !e.getKey().endsWith(".Controller") && !e.getKey().equals("com.eduludo")) {
                 add(logic, c);
             }
         }
-        out.append(String.format(Locale.ROOT, "  %-32s %6.1f%%  (%d of %d lines)%n", "Model, services, persistence, security",
-                pct(logic), logic[1], logic[0] + logic[1]));
-        out.append(String.format(Locale.ROOT, "  %-32s %6.1f%%  (%d of %d lines)%n", "TOTAL (all code)", pct(all), all[1],
-                all[0] + all[1]));
+        out.append(row("Model, services, persistence, security", logic));
+        out.append(row("TOTAL (all code)", all));
         System.out.print(out);
         Files.writeString(csv.resolveSibling("summary.txt"), out.toString(), StandardCharsets.UTF_8);
     }
 
-    private static void add(long[] into, long[] c) {
-        into[0] += c[0];
-        into[1] += c[1];
+    private static String row(String name, long[] c) {
+        return String.format(Locale.ROOT, "  %-32s %6.1f%%  (%d of %d lines)   branches %6.1f%%  (%d of %d)%n", name,
+                pct(c[0], c[1]), c[1], c[0] + c[1], pct(c[2], c[3]), c[3], c[2] + c[3]);
     }
 
-    private static double pct(long[] c) {
-        return c[0] + c[1] == 0 ? 100 : 100.0 * c[1] / (c[0] + c[1]);
+    private static void add(long[] into, long[] c) {
+        for (int i = 0; i < into.length; i++) {
+            into[i] += c[i];
+        }
+    }
+
+    private static double pct(long missed, long covered) {
+        return missed + covered == 0 ? 100 : 100.0 * covered / (missed + covered);
     }
 }

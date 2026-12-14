@@ -175,6 +175,36 @@ class AppControllerTest {
         assertTrue(prompts.shown.isEmpty(), prompts.shown.toString());
     }
 
+    /**
+     * Iteration 2 defect: tables drawn before the window was shown had no column headers. The History, Statistics
+     * and question-manager screens attach the header themselves.
+     */
+    @Test
+    void everyTableHasItsColumnHeaderBeforeTheWindowIsShown() {
+        onEdt(app::history);
+        onEdt(app::statistics); // the statistics tables are built when the screen opens
+        for (String screen : List.of(MainFrame.HISTORY, MainFrame.STATISTICS, MainFrame.ADMIN)) {
+            List<javax.swing.JScrollPane> scrolls = new java.util.ArrayList<>();
+            collectTableScrolls(window.screens.get(screen), scrolls);
+            assertFalse(scrolls.isEmpty(), screen + " has a table");
+            for (javax.swing.JScrollPane scroll : scrolls) {
+                assertNotNull(scroll.getColumnHeader(), screen + ": header attached");
+                assertTrue(scroll.getColumnHeader().getView() instanceof javax.swing.table.JTableHeader,
+                        screen + ": the column header is the table header");
+            }
+        }
+    }
+
+    private static void collectTableScrolls(Container root, List<javax.swing.JScrollPane> into) {
+        for (Component c : root.getComponents()) {
+            if (c instanceof javax.swing.JScrollPane s && s.getViewport().getView() instanceof javax.swing.JTable) {
+                into.add(s);
+            } else if (c instanceof Container inner) {
+                collectTableScrolls(inner, into);
+            }
+        }
+    }
+
     private AbstractButton button(String screen, String text) {
         AbstractButton found = find(window.screens.get(screen), text);
         assertNotNull(found, "button " + text);

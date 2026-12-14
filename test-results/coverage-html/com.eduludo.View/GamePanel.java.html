@@ -300,7 +300,7 @@ public final class GamePanel extends JPanel {
         }
 <span class="fc" id="L301">        Player current = game.currentPlayer();</span>
 <span class="fc" id="L302">        Color c = Theme.playerAccent(current.color());</span>
-<span class="pc bpc" id="L303" title="1 of 2 branches missed.">        turnLabel.setText(current.name() + (current.isComputer() ? &quot;  (computer)&quot; : &quot;&quot;));</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        turnLabel.setText(current.name() + (current.isComputer() ? &quot;  (computer)&quot; : &quot;&quot;));</span>
 <span class="fc" id="L304">        turnLabel.setForeground(Theme.playerAccent(current.color()));</span>
 <span class="fc" id="L305">        turnLabel.setFont(Theme.HEADING);</span>
 <span class="fc" id="L306">        turnAccent.setBackground(Theme.playerAccent(current.color()));</span>
@@ -336,11 +336,11 @@ public final class GamePanel extends JPanel {
 
     private String hint() {
 <span class="fc" id="L338">        Player p = game.currentPlayer();</span>
-<span class="pc bpc" id="L339" title="3 of 4 branches missed.">        if (p.isComputer() &amp;&amp; game.phase() != Phase.GAME_OVER) {</span>
-<span class="nc" id="L340">            return &quot;The computer is playing...&quot;;</span>
+<span class="pc bpc" id="L339" title="1 of 4 branches missed.">        if (p.isComputer() &amp;&amp; game.phase() != Phase.GAME_OVER) {</span>
+<span class="fc" id="L340">            return &quot;The computer is playing...&quot;;</span>
         }
 <span class="pc bpc" id="L342" title="3 of 5 branches missed.">        return switch (game.phase()) {</span>
-<span class="pc bpc" id="L343" title="1 of 2 branches missed.">            case WAITING_FOR_ROLL -&gt; noLegalMove ? &quot;No legal move - passing&quot;</span>
+<span class="fc bfc" id="L343" title="All 2 branches covered.">            case WAITING_FOR_ROLL -&gt; noLegalMove ? &quot;No legal move - passing&quot;</span>
 <span class="fc bfc" id="L344" title="All 2 branches covered.">                    : rollAwaitingResolution ? &quot;Choose a piece to move&quot;</span>
 <span class="pc bpc" id="L345" title="1 of 2 branches missed.">                    : game.isBonusRollActive() ? &quot;Bonus roll with the UltraBoost die!&quot; : &quot;Roll the dice.&quot;;</span>
 <span class="fc" id="L346">            case CHOOSING_MOVE -&gt; &quot;Choose a piece to move&quot;;</span>
@@ -352,7 +352,7 @@ public final class GamePanel extends JPanel {
 
     private void syncRollEnabled() {
 <span class="pc bpc" id="L354" title="1 of 4 branches missed.">        boolean waitingForRoll = game != null &amp;&amp; game.phase() == Phase.WAITING_FOR_ROLL</span>
-<span class="pc bpc" id="L355" title="1 of 2 branches missed.">                &amp;&amp; !game.currentPlayer().isComputer();</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">                &amp;&amp; !game.currentPlayer().isComputer();</span>
 <span class="pc bpc" id="L356" title="1 of 4 branches missed.">        rollButton.setEnabled(rollAllowed &amp;&amp; waitingForRoll);</span>
 <span class="fc" id="L357">    }</span>
 
@@ -406,10 +406,10 @@ public final class GamePanel extends JPanel {
 
     /** Adds a line to the game log, coloured by the kind of event. */
     public void log(GameEvent event) {
-<span class="pc bpc" id="L409" title="1 of 2 branches missed.">        if (event.type() == GameEvent.Type.NO_MOVES) {</span>
-<span class="nc" id="L410">            noLegalMove = true;</span>
-<span class="nc" id="L411">            rollAwaitingResolution = false;</span>
-<span class="nc" id="L412">            noMovesStatusTimer.restart();</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">        if (event.type() == GameEvent.Type.NO_MOVES) {</span>
+<span class="fc" id="L410">            noLegalMove = true;</span>
+<span class="fc" id="L411">            rollAwaitingResolution = false;</span>
+<span class="fc" id="L412">            noMovesStatusTimer.restart();</span>
 <span class="fc bfc" id="L413" title="All 2 branches covered.">        } else if (event.type() == GameEvent.Type.ROLLED) {</span>
 <span class="fc" id="L414">            noLegalMove = false;</span>
 <span class="fc" id="L415">            rollAwaitingResolution = true;</span>

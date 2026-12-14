@@ -2,9 +2,9 @@
 
 | File | Iteration | What it is |
 |---|---|---|
-| `iteration2-junit-tests.txt` | 2 | JUnit 5 run of the current code: 212 tests, all passing |
+| `iteration2-junit-tests.txt` | 2 | JUnit 5 run of the current code: 227 tests, all passing |
 | `iteration2-ui-checks.txt` | 2 | Iteration1Check (9) + Iteration2Check (4) headless, DialogDisplayCheck (8) with a display |
-| `iteration2-coverage.txt`, `coverage-html/` | 2 | JaCoCo line coverage of the same run |
+| `iteration2-coverage.txt`, `coverage-html/` | 2 | JaCoCo line and branch coverage of the same run |
 | `ui/` | 2 | Screens rendered by the Swing checks |
 | `automated-tests.txt`, `ui-checks.txt` | 1 | Iteration 1 test run (team runner, before JUnit 5) |
 | `clean-extraction-build.txt`, `clean-extraction-ui.txt` | 1 | Iteration 1 build from the extracted submission ZIP |

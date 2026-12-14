@@ -454,8 +454,8 @@ public final class Game {
     /** Answers the pending question with answer index 0 to 3. Returns true if correct. */
     public boolean answer(int answerIndex) {
 <span class="fc" id="L456">        requirePhase(Phase.ANSWERING_QUESTION);</span>
-<span class="pc bpc" id="L457" title="2 of 4 branches missed.">        if (answerIndex &lt; 0 || answerIndex &gt;= Question.OPTION_COUNT) {</span>
-<span class="nc" id="L458">            throw new IllegalArgumentException(&quot;Answer must be between 0 and 3&quot;);</span>
+<span class="fc bfc" id="L457" title="All 4 branches covered.">        if (answerIndex &lt; 0 || answerIndex &gt;= Question.OPTION_COUNT) {</span>
+<span class="fc" id="L458">            throw new IllegalArgumentException(&quot;Answer must be between 0 and 3&quot;);</span>
         }
 <span class="fc" id="L460">        Question q = pendingQuestion;</span>
 <span class="fc" id="L461">        Piece piece = pendingPiece;</span>
@@ -475,8 +475,8 @@ public final class Game {
     /** Surprise &quot;move an opponent&quot;: rolls the normal die and moves the chosen opponent piece back half of it. */
     public int chooseOpponentPiece(Piece target) {
 <span class="fc" id="L477">        requirePhase(Phase.CHOOSING_OPPONENT);</span>
-<span class="pc bpc" id="L478" title="1 of 2 branches missed.">        if (!opponentCandidates.contains(target)) {</span>
-<span class="nc" id="L479">            throw new IllegalArgumentException(&quot;Not a valid opponent piece: &quot; + target);</span>
+<span class="fc bfc" id="L478" title="All 2 branches covered.">        if (!opponentCandidates.contains(target)) {</span>
+<span class="fc" id="L479">            throw new IllegalArgumentException(&quot;Not a valid opponent piece: &quot; + target);</span>
         }
 <span class="fc" id="L481">        opponentCandidates = List.of();</span>
 <span class="fc" id="L482">        int roll = normalDie.roll(rng);</span>
@@ -788,7 +788,7 @@ public final class Game {
         }
 
         public Builder addPlayer(String name, PlayerColor color, boolean computer) {
-<span class="pc bpc" id="L791" title="1 of 2 branches missed.">            specs.add(new PlayerSpec(name == null ? &quot;&quot; : name.strip(), color, computer));</span>
+<span class="fc bfc" id="L791" title="All 2 branches covered.">            specs.add(new PlayerSpec(name == null ? &quot;&quot; : name.strip(), color, computer));</span>
 <span class="fc" id="L792">            return this;</span>
         }
 
@@ -830,14 +830,14 @@ public final class Game {
         }
 
         public Game build() {
-<span class="pc bpc" id="L833" title="1 of 4 branches missed.">            if (specs.size() &lt; MIN_PLAYERS || specs.size() &gt; MAX_PLAYERS) {</span>
+<span class="fc bfc" id="L833" title="All 4 branches covered.">            if (specs.size() &lt; MIN_PLAYERS || specs.size() &gt; MAX_PLAYERS) {</span>
 <span class="fc" id="L834">                throw new IllegalArgumentException(&quot;A game needs 2 to 4 players&quot;);</span>
             }
 <span class="fc" id="L836">            Set&lt;PlayerColor&gt; colors = new HashSet&lt;&gt;();</span>
 <span class="fc" id="L837">            Set&lt;String&gt; names = new HashSet&lt;&gt;();</span>
 <span class="fc bfc" id="L838" title="All 2 branches covered.">            for (PlayerSpec s : specs) {</span>
-<span class="pc bpc" id="L839" title="1 of 2 branches missed.">                if (s.color() == null) {</span>
-<span class="nc" id="L840">                    throw new IllegalArgumentException(&quot;Every player needs a colour&quot;);</span>
+<span class="fc bfc" id="L839" title="All 2 branches covered.">                if (s.color() == null) {</span>
+<span class="fc" id="L840">                    throw new IllegalArgumentException(&quot;Every player needs a colour&quot;);</span>
                 }
 <span class="fc bfc" id="L842" title="All 2 branches covered.">                if (!colors.add(s.color())) {</span>
 <span class="fc" id="L843">                    throw new IllegalArgumentException(&quot;Each player must have a different colour&quot;);</span>

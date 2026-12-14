@@ -92,7 +92,7 @@ public final class GameController implements GameListener, GamePanel.Actions {
 
     @Override
     public void pieceClicked(Piece piece) {
-<span class="pc bpc" id="L95" title="3 of 6 branches missed.">        if (canHumanAct(Phase.CHOOSING_MOVE) &amp;&amp; piece.owner() == game.currentPlayer() &amp;&amp; game.chooseMoveFor(piece)) {</span>
+<span class="pc bpc" id="L95" title="2 of 6 branches missed.">        if (canHumanAct(Phase.CHOOSING_MOVE) &amp;&amp; piece.owner() == game.currentPlayer() &amp;&amp; game.chooseMoveFor(piece)) {</span>
 <span class="fc" id="L96">            next();</span>
         }
 <span class="fc" id="L98">    }</span>
@@ -183,9 +183,9 @@ public final class GameController implements GameListener, GamePanel.Actions {
 <span class="fc" id="L183">        view.refresh();</span>
 <span class="pc bpc" id="L184" title="4 of 6 branches missed.">        switch (game.phase()) {</span>
             case WAITING_FOR_ROLL -&gt; {
-<span class="pc bpc" id="L186" title="1 of 2 branches missed.">                view.setRollAllowed(!cpu);</span>
-<span class="pc bpc" id="L187" title="1 of 2 branches missed.">                if (cpu) {</span>
-<span class="nc" id="L188">                    schedule(COMPUTER_ROLL_DELAY, this::doRoll);</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">                view.setRollAllowed(!cpu);</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">                if (cpu) {</span>
+<span class="fc" id="L188">                    schedule(COMPUTER_ROLL_DELAY, this::doRoll);</span>
                 }
             }
             case CHOOSING_MOVE -&gt; {
@@ -288,7 +288,7 @@ public final class GameController implements GameListener, GamePanel.Actions {
 <span class="fc" id="L288">    }</span>
 
     public boolean isRunning() {
-<span class="nc bnc" id="L291" title="All 2 branches missed.">        return !stopped;</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        return !stopped;</span>
     }
 }
 

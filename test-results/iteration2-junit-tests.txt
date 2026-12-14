@@ -1,4 +1,4 @@
-EduLudo Iteration 2 - JUnit 5 test run (09/12/2026 16:55, openjdk version "21.0.11" 2026-04-21 LTS)
+EduLudo Iteration 2 - JUnit 5 test run (14/12/2026 18:01, openjdk version "21.0.11" 2026-04-21 LTS)
 Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4)
 
 ╷
@@ -32,12 +32,14 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ aWrongAnswerNeverMovesBehindTheStartSquare() ✔
 │  │  ├─ theGameEndsWhenAllPlayersButOneHaveFinished() ✔
 │  │  ├─ aSixCanMoveAPieceAlreadyOnTheBoard() ✔
+│  │  ├─ whiteBoxSetupRefusesMoreThanFourPlayersAndAMissingColour() ✔
 │  │  ├─ surpriseWeightsMatchTheSpecification() ✔
 │  │  ├─ tooBigARollMustBeUsedByAnotherPiece() ✔
 │  │  ├─ aPieceLeavesTheCastleOnlyWithASix() ✔
 │  │  ├─ landingOnASingleOpponentPieceCapturesIt() ✔
 │  │  ├─ surpriseMoveOpponentPushesTheChosenPieceBackHalfARoll() ✔
 │  │  ├─ aDoubleBlockCannotBeLandedOn() ✔
+│  │  ├─ whiteBoxAnAnswerOutsideZeroToThreeIsRefusedAndTheQuestionStays() ✔
 │  │  ├─ aDoubleBlockCannotBePassed() ✔
 │  │  ├─ aWrongAnswerMovesBackByTheQuestionLevel() ✔
 │  │  ├─ aDoubleBlockIsBrokenWhenOnePieceMoves() ✔
@@ -56,6 +58,7 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ listenersReceiveEvents() ✔
 │  │  ├─ actionsAreRejectedInTheWrongPhase() ✔
 │  │  ├─ piecesOnASafeSquareCannotBeCaptured() ✔
+│  │  ├─ whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen() ✔
 │  │  ├─ allPartialChoicesAreAvailableWhenNoFullMoveExists() ✔
 │  │  ├─ anAdjacentBlockDoesNotOfferAZeroLengthMove() ✔
 │  │  ├─ aFullMoveTakesPriorityOverAPartialBlockedMove() ✔
@@ -64,6 +67,7 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  ├─ AppControllerTest ✔
 │  │  ├─ theStatisticsScreenOpensAndTheLevelFilterWorks() ✔
 │  │  ├─ aValidSetupStartsTheGame() ✔
+│  │  ├─ everyTableHasItsColumnHeaderBeforeTheWindowIsShown() ✔
 │  │  ├─ unreadableStatisticsAreReportedAndTheScreenStillOpens() ✔
 │  │  ├─ aDamagedSaveIsExplainedAndDeletedWhenThePlayerAgrees() ✔
 │  │  ├─ skippedHistoryRowsAreReported() ✔
@@ -221,6 +225,11 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  ├─ aCancelledEditorChangesNothing() ✔
 │  │  ├─ theFirstVisitCreatesThePasswordAndOpensTheManager() ✔
 │  │  └─ addingAndEditingUseTheEditorAndCanBeUndone() ✔
+│  ├─ CsvHistoryBranchTest ✔
+│  │  ├─ theNextIdFollowsTheHighestReadableIdAndAMissingLineBreakIsAdded() ✔
+│  │  ├─ quotedFieldsKeepCommasAndDoubledQuotes() ✔
+│  │  ├─ everyKindOfDamagedRowIsSkippedAndCounted() ✔
+│  │  └─ theWriterRefusesRankingsTheCourseFileCannotHold() ✔
 │  ├─ AdminBindingTest ✔
 │  │  ├─ theLockoutSurvivesARestart() ✔
 │  │  ├─ aPasswordFileFromAnotherBankIsRefused() ✔
@@ -234,7 +243,15 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │  │  └─ theQuestionBankKeepsItsOwnerEncryptedAndCanBeReset() ✔
 │  ├─ AppStartupTest ✔
 │  │  ├─ theGameDoesNotStartWhenTheRestoreIsRefused() ✔
+│  │  ├─ withoutADisplayEachCrashIsLoggedOnceAndNothingLoops() ✔
 │  │  └─ aTamperedQuestionBankOffersToRestoreTheOriginalQuestions() ✔
+│  ├─ Iteration1CasesTest ✔
+│  │  ├─ aComputerPlayerTakesItsTurnByItself() ✔
+│  │  ├─ theControllerIgnoresAClickOnAnOpponentPiece() ✔
+│  │  ├─ case7ThroughTheControllerRollSixSelectThePieceRollThreeAndTheTurnPasses() ✔
+│  │  ├─ case1StartANewGameOnTheMenuSendsTheNewGameAction() ✔
+│  │  ├─ case3TwoThreeAndFourPlayersAreHandedOverAndBackReturnsToTheMenu() ✔
+│  │  └─ case2BlankNameDuplicateNameAndDuplicateColourAreRejected() ✔
 │  ├─ ComputerPlayerTest ✔
 │  │  ├─ computerOnlyGamesAlwaysFinishOnEveryLevel() ✔
 │  │  └─ computerAnswersMatchTheConfiguredAccuracy() ✔
@@ -248,16 +265,16 @@ Command: build.bat (JUnit Platform Console Launcher 1.11.4, JUnit Jupiter 5.11.4
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 3378 ms
-[        33 containers found      ]
+Test run finished after 10220 ms
+[        35 containers found      ]
 [         0 containers skipped    ]
-[        33 containers started    ]
+[        35 containers started    ]
 [         0 containers aborted    ]
-[        33 containers successful ]
+[        35 containers successful ]
 [         0 containers failed     ]
-[       212 tests found           ]
+[       227 tests found           ]
 [         0 tests skipped         ]
-[       212 tests started         ]
+[       227 tests started         ]
 [         0 tests aborted         ]
-[       212 tests successful      ]
+[       227 tests successful      ]
 [         0 tests failed          ]

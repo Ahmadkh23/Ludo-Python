@@ -190,8 +190,8 @@ public final class CsvHistoryRepository implements HistoryRepository {
     private static long nextGameId(List&lt;String&gt; lines) {
 <span class="fc" id="L191">        long max = 0;</span>
 <span class="fc bfc" id="L192" title="All 2 branches covered.">        for (int i = 1; i &lt; lines.size(); i++) {</span>
-<span class="pc bpc" id="L193" title="1 of 2 branches missed.">            if (lines.get(i).isBlank()) {</span>
-<span class="nc" id="L194">                continue;</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">            if (lines.get(i).isBlank()) {</span>
+<span class="fc" id="L194">                continue;</span>
             }
 <span class="fc" id="L196">            List&lt;String&gt; fields = parseCsvLine(lines.get(i));</span>
 <span class="pc bpc" id="L197" title="1 of 2 branches missed.">            if (fields.isEmpty()) {</span>
@@ -199,10 +199,10 @@ public final class CsvHistoryRepository implements HistoryRepository {
             }
             try {
 <span class="fc" id="L201">                long id = Long.parseLong(fields.get(0));</span>
-<span class="pc bpc" id="L202" title="1 of 2 branches missed.">                if (id &gt; max) {</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">                if (id &gt; max) {</span>
 <span class="fc" id="L203">                    max = id;</span>
                 }
-<span class="nc" id="L205">            } catch (NumberFormatException ignored) {</span>
+<span class="fc" id="L205">            } catch (NumberFormatException ignored) {</span>
                 // A damaged record is skipped by findAll and does not determine the next identifier.
 <span class="fc" id="L207">            }</span>
         }
@@ -212,13 +212,13 @@ public final class CsvHistoryRepository implements HistoryRepository {
     private static String formatRecord(GameRecord record, long gameId) {
 <span class="fc" id="L213">        String[] places = {&quot;&quot;, &quot;&quot;, &quot;&quot;, &quot;&quot;};</span>
 <span class="fc bfc" id="L214" title="All 2 branches covered.">        for (GameRecord.RankedPlayer player : record.ranking()) {</span>
-<span class="pc bpc" id="L215" title="3 of 6 branches missed.">            if (player.place() &lt; 1 || player.place() &gt; places.length || !places[player.place() - 1].isEmpty()) {</span>
-<span class="nc" id="L216">                throw new IllegalArgumentException(&quot;History ranking places must be unique values from 1 to 4&quot;);</span>
+<span class="fc bfc" id="L215" title="All 6 branches covered.">            if (player.place() &lt; 1 || player.place() &gt; places.length || !places[player.place() - 1].isEmpty()) {</span>
+<span class="fc" id="L216">                throw new IllegalArgumentException(&quot;History ranking places must be unique values from 1 to 4&quot;);</span>
             }
 <span class="fc" id="L218">            validateCsvName(player.name());</span>
 <span class="fc" id="L219">            places[player.place() - 1] = player.name();</span>
 <span class="fc" id="L220">        }</span>
-<span class="pc bpc" id="L221" title="1 of 4 branches missed.">        if (places[0].isEmpty() || places[1].isEmpty()) {</span>
+<span class="fc bfc" id="L221" title="All 4 branches covered.">        if (places[0].isEmpty() || places[1].isEmpty()) {</span>
 <span class="fc" id="L222">            throw new IllegalArgumentException(&quot;The course history record requires first- and second-place names&quot;);</span>
         }
 <span class="fc" id="L224">        return String.join(&quot;,&quot;,</span>
@@ -233,16 +233,16 @@ public final class CsvHistoryRepository implements HistoryRepository {
     }
 
     private static void validateCsvName(String name) {
-<span class="pc bpc" id="L236" title="3 of 8 branches missed.">        if (name == null || name.isBlank() || name.length() &gt; 20 || name.indexOf(',') &gt;= 0</span>
-<span class="pc bpc" id="L237" title="3 of 6 branches missed.">                || name.indexOf('&quot;') &gt;= 0 || name.indexOf('\n') &gt;= 0 || name.indexOf('\r') &gt;= 0) {</span>
+<span class="pc bpc" id="L236" title="1 of 8 branches missed.">        if (name == null || name.isBlank() || name.length() &gt; 20 || name.indexOf(',') &gt;= 0</span>
+<span class="fc bfc" id="L237" title="All 6 branches covered.">                || name.indexOf('&quot;') &gt;= 0 || name.indexOf('\n') &gt;= 0 || name.indexOf('\r') &gt;= 0) {</span>
 <span class="fc" id="L238">            throw new IllegalArgumentException(&quot;Player names must be 1–20 characters and cannot contain commas, &quot;</span>
                     + &quot;quotation marks or line breaks&quot;);
         }
 <span class="fc" id="L241">    }</span>
 
     private static String formatDuration(long durationSeconds) {
-<span class="pc bpc" id="L244" title="1 of 2 branches missed.">        if (durationSeconds &lt; 0) {</span>
-<span class="nc" id="L245">            throw new IllegalArgumentException(&quot;Game duration cannot be negative&quot;);</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">        if (durationSeconds &lt; 0) {</span>
+<span class="fc" id="L245">            throw new IllegalArgumentException(&quot;Game duration cannot be negative&quot;);</span>
         }
 <span class="fc" id="L247">        long hours = durationSeconds / 3600;</span>
 <span class="fc" id="L248">        long minutes = durationSeconds / 60 % 60;</span>
@@ -255,8 +255,8 @@ public final class CsvHistoryRepository implements HistoryRepository {
 <span class="fc" id="L255">            throw new IllegalArgumentException(&quot;History row must contain 8 fields&quot;);</span>
         }
 <span class="fc" id="L257">        long id = Long.parseLong(fields.get(0).trim());</span>
-<span class="pc bpc" id="L258" title="1 of 2 branches missed.">        if (id &lt; 1) {</span>
-<span class="nc" id="L259">            throw new IllegalArgumentException(&quot;Game ID must be positive&quot;);</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        if (id &lt; 1) {</span>
+<span class="fc" id="L259">            throw new IllegalArgumentException(&quot;Game ID must be positive&quot;);</span>
         }
 <span class="fc" id="L261">        Difficulty difficulty = Difficulty.valueOf(fields.get(1).trim().toUpperCase(Locale.ROOT));</span>
 <span class="fc" id="L262">        String timestamp = fields.get(2).trim().replaceFirst(&quot;;\\s*&quot;, &quot;;&quot;);</span>
@@ -280,14 +280,14 @@ public final class CsvHistoryRepository implements HistoryRepository {
 
     private static long parseDuration(String text) {
 <span class="fc" id="L282">        String[] parts = text.split(&quot;:&quot;, -1);</span>
-<span class="pc bpc" id="L283" title="1 of 2 branches missed.">        if (parts.length != 3) {</span>
-<span class="nc" id="L284">            throw new IllegalArgumentException(&quot;Game duration must use HH:MM:SS&quot;);</span>
+<span class="fc bfc" id="L283" title="All 2 branches covered.">        if (parts.length != 3) {</span>
+<span class="fc" id="L284">            throw new IllegalArgumentException(&quot;Game duration must use HH:MM:SS&quot;);</span>
         }
 <span class="fc" id="L286">        long hours = Long.parseLong(parts[0]);</span>
 <span class="fc" id="L287">        int minutes = Integer.parseInt(parts[1]);</span>
 <span class="fc" id="L288">        int seconds = Integer.parseInt(parts[2]);</span>
-<span class="pc bpc" id="L289" title="5 of 10 branches missed.">        if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {</span>
-<span class="nc" id="L290">            throw new IllegalArgumentException(&quot;Invalid HH:MM:SS game duration&quot;);</span>
+<span class="pc bpc" id="L289" title="2 of 10 branches missed.">        if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {</span>
+<span class="fc" id="L290">            throw new IllegalArgumentException(&quot;Invalid HH:MM:SS game duration&quot;);</span>
         }
 <span class="fc" id="L292">        return Math.addExact(Math.multiplyExact(hours, 3600), minutes * 60L + seconds);</span>
     }
@@ -305,19 +305,19 @@ public final class CsvHistoryRepository implements HistoryRepository {
 <span class="fc" id="L305">        boolean inQuotes = false;</span>
 <span class="fc bfc" id="L306" title="All 2 branches covered.">        for (int i = 0; i &lt; line.length(); i++) {</span>
 <span class="fc" id="L307">            char c = line.charAt(i);</span>
-<span class="pc bpc" id="L308" title="1 of 2 branches missed.">            if (inQuotes) {</span>
-<span class="nc bnc" id="L309" title="All 2 branches missed.">                if (c == '&quot;') {</span>
-<span class="nc bnc" id="L310" title="All 4 branches missed.">                    if (i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == '&quot;') {</span>
-<span class="nc" id="L311">                        cur.append('&quot;');</span>
-<span class="nc" id="L312">                        i++;</span>
+<span class="fc bfc" id="L308" title="All 2 branches covered.">            if (inQuotes) {</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">                if (c == '&quot;') {</span>
+<span class="pc bpc" id="L310" title="1 of 4 branches missed.">                    if (i + 1 &lt; line.length() &amp;&amp; line.charAt(i + 1) == '&quot;') {</span>
+<span class="fc" id="L311">                        cur.append('&quot;');</span>
+<span class="fc" id="L312">                        i++;</span>
                     } else {
-<span class="nc" id="L314">                        inQuotes = false;</span>
+<span class="fc" id="L314">                        inQuotes = false;</span>
                     }
                 } else {
-<span class="nc" id="L317">                    cur.append(c);</span>
+<span class="fc" id="L317">                    cur.append(c);</span>
                 }
-<span class="pc bpc" id="L319" title="1 of 2 branches missed.">            } else if (c == '&quot;') {</span>
-<span class="nc" id="L320">                inQuotes = true;</span>
+<span class="fc bfc" id="L319" title="All 2 branches covered.">            } else if (c == '&quot;') {</span>
+<span class="fc" id="L320">                inQuotes = true;</span>
 <span class="fc bfc" id="L321" title="All 2 branches covered.">            } else if (c == ',') {</span>
 <span class="fc" id="L322">                fields.add(cur.toString());</span>
 <span class="fc" id="L323">                cur.setLength(0);</span>
