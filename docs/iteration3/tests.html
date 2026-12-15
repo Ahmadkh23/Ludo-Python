@@ -28,7 +28,7 @@ table.unit td { font-size: 8.8pt; }
 <h1>EduLudo — Iteration 3 Tests Document</h1>
 <p class="sub">Software Engineering and Software Quality Assurance · Exercise 6, Iteration 3 · Group: python<br>Mohamad Amara · Ahmad Khawalid · Kasem Hilf · Omar Ahmad</p>
 <div class="box"><b>Contents.</b> (a) 8 white-box tests and (b) 8 black-box tests, two per team member, each on code or a requirement written or changed in Iteration 3 (at most 5 logical operations each); (c) one JUnit class of at least 10 tests per member with its results table. Every test case of (a) and (b) is also an automated JUnit test (class <code>Iteration3DocumentedTestsTest</code>, test IDs in the test names), so its result is checked at every build. Requirements are quoted from the team's SRS (Version 2.0).<br><b>How to run:</b> <code>build.bat</code> (or <code>./build.sh</code>) compiles the game and runs every test; the results are in <code>build/test-reports</code>.</div>
-<p class="small">Results below are from the JUnit report of the last build: 290 tests, 290 passed, 0 failed.</p>
+<p class="small">Results below are from the JUnit report of the last build: 308 tests, 308 passed, 0 failed.</p>
 <table><tr><th>Member</th><th>White-box (a)</th><th>Black-box (b)</th><th>Unit-test class (c)</th></tr>
 <tr><td>Mohamad Amara</td><td>WB-M1, WB-M2</td><td>BB-M1, BB-M2</td><td>GameSnapshot (save and resume, Memento) — JU-M</td></tr>
 <tr><td>Ahmad Khawalid</td><td>WB-A1, WB-A2</td><td>BB-A1, BB-A2</td><td>Statistics reports (Template Method) — JU-A</td></tr>
@@ -86,26 +86,26 @@ table.unit td { font-size: 8.8pt; }
 <table><tr><td class="k">Coverage type</td><td>Branch coverage. The segment has 2 decisions with 4 branches (e1, e2, e3, e4) and 1 logical operation (<code>&amp;&amp;</code>).</td></tr><tr><td class="k">Edges of the graph</td><td>e1 (1→2 T), e2 (1→3 F), e3 (3→4 T), e4 (3→5 F), e5 (4→5), e6 (5→E), e7 (2→E)</td></tr><tr><td class="k">Edges covered by the test case</td><td>e2, e3, e5, e6 (not covered: e1, e4, e7)</td></tr><tr><td class="k">Test case – input</td><td><code>new PlayerState("Dana", RED, false, <b>skipNextTurn = true</b>, [-1,-1,-1,-1], <b>turnsToMiss = 0</b>)</code></td></tr><tr><td class="k">Expected output</td><td>turnsToMiss = 1, skipNextTurn = true (no exception)</td></tr><tr><td class="k">Path (nodes)</td><td>1 → 3 → 4 → 5 → E</td></tr><tr><td class="k">Automated as</td><td><code>Iteration3DocumentedTestsTest.wbM1</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Developer</td><td>Mohamad Amara</td></tr></table></div>
 <div class="test">
 <h3>WB-M2 — Passing the turn skips a player who must miss a turn</h3>
-<table><tr><td class="k">Test ID</td><td>WB-M2</td></tr><tr><td class="k">Short description</td><td>The end of <code>Game.nextTurn()</code>: it walks around the table and skips finished players and players who still have a turn to miss (SRS FR-6.5). The loop limit grows with the number of turns still to miss.</td></tr><tr><td class="k">Code segment</td><td><code>Game.java</code>, lines 686–704</td></tr></table>
-<pre>686          int bound = n * (2 + players.stream().mapToInt(Player::turnsToMiss).sum());
-687          for (int i = 0; i &lt; bound; i++) {
-688              idx = (idx + 1) % n;
-689              Player candidate = players.get(idx);
-690              if (candidate.hasFinished()) {
-691                  continue;
-692              }
-693              if (candidate.isSkipNextTurn()) {
-694                  candidate.missTurn();
-695                  fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn"
-696                          + (candidate.isSkipNextTurn() ? " (" + candidate.turnsToMiss() + " more to miss)." : "."));
-697                  continue;
-698              }
-699              currentIndex = idx;
-700              phase = Phase.WAITING_FOR_ROLL;
-701              fire(GameEvent.Type.TURN_CHANGED, "It's " + candidate.name() + "'s turn (" + candidate.color().displayName() + ").");
-702              return;
-703          }
-704          throw new IllegalStateException("No player can take a turn");</pre>
+<table><tr><td class="k">Test ID</td><td>WB-M2</td></tr><tr><td class="k">Short description</td><td>The end of <code>Game.nextTurn()</code>: it walks around the table and skips finished players and players who still have a turn to miss (SRS FR-6.5). The loop limit grows with the number of turns still to miss.</td></tr><tr><td class="k">Code segment</td><td><code>Game.java</code>, lines 697–715</td></tr></table>
+<pre>697          int bound = n * (2 + players.stream().mapToInt(Player::turnsToMiss).sum());
+698          for (int i = 0; i &lt; bound; i++) {
+699              idx = (idx + 1) % n;
+700              Player candidate = players.get(idx);
+701              if (candidate.hasFinished()) {
+702                  continue;
+703              }
+704              if (candidate.isSkipNextTurn()) {
+705                  candidate.missTurn();
+706                  fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn"
+707                          + (candidate.isSkipNextTurn() ? " (" + candidate.turnsToMiss() + " more to miss)." : "."));
+708                  continue;
+709              }
+710              currentIndex = idx;
+711              phase = Phase.WAITING_FOR_ROLL;
+712              fire(GameEvent.Type.TURN_CHANGED, "It's " + candidate.name() + "'s turn (" + candidate.color().displayName() + ").");
+713              return;
+714          }
+715          throw new IllegalStateException("No player can take a turn");</pre>
 <div class="graph"><svg xmlns="http://www.w3.org/2000/svg" width="470" height="485" viewBox="0 0 470 485" font-family="Segoe UI, Arial" font-size="11">
 <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fd1"/></marker><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6bd"/></marker></defs>
 <line x1="190.0" y1="45.0" x2="190.0" y2="80.0" stroke="#1f6fd1" stroke-width="2.2" marker-end="url(#a1)"/>
@@ -311,19 +311,19 @@ table.unit td { font-size: 8.8pt; }
 <table><tr><td class="k">Coverage type</td><td>Statement coverage: all 10 nodes (every statement) in one run. 1 logical operation (<code>!</code>).</td></tr><tr><td class="k">Edges of the graph</td><td>e1 (1→2), e2 (2→3 next game), e3 (3→4 T), e4 (4→2), e5 (3→5 F), e6 (5→6 next key), e7 (6→5), e8 (5→2 no more keys), e9 (2→7 no more games), e10 (7→8), e11 (8→9 next group), e12 (9→8), e13 (8→10 done)</td></tr><tr><td class="k">Edges covered by the test case</td><td>e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13 (not covered: none)</td></tr><tr><td class="k">Test case – input</td><td>PlayerStandingsReport(level = EASY).build([HARD: Carol, Dan; EASY: Alice, Bob])</td></tr><tr><td class="k">Expected output</td><td>rows = [Alice (1 win), Bob (0 wins)]; Carol and Dan are not counted</td></tr><tr><td class="k">Path (nodes)</td><td>1 → 2 → 3 → 4 → 2 → 3 → 5 → 6 → 5 → 6 → 5 → 2 → 7 → 8 → 9 → 8 → 9 → 8 → 10</td></tr><tr><td class="k">Automated as</td><td><code>Iteration3DocumentedTestsTest.wbA2</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Developer</td><td>Ahmad Khawalid</td></tr></table></div>
 <div class="test">
 <h3>WB-O1 — Reading a game duration from the history file</h3>
-<table><tr><td class="k">Test ID</td><td>WB-O1</td></tr><tr><td class="k">Short description</td><td><code>CsvHistoryRepository.parseDuration()</code> reads the HH:MM:SS duration of a history row. A wrong duration makes the row "damaged": it is skipped and counted, the rest of the history is kept.</td></tr><tr><td class="k">Code segment</td><td><code>CsvHistoryRepository.java</code>, lines 281–292</td></tr></table>
-<pre>281      private static long parseDuration(String text) {
-282          String[] parts = text.split(":", -1);
-283          if (parts.length != 3) {
-284              throw new IllegalArgumentException("Game duration must use HH:MM:SS");
-285          }
-286          long hours = Long.parseLong(parts[0]);
-287          int minutes = Integer.parseInt(parts[1]);
-288          int seconds = Integer.parseInt(parts[2]);
-289          if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {
-290              throw new IllegalArgumentException("Invalid HH:MM:SS game duration");
-291          }
-292          return Math.addExact(Math.multiplyExact(hours, 3600), minutes * 60L + seconds);</pre>
+<table><tr><td class="k">Test ID</td><td>WB-O1</td></tr><tr><td class="k">Short description</td><td><code>CsvHistoryRepository.parseDuration()</code> reads the HH:MM:SS duration of a history row. A wrong duration makes the row "damaged": it is skipped and counted, the rest of the history is kept.</td></tr><tr><td class="k">Code segment</td><td><code>CsvHistoryRepository.java</code>, lines 298–309</td></tr></table>
+<pre>298      private static long parseDuration(String text) {
+299          String[] parts = text.split(":", -1);
+300          if (parts.length != 3) {
+301              throw new IllegalArgumentException("Game duration must use HH:MM:SS");
+302          }
+303          long hours = Long.parseLong(parts[0]);
+304          int minutes = Integer.parseInt(parts[1]);
+305          int seconds = Integer.parseInt(parts[2]);
+306          if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {
+307              throw new IllegalArgumentException("Invalid HH:MM:SS game duration");
+308          }
+309          return Math.addExact(Math.multiplyExact(hours, 3600), minutes * 60L + seconds);</pre>
 <div class="graph"><svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420" font-family="Segoe UI, Arial" font-size="11">
 <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fd1"/></marker><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6bd"/></marker></defs>
 <line x1="160.0" y1="45.0" x2="160.0" y2="85.0" stroke="#1f6fd1" stroke-width="2.2" marker-end="url(#a1)"/>
@@ -373,27 +373,27 @@ table.unit td { font-size: 8.8pt; }
 <table><tr><td class="k">Coverage type</td><td>Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6). The condition of node 5 has 4 logical operations (<code>||</code>), within the limit of 5.</td></tr><tr><td class="k">Edges of the graph</td><td>e1 (1→2), e2 (2→3 T), e3 (2→4 F), e4 (4→5), e5 (5→6 T), e6 (5→7 F), e7 (3→E), e8 (6→E), e9 (7→E)</td></tr><tr><td class="k">Edges covered by the test case</td><td>e1, e3, e4, e5, e8 (not covered: e2, e6, e7, e9)</td></tr><tr><td class="k">Test case – input</td><td>history row <code>1,easy,01/12/2026;10:00:00,Ann,Bob,,,<b>00:61:00</b></code> read by findAll()</td></tr><tr><td class="k">Expected output</td><td>IllegalArgumentException inside the reader → 0 games read, 1 row skipped</td></tr><tr><td class="k">Path (nodes)</td><td>1 → 2 → 4 → 5 → 6 → E</td></tr><tr><td class="k">Automated as</td><td><code>Iteration3DocumentedTestsTest.wbO1</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Developer</td><td>Omar Ahmad</td></tr></table></div>
 <div class="test">
 <h3>WB-O2 — The next game ID of the history file</h3>
-<table><tr><td class="k">Test ID</td><td>WB-O2</td></tr><tr><td class="k">Short description</td><td><code>CsvHistoryRepository.nextGameId()</code> gives a new game the largest readable gameID + 1 (SRS FR-9.3). Blank lines and rows with a damaged ID are passed over.</td></tr><tr><td class="k">Code segment</td><td><code>CsvHistoryRepository.java</code>, lines 190–209</td></tr></table>
-<pre>190      private static long nextGameId(List&lt;String&gt; lines) {
-191          long max = 0;
-192          for (int i = 1; i &lt; lines.size(); i++) {
-193              if (lines.get(i).isBlank()) {
-194                  continue;
-195              }
-196              List&lt;String&gt; fields = parseCsvLine(lines.get(i));
-197              if (fields.isEmpty()) {
-198                  continue;
-199              }
-200              try {
-201                  long id = Long.parseLong(fields.get(0));
-202                  if (id &gt; max) {
-203                      max = id;
-204                  }
-205              } catch (NumberFormatException ignored) {
-206                  // A damaged record is skipped by findAll and does not determine the next identifier.
-207              }
-208          }
-209          return Math.addExact(max, 1);</pre>
+<table><tr><td class="k">Test ID</td><td>WB-O2</td></tr><tr><td class="k">Short description</td><td><code>CsvHistoryRepository.nextGameId()</code> gives a new game the largest readable gameID + 1 (SRS FR-9.3). Blank lines and rows with a damaged ID are passed over.</td></tr><tr><td class="k">Code segment</td><td><code>CsvHistoryRepository.java</code>, lines 207–226</td></tr></table>
+<pre>207      private static long nextGameId(List&lt;String&gt; lines) {
+208          long max = 0;
+209          for (int i = 1; i &lt; lines.size(); i++) {
+210              if (lines.get(i).isBlank()) {
+211                  continue;
+212              }
+213              List&lt;String&gt; fields = parseCsvLine(lines.get(i));
+214              if (fields.isEmpty()) {
+215                  continue;
+216              }
+217              try {
+218                  long id = Long.parseLong(fields.get(0));
+219                  if (id &gt; max) {
+220                      max = id;
+221                  }
+222              } catch (NumberFormatException ignored) {
+223                  // A damaged record is skipped by findAll and does not determine the next identifier.
+224              }
+225          }
+226          return Math.addExact(max, 1);</pre>
 <div class="graph"><svg xmlns="http://www.w3.org/2000/svg" width="520" height="545" viewBox="0 0 520 545" font-family="Segoe UI, Arial" font-size="11">
 <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fd1"/></marker><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6bd"/></marker></defs>
 <line x1="240.0" y1="40.0" x2="240.0" y2="80.0" stroke="#1f6fd1" stroke-width="2.2" marker-end="url(#a1)"/>

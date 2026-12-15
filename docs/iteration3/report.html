@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EduLudo Iteration 3 Report</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1d2a44; line-height: 1.45; }
+  h1 { font-size: 22pt; margin: 0 0 2px; color: #1f3b8a; }
+  h2 { font-size: 14.5pt; color: #1f3b8a; border-bottom: 2px solid #c9d6f2; padding-bottom: 3px; margin: 22px 0 8px; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; break-after: avoid; }
+  .sub { color: #51607d; margin: 0 0 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; break-inside: auto; }
+  th, td { border: 1px solid #cfd8ea; padding: 4px 7px; vertical-align: top; text-align: left; }
+  th { background: #2448a8; color: #fff; font-weight: 600; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f5f8fe; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #eef2fa; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9.5pt; background: #eef2fa; padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; }
+  .box { background: #eef4ff; border-left: 4px solid #2448a8; padding: 8px 12px; margin: 10px 0; }
+  .new { display: inline-block; background: #ffd23f; color: #5a4300; font-size: 8pt; font-weight: 700; padding: 0 5px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+  figure { margin: 10px 0 14px; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #cfd8ea; border-radius: 4px; }
+  figcaption { font-size: 9pt; color: #51607d; margin-top: 4px; }
+  .two { display: flex; gap: 10px; }
+  .two figure { flex: 1; }
+  .pass { color: #1b7a3d; font-weight: 600; }
+  .todo { color: #a35a00; font-weight: 600; }
+  .small { font-size: 9pt; color: #51607d; }
+  table.cases td.small { word-break: break-all; }
+  table.keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>EduLudo — Iteration 3 System Report</h1>
+<p class="sub">Software Engineering and Software Quality Assurance · Exercise 6, Iteration 3 · Group: python<br>
+Repository: <a href="https://github.com/Ahmadkh23/Ludo-Python">https://github.com/Ahmadkh23/Ludo-Python</a> ·
+This report continues the Iteration 2 report; new or changed parts are marked <span class="new">NEW</span>.
+The test documentation (white-box, black-box and unit tests) is in <code>iteration3_tests_python.pdf</code>.</p>
+
+<table>
+  <tr><th>Team member</th><th>Iteration 2 role</th><th>Iteration 3 role (SDP 4.2 rotation)</th><th>Iteration 3 feature and unit-test class</th></tr>
+  <tr><td>Omar Ahmad</td><td>Scrum Master + Developer</td><td>Product Owner</td><td>History CSV: name filter, pending results, safe writes — <code>CsvHistoryBranchTest</code> (JU-O-01…11)</td></tr>
+  <tr><td>Mohamad Amara</td><td>Frontend Developer</td><td>Scrum Master / Lead Developer</td><td>Save and resume: AI level, missed turns, list of saves — <code>GameSnapshotTest</code> (JU-M-01…12)</td></tr>
+  <tr><td>Ahmad Khawalid</td><td>Product Owner + Developer</td><td>Core Backend Developer</td><td>Computer levels and statistics — <code>StatisticsReportTest</code> (JU-A-01…11)</td></tr>
+  <tr><td>Kasem Hilf</td><td>Backend Developer</td><td>UI / Frontend Developer</td><td>Question database (SQLite) and admin limits — <code>SqliteQuestionRepositoryTest</code> (JU-K-01…14)</td></tr>
+</table>
+
+<h3>The system</h3>
+<p>EduLudo is an offline Java 17+ Swing Ludo game for 2–4 local players in which some squares ask software-engineering
+questions. Iteration 1 delivered the MVC game; Iteration 2 added save/resume (Memento), statistics (Template Method,
+Adapter) and undo/redo in the question manager (Command). <b>Iteration 3 adds:</b></p>
+<ul>
+  <li><b>The questions in a database</b>: an SQLite file <code>eduludo.db</code> (table <code>questions</code>) behind the
+  <code>QuestionRepository</code> interface. The correct answers are stored encrypted (AES-256-GCM), and a change made
+  outside the game is detected at start-up. The Iteration 2 file <code>questions.dat</code> is moved into the database on the first start.</li>
+  <li><b>76 questions</b> (23 easy, 29 medium, 24 hard). 34 are new, on development methods, requirements, reviews, testing and maintenance.</li>
+  <li><b>Computer levels</b> Easy, Medium and Hard (SRS FR-7.2–7.5). Computer seats are named “Computer-&lt;Colour&gt;”, and the first player is chosen at random (FR-1.6).</li>
+  <li>SRS rules completed: Start stays disabled while the setup is invalid (FR-1.7). Missed turns add up (FR-6.x). A special square works once per roll (FR-5.7).
+  The history can be filtered by player name (FR-8.5), and a result is never lost when <code>history.csv</code> cannot be written (FR-9.4, 9.5).
+  Every file is written safely (NFR-06), at least 10 saves are kept (FR-11.3), and the question manager has its limits (FR-10.x). Board letters R/G/Y/B and E/M/H were added (NFR-08).</li>
+  <li><b>The test documentation</b>: 8 white-box tests with control-flow graphs, 8 black-box tests with equivalence classes,
+  and one unit-test class of at least 10 tests per member. Every documented case is also a JUnit test.</li>
+</ul>
+
+<div class="box"><b>Verification summary.</b> <b>308 JUnit 5 tests</b>, 13 headless Swing interaction checks and 8 real-dialog checks pass.
+JaCoCo line coverage is <b>94.4%</b> of the model, services, persistence and security code (NFR-10 target: 80%; branches 91.1%) and 79.3% of all code.
+The SRS performance targets were measured 10 times each and all of them pass (section 5).
+Hard AI beat Easy AI in <b>182 of 200</b> games (91%, target 60%).
+A start-up regression from the database change (8 s) was found by measurement and fixed (now 1.7–2.2 s).
+<span class="todo">Still to do by the team before submission: run the ZIP on a second computer (NFR-11) and the 5-student usability test (NFR-07).</span>
+FR-12.1 (player profiles, priority Low) is not implemented; see section 5.</div>
+
+<h2>1. How to run the system</h2>
+<h3>a. Running the executable</h3>
+<table>
+  <tr><th>Option</th><th>What to do</th><th>Needs</th></tr>
+  <tr><td>1 (recommended)</td><td>Extract <code>iteration3_python.zip</code>, open <code>iteration3_python\dist\EduLudo</code> and <b>double-click <code>EduLudo.exe</code></b>.</td><td>Windows 10/11 only. Java is bundled; nothing to install.</td></tr>
+  <tr><td>2</td><td>Double-click <code>run.bat</code> in the project folder (starts the EXE, or the JAR if there is no EXE).</td><td>Windows</td></tr>
+  <tr><td>3</td><td><code>java -jar dist/EduLudo.jar</code> (or double-click the JAR when Java is installed). The SQLite driver is inside the JAR.</td><td>Java 17 or newer, any OS</td></tr>
+</table>
+
+<h3>a.i Libraries and versions <span class="new">NEW</span></h3>
+<table>
+  <tr><th>Component</th><th>Version</th><th>Used for</th></tr>
+  <tr><td>Java (language level)</td><td>17 (<code>javac --release 17</code>)</td><td>the game; runs on Java 17 or newer</td></tr>
+  <tr><td>JDK used for the build and tests</td><td>Eclipse Temurin OpenJDK 21.0.11 (Windows 11)</td><td>compile, test, <code>jpackage</code></td></tr>
+  <tr><td>Bundled runtime in <code>EduLudo.exe</code> (app version 3.0.0)</td><td>Java 21.0.11, modules <code>java.desktop</code>, <code>java.prefs</code>, <b><code>java.sql</code>, <code>java.logging</code></b> <span class="new">NEW</span></td><td>running without a Java install</td></tr>
+  <tr><td><b>SQLite JDBC driver</b> (xerial) <span class="new">NEW</span></td><td>3.55.0.0, <code>lib/sqlite-jdbc-3.55.0.0.jar</code>, packed into <code>EduLudo.jar</code></td><td>the question database</td></tr>
+  <tr><td>Swing / AWT</td><td>part of the JDK</td><td>user interface</td></tr>
+  <tr><td>JUnit 5 (Jupiter + Platform console launcher)</td><td>5.11.4 / 1.11.4</td><td>tests only</td></tr>
+  <tr><td>JaCoCo</td><td>0.8.12</td><td>coverage report only</td></tr>
+</table>
+
+<h3>Build from source</h3>
+<p><code>build.bat</code> (Windows) or <code>sh build.sh</code> compiles, runs all JUnit tests and the Swing checks under JaCoCo,
+and creates <code>dist/EduLudo.jar</code> <b>only if every test passes</b>. <code>build.bat exe</code> also creates
+<code>dist/EduLudo/EduLudo.exe</code>. No internet is needed: every library is in <code>lib/</code>.</p>
+
+<h3>Data files <span class="new">NEW</span></h3>
+<p>Stored in <code>&lt;user home&gt;/.eduludo/</code>; another folder can be used with <code>java -Deduludo.data=./test-data -jar dist/EduLudo.jar</code>.</p>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td><code>eduludo.db</code> <span class="new">NEW</span></td><td>SQLite question database. Table <code>questions</code> (id, level with a CHECK constraint, topic, text, four answers, encrypted answer key) and table <code>bank_meta</code> (seal of the whole bank, owner). Created from the 76 built-in questions on the first run.
+  If the file was changed outside the game, it is kept as <code>eduludo.db.damaged-&lt;time&gt;</code> and the built-in questions are restored after the player confirms.</td></tr>
+  <tr><td><code>history.csv</code></td><td>The game history in the course's eight-column CSV format. Every write goes to <code>history.csv.tmp</code>, which then replaces the file (NFR-06) <span class="new">NEW</span>.</td></tr>
+  <tr><td><code>history_pending.csv</code> <span class="new">NEW</span></td><td>Results that could not be written to the history (for example, the file was open in Excel). They are written at the next start or when the next game ends, never twice (FR-9.4, 9.5).</td></tr>
+  <tr><td><code>saves/save-&lt;time&gt;.json</code> <span class="new">NEW</span></td><td>One file per saved game (FR-11.3). The Iteration 2 <code>saved-game.json</code> is moved here.</td></tr>
+  <tr><td><code>admin.properties</code></td><td>Salted PBKDF2 hash of the question-manager password, failed attempts and the lockout.</td></tr>
+  <tr><td><code>error.log</code></td><td>Details of unexpected errors, if any.</td></tr>
+</table>
+
+<h2>2. Inputs and expected results</h2>
+<p>All Iteration 2 inputs work as before. New and changed inputs:</p>
+<table>
+  <tr><th style="width:30%">User action / input</th><th>Expected result</th></tr>
+  <tr><td>Setup: names, colours, computer seats <span class="new">NEW</span></td><td>The rules are the same as before (1–20 characters, unique ignoring case, different colours, at least one person).
+  Now <b>Start game is disabled</b> while a field is invalid, and the reason is shown at once (FR-1.7). A computer seat is named <b>Computer-&lt;Colour&gt;</b> and cannot be renamed.</td></tr>
+  <tr><td>Computer level <span class="new">NEW</span></td><td>Easy / Medium (default) / Hard.
+  <b>Easy</b> plays a random legal move and answers 50% of questions right.
+  <b>Medium</b> prefers, in order, a capture, reaching home, leaving the castle, then a protected square, and answers 70% right.
+  <b>Hard</b> scores every move (+100 capture, +80 home, +60 leaving the castle, +40 protected square, −50 for ending in front of an opponent, +30 for a block, plus the squares moved) and answers 90% right. The level is kept in a saved game.</td></tr>
+  <tr><td>Start a game <span class="new">NEW</span></td><td>The first player is chosen at random (FR-1.6).</td></tr>
+  <tr><td>Resume saved game <span class="new">NEW</span></td><td>With one save: as before. With several saves: a list, newest first, with <b>Resume</b> and <b>Delete</b> (asks for confirmation).
+  A damaged save shows “Cannot be loaded”; it cannot be resumed and its file is not changed. Resuming one save does not touch the others.</td></tr>
+  <tr><td>History: Player field <span class="new">NEW</span></td><td>Shows only games in which a player's name contains the text, ignoring case. It works together with the level filter; with no match it says “No games match this filter.”</td></tr>
+  <tr><td>A game ends and <code>history.csv</code> cannot be written <span class="new">NEW</span></td><td>A dialog offers <b>Retry</b> or <b>Keep for later</b>. A kept result is written automatically later, never twice.</td></tr>
+  <tr><td>Question manager <span class="new">NEW</span></td><td>New <b>topic filter</b> next to the level filter and search.
+  Password 8–64 characters. The session ends after <b>5 minutes without use</b> and after 15 minutes at most.
+  Question text up to 1000 characters and each answer up to 300.
+  A delete is refused when it would leave fewer than <b>10 questions</b> of a level.</td></tr>
+  <tr><td>Board <span class="new">NEW</span></td><td>Start squares carry R / G / Y / B, and question squares carry E / M / H, so colour is not the only cue (NFR-08).</td></tr>
+</table>
+
+<h2>3. Expected behaviour in different scenarios</h2>
+<h3>Iteration 3 scenarios <span class="new">NEW</span></h3>
+<table>
+  <tr><th style="width:32%">Scenario</th><th>Expected behaviour</th></tr>
+  <tr><td>A player gets “lose next turn” twice before the turn comes back</td><td>Two turns are missed, one per round. The log says “(1 more to miss)”, and the count is kept in a save.</td></tr>
+  <tr><td>A wrong answer moves the token back onto the question square it came from, in the same roll</td><td>No second question (FR-5.7). The turn ends; on the next roll the square works again.</td></tr>
+  <tr><td>The question database is edited with an SQLite tool (text, answer key, a row removed)</td><td>At start-up the game says the bank “is damaged or was changed outside the game”. It keeps the file as a backup and restores the built-in questions after the player confirms.</td></tr>
+  <tr><td><code>history.csv</code> is open in Excel when a game ends</td><td>Retry / Keep for later. The kept result goes to <code>history_pending.csv</code>, is written with the next game ID, and the pending file is removed.</td></tr>
+  <tr><td>The game is closed by force while it writes the history</td><td><code>history.csv</code> still has every earlier record and its header; at most the temporary file is left over (NFR-06).</td></tr>
+  <tr><td>Admin leaves the question manager open for 5 minutes</td><td>The next action asks for the password again.</td></tr>
+  <tr><td>Hard computer against Easy computer, 200 games on the easy board</td><td>Hard wins at least 60%; measured 91% (FR-7.5).</td></tr>
+  <tr><td>12 games saved</td><td>All 12 are listed, newest first; none is removed automatically. A resumed game that ends deletes only its own save (FR-11.4).</td></tr>
+</table>
+
+<h2>4. What the player can do</h2>
+<p>The Iteration 1 and 2 screens (menu, game, history, statistics, question manager) are unchanged apart from the parts below.
+These screenshots are from the real Swing panels of this build.</p>
+<div class="two">
+  <figure><img src="img/setup-ai-level.png"><figcaption>Setup: Computer level, “Computer-Yellow/Blue” seats</figcaption></figure>
+  <figure><img src="img/saves-list.png"><figcaption>Resume saved game with several saves: newest first, Resume / Delete, a damaged save shown as “Cannot be loaded”</figcaption></figure>
+</div>
+<figure><img src="img/board-letters-hard.png" style="max-width:92%"><figcaption>Hard board during a game against two Hard computers: letters R/G/Y/B on the start squares and E/M/H on the question squares</figcaption></figure>
+<div class="two">
+  <figure><img src="img/history-name-filter.png"><figcaption>History filtered by the player name “dana” (case ignored)</figcaption></figure>
+  <figure><img src="img/admin-topic-filter.png"><figcaption>Question manager with the new topic filter</figcaption></figure>
+</div>
+<figure><img src="img/history-retry.png" style="max-width:55%"><figcaption>The history could not be written: Retry or Keep for later</figcaption></figure>
+
+<h2>5. How we tested the system</h2>
+<h3>Automated tests: JUnit 5 (308, all passing) <span class="new">NEW</span></h3>
+<table>
+  <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
+  <tr><td>Iteration 1 and 2 (kept)</td><td>GameRulesTest (46), PersistenceTest (11), MiniJsonTest (10), ModelValuesTest (10), AppControllerTest (13), AdminControllerTest (10), and the other Iteration 2 classes. Every earlier test still passes.</td></tr>
+  <tr><td><b>Member unit-test classes</b> (tables in the tests document)</td><td><b>GameSnapshotTest (12)</b> Mohamad, <b>StatisticsReportTest (11)</b> Ahmad, <b>CsvHistoryBranchTest (11)</b> Omar, <b>SqliteQuestionRepositoryTest (14)</b> Kasem</td></tr>
+  <tr><td><b>Documented white-box and black-box cases</b></td><td><b>Iteration3DocumentedTestsTest (16)</b>: WB-M1…K2 and BB-M1…K2, with the inputs and expected results of the tests document</td></tr>
+  <tr><td><b>New SRS rules</b></td><td>Iteration3RulesTest (6), AiLevelTest (5), AdminRulesIteration3Test (4), Iteration3ViewTest (4), SavedGamesListTest (6), PendingHistoryRepositoryTest (5), CryptoBoxTest (4), <b>ReliabilityTest (1 test = 50 complete games)</b></td></tr>
+</table>
+
+<h3>Line and branch coverage (JaCoCo 0.8.12)</h3>
+<table>
+  <tr><th>Package</th><th>Lines</th><th>Branches</th><th>Package</th><th>Lines</th><th>Branches</th></tr>
+  <tr><td>Model</td><td>98.2% (897/913)</td><td>94.4% (488/517)</td><td>service</td><td>98.8% (80/81)</td><td>94.4% (34/36)</td></tr>
+  <tr><td>Model.ai / Model.dice</td><td>97.3% / 100%</td><td>98.0% / 100%</td><td>service.command</td><td>100% (66/66)</td><td>100% (20/20)</td></tr>
+  <tr><td>persistence</td><td>89.4% (748/837)</td><td>85.9% (324/377)</td><td>service.stats</td><td>99.2% (118/119)</td><td>90.0% (45/50)</td></tr>
+  <tr><td>security</td><td>90.7% (206/227)</td><td>85.1% (63/74)</td><td>View (Swing screens)</td><td>70.5% (2496/3539)</td><td>54.4% (565/1038)</td></tr>
+  <tr><td>Controller</td><td>73.9% (308/417)</td><td>59.1% (94/159)</td><td>App (entry point)</td><td>41.9% (26/62)</td><td>44.4% (8/18)</td></tr>
+  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 94.4% of lines, 91.1% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.3% of lines (5038/6356), 72.4% of branches</b></td></tr>
+</table>
+
+<h3>White-box, black-box and unit tests <span class="new">NEW</span></h3>
+<p>See <code>iteration3_tests_python.pdf</code>. It has 8 white-box tests (two per member), each with the code segment read from the source,
+its control-flow graph, the coverage type, the edges covered and one test case with its path. It has 8 black-box tests with the full SRS requirement,
+the equivalence classes and a test case with the class of each input. It also has the four member unit-test tables (Test ID | Description | Expected | Actual | Result | Developer),
+filled in from the JUnit report of the build. Each code segment and requirement has at most 5 logical operations.
+White-box test WB-O2 showed that one branch of <code>nextGameId</code> can never be reached; this is written in the document.</p>
+
+<h3>Performance measurements (SRS 3.3, 10 measurements each) <span class="new">NEW</span></h3>
+<table>
+  <tr><th>Requirement</th><th>How measured</th><th>Results (10 runs)</th><th>Result</th></tr>
+  <tr><td>NFR-01 main menu within 5 s</td><td>The real <code>EduLudo.jar</code> was started 10 times with a new data folder, timed until the window appeared</td><td>1.69–2.25 s</td><td class="pass">10/10 Pass</td></tr>
+  <tr><td>NFR-02 memory ≤ 512 MB in a complete game</td><td>Heap peak during a complete 4-player Hard game (computer players), <code>-Xmx512m</code></td><td>4–23 MB</td><td class="pass">10/10 Pass</td></tr>
+  <tr><td>NFR-03 board within 2 s</td><td>Generating the Hard board</td><td>0–93 ms</td><td class="pass">10/10 Pass</td></tr>
+  <tr><td>NFR-03 response within 0.2 s</td><td>Slowest of 200 game actions (roll, move, answer)</td><td>0–43 ms</td><td class="pass">10/10 Pass</td></tr>
+  <tr><td>NFR-04 History within 2 s for 10,000 records</td><td>Read a 10,000-row <code>history.csv</code> and fill the History screen</td><td>56–1379 ms</td><td class="pass">10/10 Pass</td></tr>
+  <tr><td>NFR-04 Statistics within 2 s for 10,000 records</td><td>Read and compute all reports</td><td>114–768 ms</td><td class="pass">10/10 Pass</td></tr>
+  <tr><td>NFR-05 no unhandled error in 50 games</td><td>ReliabilityTest: 50 complete games, 17/17/16 per level, 2, 3 and 4 seats; every Surprise event happened</td><td>50/50 finished</td><td class="pass">Pass</td></tr>
+  <tr><td>FR-7.5 Hard beats Easy ≥ 60%</td><td>200 two-player games on the easy board, first player alternating (also AiLevelTest)</td><td>182/200 = 91% (Hard vs Medium: 53%)</td><td class="pass">Pass</td></tr>
+</table>
+<p class="small">The program <code>PerformanceCheck</code> (in the test sources) repeats NFR-02/03/04. Computer: Windows 11, Java 21.0.11, SSD.</p>
+
+<h3>Executed test cases (continued from Iteration 2)</h3>
+<p>Cases 1–22 of the Iteration 1 and 2 reports still pass (case 22, the second computer, is still to be recorded). New cases:</p>
+<table class="cases">
+  <colgroup><col style="width:4%"><col style="width:28%"><col style="width:28%"><col style="width:30%"><col style="width:10%"></colgroup>
+  <tr><th>#</th><th>Input / action</th><th>Expected result</th><th>JUnit test</th><th>Result</th></tr>
+  <tr><td>23</td><td>Edit question 1 in <code>eduludo.db</code> with an SQLite tool, start the game</td><td>“damaged or changed outside the game”; backup kept; built-in bank restored</td><td class="small">AppStartupTest; DialogDisplayCheck; SqliteQuestionRepositoryTest JU-K-*</td><td class="pass">Pass</td></tr>
+  <tr><td>24</td><td>First start with an Iteration 2 <code>questions.dat</code></td><td>Its questions are moved into the database</td><td class="small">SqliteQuestionRepositoryTest</td><td class="pass">Pass</td></tr>
+  <tr><td>25</td><td>Setup: blank name, then “player 2” twice, then all seats computer</td><td>Start disabled each time with the reason; enabled when valid</td><td class="small">startIsDisabledWhileTheSetupIsInvalid</td><td class="pass">Pass</td></tr>
+  <tr><td>26</td><td>Mark seat 3 as computer, choose Hard</td><td>Name “Computer-Yellow”, not editable; game uses Hard</td><td class="small">Iteration3ViewTest</td><td class="pass">Pass</td></tr>
+  <tr><td>27</td><td>Two “lose next turn” surprises; save and resume</td><td>Two turns missed; count kept</td><td class="small">Iteration3RulesTest</td><td class="pass">Pass</td></tr>
+  <tr><td>28</td><td>Correct answer → next question square; wrong answer → back onto the first</td><td>No second question on the first square in this roll</td><td class="small">theSameSquareIsTriggeredOnlyOncePerRoll</td><td class="pass">Pass</td></tr>
+  <tr><td>29</td><td>History filter “DANA” with rows “Dana”, “dana”, “Kasem”</td><td>2 rows</td><td class="small">BB-A1; Iteration3ViewTest</td><td class="pass">Pass</td></tr>
+  <tr><td>30</td><td>History write fails, Keep for later, then the next game ends</td><td>Pending result written first, then the new one; pending file removed</td><td class="small">PendingHistoryRepositoryTest</td><td class="pass">Pass</td></tr>
+  <tr><td>31</td><td>Write blocked after two saved records (fault injection)</td><td><code>history.csv</code> unchanged, header and 2 records</td><td class="small">anInterruptedWriteLeavesTheOldFileWhole</td><td class="pass">Pass</td></tr>
+  <tr><td>32</td><td>Save 12 games; open the list; delete with No, then Yes</td><td>12 listed newest first; only the confirmed delete removes a file</td><td class="small">SavedGamesListTest</td><td class="pass">Pass</td></tr>
+  <tr><td>33</td><td>Password of 7, 8, 64 and 65 characters; 5 min idle</td><td>7 and 65 refused; 8 and 64 accepted; session ended</td><td class="small">AdminRulesIteration3Test</td><td class="pass">Pass</td></tr>
+  <tr><td>34</td><td>Delete medium questions until 10 are left, then one more</td><td>That delete is refused: “At least 10 medium questions must remain”</td><td class="small">aLevelCannotGoBelowTenQuestions</td><td class="pass">Pass</td></tr>
+  <tr><td>35</td><td>Run the submitted ZIP on a second computer</td><td>Window opens; a short game, save and resume work</td><td class="small">By hand</td><td class="todo">To do before submission</td></tr>
+</table>
+
+<h3>Defects found and fixed in Iteration 3</h3>
+<table>
+  <tr><th>Defect</th><th>Fix</th></tr>
+  <tr><td>Start-up took 8 s after the database change (NFR-01: 5 s). Every encrypted answer key ran its own PBKDF2 key derivation (65,536 rounds × 150 values).</td><td><code>CryptoBox</code> keeps the derived key per salt, so each value still gets its own random IV. First start is now 1.7–2.2 s. CryptoBoxTest checks that values are still different, still readable and still checked for changes.</td></tr>
+  <tr><td>A missed turn was a yes/no flag, so a second “lose next turn” was lost</td><td>A counter in <code>Player</code> and in the save file (old saves still load).</td></tr>
+  <tr><td><code>history.csv</code> was appended in place: a crash during the write could damage it</td><td>Written to a temporary file that replaces the original (NFR-06).</td></tr>
+  <tr><td>A history write error only showed a message, so the result was lost</td><td>Retry / Keep for later with <code>history_pending.csv</code>.</td></tr>
+  <tr><td>Only one saved game: a second save replaced the first</td><td>One file per game and a list of saves.</td></tr>
+  <tr><td>Adding the Computer level box broke two Iteration 1 checks that found boxes by position</td><td>The checks skip the box by its name; all Iteration 1 checks pass.</td></tr>
+</table>
+
+<h3>Evidence per Iteration 3 task</h3>
+<table>
+  <tr><th>Task</th><th>Owner</th><th>Evidence</th></tr>
+  <tr><td>T3.1 Question database (SQLite), migration, tamper check</td><td>Kasem Hilf</td><td>SqliteQuestionRepositoryTest (14), AppStartupTest, DialogDisplayCheck</td></tr>
+  <tr><td>T3.2 34 new questions and the 40-question file</td><td>All</td><td><code>questions_python.xlsx</code>; bank of 76 questions</td></tr>
+  <tr><td>T3.3 Computer levels Easy / Medium / Hard</td><td>Ahmad Khawalid</td><td>AiLevelTest, ComputerPlayerTest, 182/200 measurement</td></tr>
+  <tr><td>T3.4 Save list, AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (12), SavedGamesListTest (6), Iteration3RulesTest</td></tr>
+  <tr><td>T3.5 History name filter, pending results, safe writes</td><td>Omar Ahmad</td><td>CsvHistoryBranchTest (11), PendingHistoryRepositoryTest (5)</td></tr>
+  <tr><td>T3.6 Admin limits and topic filter</td><td>Kasem Hilf</td><td>AdminRulesIteration3Test, QuestionServiceTest, Iteration3ViewTest</td></tr>
+  <tr><td>T3.7 Setup rules, random first player, board letters</td><td>Mohamad Amara</td><td>Iteration3ViewTest, Iteration3RulesTest, screenshots</td></tr>
+  <tr><td>T3.8 Tests document (white-box, black-box, unit tables)</td><td>All (two cases each)</td><td><code>iteration3_tests_python.pdf</code>, Iteration3DocumentedTestsTest (16)</td></tr>
+  <tr><td>T3.9 Performance and reliability measurements</td><td>Mohamad Amara</td><td>PerformanceCheck, ReliabilityTest, the start-up fix</td></tr>
+  <tr><td>T3.10 Statistics per player (FR-12.2)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest (11)</td></tr>
+</table>
+<p class="small"><b>Not done:</b> FR-12.1 player profiles (priority 1 – Low; the SRS says guest names also work). The statistics per player name
+(FR-12.2) are done. NFR-07 (5-student usability test) and NFR-11 (second computer) need people and a second computer; they are planned before submission.</p>
+
+<h2>6. Sources</h2>
+<ol>
+  <li>Exercise6-Iter3.pdf — Iteration 3 deliverables (code with the questions in a database, tests document, system report, Scrum report, questions file).</li>
+  <li>SRS_python.pdf, Version 2.0 — functional requirements FR-1…FR-12, performance requirements NFR-01…04, attributes NFR-05…11.</li>
+  <li>SDP_python.pdf — Iteration 3 goals and role rotation (4.2).</li>
+  <li>The Iteration 1 and Iteration 2 reports — structure, cases 1–22.</li>
+  <li>SQLite (sqlite.org) and the xerial sqlite-jdbc driver; JUnit 5 User Guide; JaCoCo documentation.</li>
+</ol>
+</body>
+</html>
