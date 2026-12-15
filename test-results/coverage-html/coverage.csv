@@ -131,6 +131,6 @@ EduLudo,com.eduludo.View,LoginDialog,253,0,10,0,55,0,9,0,4,0
 EduLudo,com.eduludo.View,PiecePainter.Key,0,15,0,0,0,1,0,1,0,1
 EduLudo,com.eduludo.View,AppIcon,0,92,0,0,0,12,0,1,0,1
 EduLudo,com.eduludo.View,RoundButton,39,320,3,19,7,62,3,19,1,10
-EduLudo,com.eduludo.View,BoardCanvas,1917,4856,160,175,226,499,118,112,8,47
+EduLudo,com.eduludo.View,BoardCanvas,1907,4866,157,178,226,499,117,113,8,47
 EduLudo,com.eduludo.View,ThemeToggle,4,103,0,6,0,26,1,5,1,2
 EduLudo,com.eduludo.View,BoardCanvas.Speech,0,18,0,0,0,1,0,1,0,1

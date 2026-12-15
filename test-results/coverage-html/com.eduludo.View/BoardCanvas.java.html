@@ -948,7 +948,7 @@ public final class BoardCanvas extends JComponent {
         }
 <span class="fc" id="L949">        long start = ticks + delay;</span>
 <span class="fc" id="L950">        long end = start + length;</span>
-<span class="pc bpc" id="L951" title="6 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
+<span class="pc bpc" id="L951" title="3 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
 <span class="fc" id="L952">        pendingSpeeches.add(new Speech(piece, text, start, end, false));</span>
 <span class="fc" id="L953">    }</span>
 

@@ -56,5 +56,7 @@ echo "=== Creating dist/EduLudo.jar (the game and the SQLite driver in one file)
 mkdir -p build/jar-content
 cp -R build/classes/. build/jar-content/
 (cd build/jar-content && jar xf "../../$SQLITE" && rm -f META-INF/MANIFEST.MF)
+# keep the SQLite native code for Windows, macOS and Linux (x86-64 / ARM64, 32-bit Windows); the rest only adds size
+(cd build/jar-content/org/sqlite/native && rm -rf FreeBSD Linux-Musl Linux/ppc64 Linux/x86 Linux/arm Linux/armv6 Linux/armv7 Linux/riscv64 Windows/armv7)
 jar --create --file dist/EduLudo.jar --main-class com.eduludo.App -C build/jar-content .
 echo "Done: dist/EduLudo.jar  (run with: java -jar dist/EduLudo.jar)"

@@ -51,6 +51,10 @@ xcopy /e /i /q /y build\classes build\jar-content >nul
 pushd build\jar-content
 jar xf ..\..\%SQLITE% || (popd & echo [ERROR] could not unpack the SQLite driver & exit /b 1)
 del /q META-INF\MANIFEST.MF
+rem keep the SQLite native code for Windows, macOS and Linux (x86-64 / ARM64, 32-bit Windows); the rest only adds size
+for %%d in (FreeBSD Linux-Musl) do if exist org\sqlite\native\%%d rmdir /s /q org\sqlite\native\%%d
+for %%d in (ppc64 x86 arm armv6 armv7 riscv64) do if exist org\sqlite\native\Linux\%%d rmdir /s /q org\sqlite\native\Linux\%%d
+if exist org\sqlite\native\Windows\armv7 rmdir /s /q org\sqlite\native\Windows\armv7
 popd
 jar --create --file dist\EduLudo.jar --main-class com.eduludo.App -C build\jar-content . || (echo [ERROR] jar failed & exit /b 1)
 echo Done: dist\EduLudo.jar   (run with: java -jar dist\EduLudo.jar, or double-click it)
