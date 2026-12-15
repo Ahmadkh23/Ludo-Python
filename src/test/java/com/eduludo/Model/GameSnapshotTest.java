@@ -1,6 +1,7 @@
 package com.eduludo.Model;
 
 import com.eduludo.Model.ai.ComputerPlayer;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-01 a restored game has exactly the state that was saved")
     void aRestoredGameHasExactlyTheStateThatWasSaved() {
         Game game = newGame(Difficulty.MEDIUM, 11);
         play(game, new ComputerPlayer(new Random(5)), 120);
@@ -68,6 +70,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-02 the timer continues from the saved play time and the start date is kept")
     void theTimerContinuesFromTheSavedPlayTimeAndTheStartDateIsKept() {
         Game game = newGame(Difficulty.EASY, 3);
         now[0] += 125_000;
@@ -83,6 +86,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-03 a game can only be saved between turns")
     void aGameCanOnlyBeSavedBetweenTurns() {
         Game game = Game.builder().board(BoardFactory.createLayout(Difficulty.EASY))
                 .normalDie(new ScriptedDice(6, "Normal").then(6)).clock(clock)
@@ -95,6 +99,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-04 a resumed game can be played to the end")
     void aResumedGameCanBePlayedToTheEnd() {
         Game game = newGame(Difficulty.HARD, 21);
         ComputerPlayer ai = new ComputerPlayer(new Random(8));
@@ -106,6 +111,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-05 finished players and their order are restored")
     void finishedPlayersAndTheirOrderAreRestored() {
         Game game = newGame(Difficulty.EASY, 4);
         GameSnapshot base = game.createSnapshot();
@@ -129,6 +135,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-06 a damaged snapshot is refused")
     void aDamagedSnapshotIsRefused() {
         Game game = newGame(Difficulty.MEDIUM, 9);
         GameSnapshot ok = game.createSnapshot();
@@ -168,6 +175,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-07 the snapshot is a copy that later moves do not change")
     void theSnapshotIsACopyThatLaterMovesDoNotChange() {
         Game game = newGame(Difficulty.EASY, 2);
         GameSnapshot saved = game.createSnapshot();
@@ -178,6 +186,7 @@ class GameSnapshotTest {
     }
 
     @Test
+    @DisplayName("JU-M-08 the start message says the game was resumed")
     void theStartMessageSaysTheGameWasResumed() {
         Game game = newGame(Difficulty.EASY, 5);
         Game resumed = Game.restore(game.createSnapshot(), null, new Random(1), clock);
@@ -185,5 +194,50 @@ class GameSnapshotTest {
         resumed.addListener((g, e) -> log.add(e.message()));
         resumed.start();
         assertTrue(log.get(0).startsWith("Saved game resumed"), log.get(0));
+    }
+
+    @Test
+    @DisplayName("JU-M-09 the computer level is saved and resumed")
+    void theComputerLevelIsSavedAndResumed() {
+        Game game = Game.builder().difficulty(Difficulty.MEDIUM).aiLevel(com.eduludo.Model.ai.AiLevel.EASY)
+                .questions(QUESTIONS).random(new Random(3)).clock(clock)
+                .addPlayer("Alice", PlayerColor.RED, false).addPlayer("Computer-Green", PlayerColor.GREEN, true)
+                .build();
+        GameSnapshot saved = game.createSnapshot();
+        assertEquals(com.eduludo.Model.ai.AiLevel.EASY, saved.aiLevel(), "in the memento");
+        assertEquals(com.eduludo.Model.ai.AiLevel.EASY, Game.restore(saved, QUESTIONS, new Random(1), clock).aiLevel(),
+                "the resumed computer plays at the same level");
+    }
+
+    @Test
+    @DisplayName("JU-M-10 a snapshot without a computer level resumes at Medium")
+    void aSnapshotWithoutAComputerLevelResumesAtMedium() {
+        GameSnapshot ok = newGame(Difficulty.EASY, 1).createSnapshot();
+        GameSnapshot old = new GameSnapshot(1, ok.difficulty(), ok.startedAtMillis(), 0, 0, 0, false, false, false,
+                ok.players(), ok.finishOrder(), ok.specialSquares());
+        assertEquals(com.eduludo.Model.ai.AiLevel.MEDIUM, old.aiLevel(), "files saved in Iteration 2 have no level");
+    }
+
+    @Test
+    @DisplayName("JU-M-11 several missed turns are saved and resumed")
+    void severalMissedTurnsAreSavedAndResumed() {
+        Game game = newGame(Difficulty.EASY, 6);
+        game.surpriseLoseNextTurn(game.players().get(2));
+        game.surpriseLoseNextTurn(game.players().get(2));
+        Game resumed = Game.restore(game.createSnapshot(), QUESTIONS, new Random(1), clock);
+        assertEquals(2, resumed.players().get(2).turnsToMiss(), "both missed turns are still owed");
+        assertEquals(0, resumed.players().get(0).turnsToMiss(), "the other players miss nothing");
+    }
+
+    @Test
+    @DisplayName("JU-M-12 negative play time and a wrong number of players are refused")
+    void negativePlayTimeAndAWrongNumberOfPlayersAreRefused() {
+        GameSnapshot ok = newGame(Difficulty.EASY, 1).createSnapshot();
+        assertThrows(IllegalArgumentException.class, () -> new GameSnapshot(1, Difficulty.EASY, 0, -1, 0, 0, false,
+                false, false, ok.players(), List.of(), List.of()), "negative play time");
+        assertThrows(IllegalArgumentException.class, () -> new GameSnapshot(1, Difficulty.EASY, 0, 0, 0, 0, false,
+                false, false, ok.players().subList(0, 1), List.of(), List.of()), "one player only");
+        assertThrows(IllegalArgumentException.class, () -> new GameSnapshot.PlayerState("A", PlayerColor.RED, false,
+                false, List.of(-1, -1, -1)), "three pieces");
     }
 }
