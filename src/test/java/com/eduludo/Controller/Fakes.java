@@ -101,6 +101,16 @@ final class Fakes {
         final Deque<Boolean> confirmAnswers = new ArrayDeque<>();
         final Deque<Question> editorAnswers = new ArrayDeque<>();
         final Deque<char[][]> passwordAnswers = new ArrayDeque<>();
+        /** Answers for the saved-games list (FR-11.3); empty = Cancel. The rows shown are kept in saveRows. */
+        final Deque<SaveChoice> saveAnswers = new ArrayDeque<>();
+        final List<List<String>> saveRows = new ArrayList<>();
+
+        @Override
+        public SaveChoice chooseSave(Component parent, List<String> rows, List<Boolean> loadable) {
+            saveRows.add(List.copyOf(rows));
+            shown.add("saves: " + rows.size());
+            return saveAnswers.poll();
+        }
         /** Plays the login dialog: gets (create, attempt) and returns whether the dialog ended with success. */
         BiFunction<Boolean, Function<char[][], String>, Boolean> login = (create, attempt) -> false;
 

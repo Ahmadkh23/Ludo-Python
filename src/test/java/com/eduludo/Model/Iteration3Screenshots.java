@@ -45,6 +45,14 @@ public final class Iteration3Screenshots {
         SwingUtilities.invokeAndWait(Iteration3Screenshots::history);
         SwingUtilities.invokeAndWait(Iteration3Screenshots::admin);
         board();
+        dialog("saves-list", () -> com.eduludo.View.Dialogs.chooseSave(null, List.of(
+                "14/12/2026 18:40  -  Hard game of Dana, Computer-Green, Omar, played for 00:12:31",
+                "13/12/2026 20:05  -  Medium game of Kasem, Ahmad, played for 00:07:02",
+                "12/12/2026 17:15  -  Cannot be loaded",
+                "11/12/2026 16:30  -  Easy game of Omar, Computer-Blue, played for 00:03:48"),
+                List.of(true, true, false, true)));
+        dialog("history-retry", () -> com.eduludo.View.Dialogs.retryHistory(null,
+                "history.csv is open in another program (Excel)."));
         System.exit(0);
     }
 
@@ -86,7 +94,7 @@ public final class Iteration3Screenshots {
         List<Question> bank = QuestionJson.fromJson(readDefaults());
         panel.setQuestions(bank);
         find(panel, JComboBox.class).stream().filter(c -> "topicFilter".equals(c.getName())).findFirst()
-                .orElseThrow().setSelectedItem("Boundary value analysis");
+                .orElseThrow().setSelectedItem("Design Patterns");
         saveDisplayable(panel, "admin-topic-filter", 1100, 520);
     }
 
@@ -143,6 +151,50 @@ public final class Iteration3Screenshots {
         }
         Thread.sleep(300);
         SwingUtilities.invokeAndWait(() -> saveDisplayable(holder[0], "board-letters-hard", 1366, 768));
+    }
+
+    /** Opens a modal dialog, saves what it shows, then closes it. */
+    private static void dialog(String name, Runnable open) throws Exception {
+        Thread capture = new Thread(() -> {
+            try {
+                for (int i = 0; i < 50; i++) {
+                    Thread.sleep(200);
+                    java.awt.Window[] shown = {null};
+                    SwingUtilities.invokeAndWait(() -> {
+                        for (java.awt.Window w : java.awt.Window.getWindows()) {
+                            if (w instanceof javax.swing.JDialog && w.isShowing()) {
+                                shown[0] = w;
+                            }
+                        }
+                    });
+                    if (shown[0] != null) {
+                        Thread.sleep(400);
+                        SwingUtilities.invokeAndWait(() -> {
+                            javax.swing.JDialog d = (javax.swing.JDialog) shown[0];
+                            java.awt.Container c = d.getContentPane();
+                            BufferedImage image = new BufferedImage(c.getWidth(), c.getHeight(),
+                                    BufferedImage.TYPE_INT_RGB);
+                            Graphics2D g = image.createGraphics();
+                            c.printAll(g);
+                            g.dispose();
+                            try {
+                                ImageIO.write(image, "png", new File(out, name + ".png"));
+                            } catch (java.io.IOException e) {
+                                throw new java.io.UncheckedIOException(e);
+                            }
+                            System.out.println("saved " + name);
+                            d.dispose();
+                        });
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+        capture.start();
+        SwingUtilities.invokeAndWait(open);
+        capture.join();
     }
 
     private static GameRecord record(int id, LocalDateTime when, Difficulty d, long seconds, String... names) {

@@ -82,6 +82,56 @@ public final class Dialogs {
         return retry[0];
     }
 
+    /**
+     * SRS FR-11.3: the saved games, newest first, with Resume and Delete. A save that cannot be loaded is shown as
+     * "Cannot be loaded" and can only be deleted.
+     */
+    public static Prompter.SaveChoice chooseSave(Component parent, List<String> rows, List<Boolean> loadable) {
+        Window owner = Theme.windowOf(parent);
+        JDialog dialog = new JDialog(owner, "Resume saved game", JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));
+        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));
+        root.add(Theme.label("Saved games, newest first", Theme.BODY_BOLD, Theme.TEXT), BorderLayout.NORTH);
+        javax.swing.JList<String> list = new javax.swing.JList<>(rows.toArray(new String[0]));
+        list.setName("saves");
+        list.setFont(Theme.BODY);
+        list.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        list.setSelectedIndex(0);
+        root.add(new javax.swing.JScrollPane(list), BorderLayout.CENTER);
+        Prompter.SaveChoice[] choice = {null};
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));
+        actions.setOpaque(false);
+        RoundButton cancel = RoundButton.secondary("Cancel");
+        cancel.addActionListener(e -> dialog.dispose());
+        RoundButton delete = RoundButton.danger("Delete");
+        delete.addActionListener(e -> {
+            choice[0] = new Prompter.SaveChoice(list.getSelectedIndex(), true);
+            dialog.dispose();
+        });
+        RoundButton resume = RoundButton.primary("Resume");
+        resume.addActionListener(e -> {
+            choice[0] = new Prompter.SaveChoice(list.getSelectedIndex(), false);
+            dialog.dispose();
+        });
+        list.addListSelectionListener(e -> {
+            int i = list.getSelectedIndex();
+            resume.setEnabled(i >= 0 && loadable.get(i));
+            delete.setEnabled(i >= 0);
+        });
+        resume.setEnabled(!rows.isEmpty() && loadable.get(0));
+        actions.add(cancel);
+        actions.add(delete);
+        actions.add(resume);
+        dialog.getRootPane().setDefaultButton(resume);
+        root.add(actions, BorderLayout.SOUTH);
+        dialog.setContentPane(root);
+        dialog.setSize(640, 400);
+        dialog.setLocationRelativeTo(owner);
+        Theme.showDimmed(owner, dialog);
+        return choice[0];
+    }
+
     /** What the player chose when leaving a game that is still running. */
     public enum LeaveChoice { SAVE_AND_QUIT, QUIT_WITHOUT_SAVING, CANCEL }
 

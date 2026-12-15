@@ -8,6 +8,7 @@ import com.eduludo.Model.QuestionLevel;
 import com.eduludo.Model.ai.AiLevel;
 import com.eduludo.Model.ai.ComputerPlayer;
 import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.SaveSlots;
 import com.eduludo.persistence.SavedGameRepository;
 import com.eduludo.security.AuthService;
 import com.eduludo.service.QuestionService;
@@ -43,7 +44,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     private final QuestionService questions;
     private final HistoryRepository history;
-    private final SavedGameRepository savedGames;
+    private final SaveSlots saves;
     private final StatisticsService statistics;
     private final AppWindow frame;
     private final Prompter prompts;
@@ -66,16 +67,27 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         this(questions, auth, history, savedGames, MainFrame::new, Prompter.SWING);
     }
 
+    /** The application: every game is saved in a slot of its own (SRS FR-11.3). */
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history, SaveSlots saves) {
+        this(questions, auth, history, saves, MainFrame::new, Prompter.SWING);
+    }
+
+    /** One saved game that every save replaces (the Iteration 2 behaviour, kept for the tests). */
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
+                         SavedGameRepository savedGames, Function<Runnable, AppWindow> window, Prompter prompts) {
+        this(questions, auth, history, SaveSlots.single(savedGames), window, prompts);
+    }
+
     /**
      * @param window  creates the application window; it receives what to run when the user closes it
      * @param prompts the dialogs to show (tests pass one that answers automatically)
      */
     public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
-                         SavedGameRepository savedGames, Function<Runnable, AppWindow> window, Prompter prompts) {
+                         SaveSlots saves, Function<Runnable, AppWindow> window, Prompter prompts) {
         this.questions = questions;
         this.prompts = prompts;
         this.history = history;
-        this.savedGames = savedGames;
+        this.saves = saves;
         this.statistics = new StatisticsService(history);
         this.frame = window.apply(this::exit);
         this.startPanel = new StartPanel(this);
@@ -108,13 +120,29 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     /** Enables "Resume saved game" and describes the saved game, or disables it if there is none. */
     private void refreshSavedGame() {
+        List<SaveSlots.Entry> all;
         try {
-            Optional<GameSnapshot> saved = savedGames.load();
-            startPanel.setSavedGame(saved.isPresent(), saved.map(AppController::describe).orElse(""));
+            all = saves.list();
         } catch (RuntimeException e) {
-            // A damaged file is reported when the player tries to resume it.
-            startPanel.setSavedGame(savedGames.exists(), "a saved game (the file may be damaged)");
+            startPanel.setSavedGame(false, "");
+            return;
         }
+        if (all.isEmpty()) {
+            startPanel.setSavedGame(false, "");
+        } else if (all.size() == 1) {
+            // A damaged file is reported when the player tries to resume it.
+            startPanel.setSavedGame(true, all.get(0).snapshot().map(AppController::describe)
+                    .orElse("a saved game (the file may be damaged)"));
+        } else {
+            startPanel.setSavedGame(true, all.size() + " saved games; the newest: " + all.get(0).snapshot()
+                    .map(AppController::describe).orElse("cannot be loaded"));
+        }
+    }
+
+    /** A row of the saved-games list (FR-11.3). */
+    private static String row(SaveSlots.Entry e) {
+        String when = e.id().replaceAll("save-(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})(\\d{2}).*", "$3/$2/$1 $4:$5");
+        return when + "  -  " + e.snapshot().map(AppController::describe).orElse("Cannot be loaded");
     }
 
     private static String describe(GameSnapshot s) {
@@ -132,6 +160,41 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     @Override
     public void resumeGame() {
+        List<SaveSlots.Entry> all = saves.list();
+        if (all.size() <= 1) {
+            resume(all.isEmpty() ? saves.newSlot() : saves.slot(all.get(0).id()));
+            return;
+        }
+        while (all.size() > 1) {
+            Prompter.SaveChoice choice = prompts.chooseSave(frame.component(),
+                    all.stream().map(AppController::row).toList(),
+                    all.stream().map(SaveSlots.Entry::loadable).toList());
+            if (choice == null || choice.index() < 0 || choice.index() >= all.size()) {
+                refreshSavedGame();
+                return;
+            }
+            SaveSlots.Entry entry = all.get(choice.index());
+            if (!choice.delete()) {
+                resume(saves.slot(entry.id()));
+                return;
+            }
+            if (prompts.confirm(frame.component(), "Delete saved game", "Delete this saved game?\n" + row(entry)
+                    + "\n\nThis cannot be undone.")) {
+                try {
+                    saves.slot(entry.id()).delete();
+                } catch (RuntimeException e) {
+                    prompts.error(frame.component(), "The saved game could not be deleted:\n" + e.getMessage());
+                }
+            }
+            all = saves.list();
+        }
+        refreshSavedGame();
+        if (all.size() == 1) {
+            resume(saves.slot(all.get(0).id()));
+        }
+    }
+
+    private void resume(SavedGameRepository savedGames) {
         GameSnapshot snapshot;
         Game game;
         try {
@@ -157,7 +220,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         lastAiLevel = snapshot.aiLevel();
         lastPlayers = snapshot.players().stream()
                 .map(p -> new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();
-        play(game);
+        play(game, savedGames);
     }
 
     @Override
@@ -256,10 +319,10 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         lastDifficulty = difficulty;
         lastAiLevel = aiLevel;
         lastPlayers = List.copyOf(players);
-        play(game);
+        play(game, saves.newSlot());
     }
 
-    private void play(Game game) {
+    private void play(Game game, SavedGameRepository savedGames) {
         current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this);
         frame.show(MainFrame.GAME);
         current.start();

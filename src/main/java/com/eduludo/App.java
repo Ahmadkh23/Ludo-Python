@@ -3,10 +3,10 @@ package com.eduludo;
 import com.eduludo.Controller.AppController;
 import com.eduludo.persistence.CsvHistoryRepository;
 import com.eduludo.persistence.PendingHistoryRepository;
+import com.eduludo.persistence.SaveFolder;
 import com.eduludo.persistence.DataPaths;
 import com.eduludo.persistence.EncryptedQuestionRepository;
 import com.eduludo.persistence.SqliteQuestionRepository;
-import com.eduludo.persistence.JsonSavedGameRepository;
 import com.eduludo.persistence.QuestionRepository;
 import com.eduludo.security.AuthService;
 import com.eduludo.security.CryptoBox;
@@ -76,7 +76,7 @@ public final class App {
         } catch (RuntimeException e) {
             // The results stay in history_pending.csv and are tried again when the next game is written.
         }
-        new AppController(questions, auth, history, new JsonSavedGameRepository(paths.savedGame())).show();
+        new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame())).show();
     }
 
     /**

@@ -40,6 +40,11 @@ public final class DataPaths {
         return base.resolve("history.csv");
     }
 
+    /** The saved games, one file per game (SRS FR-11.3). */
+    public Path saves() {
+        return base.resolve("saves");
+    }
+
     /** Results waiting to be written to the history (SRS FR-9.4). */
     public Path pendingHistory() {
         return base.resolve("history_pending.csv");
