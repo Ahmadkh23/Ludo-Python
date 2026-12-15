@@ -13,62 +13,87 @@ public final class Player {
     private final PlayerColor color;
     private final boolean computer;
 <span class="fc" id="L15">    private final List&lt;Piece&gt; pieces = new ArrayList&lt;&gt;(PIECES_PER_PLAYER);</span>
-    private boolean skipNextTurn;
+    /** Turns this player still has to miss (SRS FR-6.5: several &quot;lose a turn&quot; surprises add up). */
+    private int turnsToMiss;
 
-<span class="fc" id="L18">    Player(String name, PlayerColor color, boolean computer, int finishIndex) {</span>
-<span class="fc" id="L19">        this.name = name;</span>
-<span class="fc" id="L20">        this.color = color;</span>
-<span class="fc" id="L21">        this.computer = computer;</span>
-<span class="fc bfc" id="L22" title="All 2 branches covered.">        for (int i = 1; i &lt;= PIECES_PER_PLAYER; i++) {</span>
-<span class="fc" id="L23">            pieces.add(new Piece(this, i, finishIndex));</span>
+<span class="fc" id="L19">    Player(String name, PlayerColor color, boolean computer, int finishIndex) {</span>
+<span class="fc" id="L20">        this.name = name;</span>
+<span class="fc" id="L21">        this.color = color;</span>
+<span class="fc" id="L22">        this.computer = computer;</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">        for (int i = 1; i &lt;= PIECES_PER_PLAYER; i++) {</span>
+<span class="fc" id="L24">            pieces.add(new Piece(this, i, finishIndex));</span>
         }
-<span class="fc" id="L25">    }</span>
+<span class="fc" id="L26">    }</span>
 
     public String name() {
-<span class="fc" id="L28">        return name;</span>
+<span class="fc" id="L29">        return name;</span>
     }
 
     public PlayerColor color() {
-<span class="fc" id="L32">        return color;</span>
+<span class="fc" id="L33">        return color;</span>
     }
 
     /** True if the computer plays this seat (bonus feature). */
     public boolean isComputer() {
-<span class="fc" id="L37">        return computer;</span>
+<span class="fc" id="L38">        return computer;</span>
     }
 
     public List&lt;Piece&gt; pieces() {
-<span class="fc" id="L41">        return Collections.unmodifiableList(pieces);</span>
+<span class="fc" id="L42">        return Collections.unmodifiableList(pieces);</span>
     }
 
     public Piece piece(int number) {
-<span class="fc" id="L45">        return pieces.get(number - 1);</span>
+<span class="fc" id="L46">        return pieces.get(number - 1);</span>
     }
 
     /** All four pieces have reached the finish. */
     public boolean hasFinished() {
-<span class="fc" id="L50">        return pieces.stream().allMatch(Piece::isFinished);</span>
+<span class="fc" id="L51">        return pieces.stream().allMatch(Piece::isFinished);</span>
     }
 
     public long finishedPieces() {
-<span class="fc" id="L54">        return pieces.stream().filter(Piece::isFinished).count();</span>
+<span class="fc" id="L55">        return pieces.stream().filter(Piece::isFinished).count();</span>
     }
 
     public boolean hasActivePieces() {
-<span class="fc" id="L58">        return pieces.stream().anyMatch(Piece::isActive);</span>
+<span class="fc" id="L59">        return pieces.stream().anyMatch(Piece::isActive);</span>
     }
 
     public boolean isSkipNextTurn() {
-<span class="fc" id="L62">        return skipNextTurn;</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        return turnsToMiss &gt; 0;</span>
+    }
+
+    /** How many turns this player still has to miss. */
+    public int turnsToMiss() {
+<span class="fc" id="L68">        return turnsToMiss;</span>
     }
 
     void setSkipNextTurn(boolean skipNextTurn) {
-<span class="fc" id="L66">        this.skipNextTurn = skipNextTurn;</span>
-<span class="fc" id="L67">    }</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        this.turnsToMiss = skipNextTurn ? Math.max(1, turnsToMiss) : 0;</span>
+<span class="fc" id="L73">    }</span>
+
+    void setTurnsToMiss(int turns) {
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (turns &lt; 0) {</span>
+<span class="nc" id="L77">            throw new IllegalArgumentException(&quot;Turns to miss cannot be negative&quot;);</span>
+        }
+<span class="fc" id="L79">        this.turnsToMiss = turns;</span>
+<span class="fc" id="L80">    }</span>
+
+    /** One more turn to miss. */
+    void addTurnToMiss() {
+<span class="fc" id="L84">        turnsToMiss++;</span>
+<span class="fc" id="L85">    }</span>
+
+    /** Uses up one missed turn. */
+    void missTurn() {
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (turnsToMiss &gt; 0) {</span>
+<span class="fc" id="L90">            turnsToMiss--;</span>
+        }
+<span class="fc" id="L92">    }</span>
 
     @Override
     public String toString() {
-<span class="fc" id="L71">        return name + &quot; (&quot; + color.displayName() + &quot;)&quot;;</span>
+<span class="fc" id="L96">        return name + &quot; (&quot; + color.displayName() + &quot;)&quot;;</span>
     }
 }
 

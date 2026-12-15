@@ -31,7 +31,7 @@ public final class PlayerStandingsReport extends StatisticsReport&lt;PlayerStand
     @Override
     protected List&lt;String&gt; groupKeys(GameRecord game) {
         // Setup treats &quot;Dana&quot; and &quot;dana&quot; as the same name, so the statistics do too.
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        return game.ranking().stream().map(GameRecord.RankedPlayer::name).filter(n -&gt; !n.isBlank())</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        return game.ranking().stream().map(GameRecord.RankedPlayer::name).filter(n -&gt; !n.isBlank())</span>
 <span class="fc" id="L35">                .map(PlayerStandingsReport::key).toList();</span>
     }
 

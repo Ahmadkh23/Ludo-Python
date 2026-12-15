@@ -549,267 +549,288 @@ public final class BoardCanvas extends JComponent {
 <span class="fc" id="L549">            }</span>
             case START -&gt; {
 <span class="fc" id="L551">                glyph(g, &quot;#&quot;, cx, cy, Theme.ownerSymbol(sq.owner()));</span>
-<span class="fc" id="L552">            }</span>
-<span class="fc" id="L553">            case ARROW -&gt; drawArrow(g, board, sq, cx, cy);</span>
+<span class="fc" id="L552">                cornerLetter(g, sq.owner().displayName().substring(0, 1), sx, sy, Theme.dark(sq.owner()));</span>
+<span class="fc" id="L553">            }</span>
+<span class="fc" id="L554">            case ARROW -&gt; drawArrow(g, board, sq, cx, cy);</span>
             case QUESTION -&gt; {
-<span class="fc" id="L555">                glyph(g, &quot;?&quot;, cx, cy, Theme.PANEL);</span>
-<span class="fc" id="L556">            }</span>
+<span class="fc" id="L556">                glyph(g, &quot;?&quot;, cx, cy, Theme.PANEL);</span>
+<span class="pc bpc" id="L557" title="1 of 2 branches missed.">                if (sq.questionLevel() != null) {</span>
+<span class="fc" id="L558">                    cornerLetter(g, sq.questionLevel().displayName().substring(0, 1), sx, sy, Theme.PANEL);</span>
+                }
+            }
             case SURPRISE -&gt; {
                 // A single neutral diamond is the documented Surprise marker.
-<span class="fc" id="L559">                Path2D marker = new Path2D.Double();</span>
-<span class="fc" id="L560">                double r = cs * 0.19;</span>
-<span class="fc" id="L561">                marker.moveTo(cx, cy - r);</span>
-<span class="fc" id="L562">                marker.lineTo(cx + r, cy);</span>
-<span class="fc" id="L563">                marker.lineTo(cx, cy + r);</span>
-<span class="fc" id="L564">                marker.lineTo(cx - r, cy);</span>
-<span class="fc" id="L565">                marker.closePath();</span>
-<span class="fc" id="L566">                g.setColor(Theme.SURPRISE_MARKER);</span>
-<span class="fc" id="L567">                g.fill(marker);</span>
-<span class="fc" id="L568">            }</span>
+<span class="fc" id="L563">                Path2D marker = new Path2D.Double();</span>
+<span class="fc" id="L564">                double r = cs * 0.19;</span>
+<span class="fc" id="L565">                marker.moveTo(cx, cy - r);</span>
+<span class="fc" id="L566">                marker.lineTo(cx + r, cy);</span>
+<span class="fc" id="L567">                marker.lineTo(cx, cy + r);</span>
+<span class="fc" id="L568">                marker.lineTo(cx - r, cy);</span>
+<span class="fc" id="L569">                marker.closePath();</span>
+<span class="fc" id="L570">                g.setColor(Theme.SURPRISE_MARKER);</span>
+<span class="fc" id="L571">                g.fill(marker);</span>
+<span class="fc" id="L572">            }</span>
             default -&gt; { }
         }
-<span class="fc" id="L571">    }</span>
+<span class="fc" id="L575">    }</span>
 
     private void drawArrow(Graphics2D g, Board board, Square sq, double cx, double cy) {
-<span class="fc" id="L574">        List&lt;Cell&gt; path = board.path(sq.owner());</span>
-<span class="fc" id="L575">        int idx = path.indexOf(sq.cell());</span>
-<span class="pc bpc" id="L576" title="2 of 4 branches missed.">        if (idx &lt; 0 || idx + 1 &gt;= path.size()) {</span>
-<span class="nc" id="L577">            return;</span>
+<span class="fc" id="L578">        List&lt;Cell&gt; path = board.path(sq.owner());</span>
+<span class="fc" id="L579">        int idx = path.indexOf(sq.cell());</span>
+<span class="pc bpc" id="L580" title="2 of 4 branches missed.">        if (idx &lt; 0 || idx + 1 &gt;= path.size()) {</span>
+<span class="nc" id="L581">            return;</span>
         }
-<span class="fc" id="L579">        Cell next = path.get(idx + 1);</span>
-<span class="fc" id="L580">        double angle = Math.atan2(next.row() - sq.cell().row(), next.col() - sq.cell().col());</span>
-<span class="fc" id="L581">        Path2D arrow = new Path2D.Double();</span>
-<span class="fc" id="L582">        double s = cs * 0.36;</span>
-<span class="fc" id="L583">        arrow.moveTo(-s, -s * 0.22);</span>
-<span class="fc" id="L584">        arrow.lineTo(s * 0.15, -s * 0.22);</span>
-<span class="fc" id="L585">        arrow.lineTo(s * 0.15, -s * 0.6);</span>
-<span class="fc" id="L586">        arrow.lineTo(s, 0);</span>
-<span class="fc" id="L587">        arrow.lineTo(s * 0.15, s * 0.6);</span>
-<span class="fc" id="L588">        arrow.lineTo(s * 0.15, s * 0.22);</span>
-<span class="fc" id="L589">        arrow.lineTo(-s, s * 0.22);</span>
-<span class="fc" id="L590">        arrow.closePath();</span>
-<span class="fc" id="L591">        AffineTransform t = new AffineTransform();</span>
-<span class="fc" id="L592">        t.translate(cx, cy);</span>
-<span class="fc" id="L593">        t.rotate(angle);</span>
-<span class="fc" id="L594">        g.setColor(Theme.ownerSymbol(sq.owner()));</span>
-<span class="fc" id="L595">        g.fill(t.createTransformedShape(arrow));</span>
-<span class="fc" id="L596">        g.setColor(Theme.dark(sq.owner()));</span>
-<span class="fc" id="L597">        g.draw(t.createTransformedShape(arrow));</span>
-<span class="fc" id="L598">    }</span>
+<span class="fc" id="L583">        Cell next = path.get(idx + 1);</span>
+<span class="fc" id="L584">        double angle = Math.atan2(next.row() - sq.cell().row(), next.col() - sq.cell().col());</span>
+<span class="fc" id="L585">        Path2D arrow = new Path2D.Double();</span>
+<span class="fc" id="L586">        double s = cs * 0.36;</span>
+<span class="fc" id="L587">        arrow.moveTo(-s, -s * 0.22);</span>
+<span class="fc" id="L588">        arrow.lineTo(s * 0.15, -s * 0.22);</span>
+<span class="fc" id="L589">        arrow.lineTo(s * 0.15, -s * 0.6);</span>
+<span class="fc" id="L590">        arrow.lineTo(s, 0);</span>
+<span class="fc" id="L591">        arrow.lineTo(s * 0.15, s * 0.6);</span>
+<span class="fc" id="L592">        arrow.lineTo(s * 0.15, s * 0.22);</span>
+<span class="fc" id="L593">        arrow.lineTo(-s, s * 0.22);</span>
+<span class="fc" id="L594">        arrow.closePath();</span>
+<span class="fc" id="L595">        AffineTransform t = new AffineTransform();</span>
+<span class="fc" id="L596">        t.translate(cx, cy);</span>
+<span class="fc" id="L597">        t.rotate(angle);</span>
+<span class="fc" id="L598">        g.setColor(Theme.ownerSymbol(sq.owner()));</span>
+<span class="fc" id="L599">        g.fill(t.createTransformedShape(arrow));</span>
+<span class="fc" id="L600">        g.setColor(Theme.dark(sq.owner()));</span>
+<span class="fc" id="L601">        g.draw(t.createTransformedShape(arrow));</span>
+<span class="fc" id="L602">    }</span>
 
     /** Draws ASCII board markers as vector outlines so font emoji and platform glyphs cannot alter them. */
     private void glyph(Graphics2D g, String marker, double cx, double cy, Color color) {
-<span class="fc" id="L602">        Font font = Theme.BOARD_SYMBOL.deriveFont((float) (cs * 0.9));</span>
-<span class="fc" id="L603">        GlyphVector vector = font.createGlyphVector(g.getFontRenderContext(), marker);</span>
-<span class="fc" id="L604">        Shape outline = vector.getOutline();</span>
-<span class="fc" id="L605">        java.awt.geom.Rectangle2D bounds = outline.getBounds2D();</span>
-<span class="fc" id="L606">        double scale = cs * Theme.SYMBOL_SIZE_SCALE / Math.max(1, bounds.getHeight());</span>
-<span class="fc" id="L607">        AffineTransform transform = new AffineTransform();</span>
-<span class="fc" id="L608">        transform.translate(cx, cy);</span>
-<span class="fc" id="L609">        transform.scale(scale, scale);</span>
-<span class="fc" id="L610">        transform.translate(-bounds.getCenterX(), -bounds.getCenterY());</span>
-<span class="fc" id="L611">        g.setColor(color);</span>
-<span class="fc" id="L612">        g.fill(transform.createTransformedShape(outline));</span>
-<span class="fc" id="L613">    }</span>
+<span class="fc" id="L606">        Font font = Theme.BOARD_SYMBOL.deriveFont((float) (cs * 0.9));</span>
+<span class="fc" id="L607">        GlyphVector vector = font.createGlyphVector(g.getFontRenderContext(), marker);</span>
+<span class="fc" id="L608">        Shape outline = vector.getOutline();</span>
+<span class="fc" id="L609">        java.awt.geom.Rectangle2D bounds = outline.getBounds2D();</span>
+<span class="fc" id="L610">        double scale = cs * Theme.SYMBOL_SIZE_SCALE / Math.max(1, bounds.getHeight());</span>
+<span class="fc" id="L611">        AffineTransform transform = new AffineTransform();</span>
+<span class="fc" id="L612">        transform.translate(cx, cy);</span>
+<span class="fc" id="L613">        transform.scale(scale, scale);</span>
+<span class="fc" id="L614">        transform.translate(-bounds.getCenterX(), -bounds.getCenterY());</span>
+<span class="fc" id="L615">        g.setColor(color);</span>
+<span class="fc" id="L616">        g.fill(transform.createTransformedShape(outline));</span>
+<span class="fc" id="L617">    }</span>
+
+    /**
+     * NFR-08: a small letter in the lower-right corner of a square (R/G/Y/B on start squares, E/M/H on question
+     * squares), so the board can be read without telling the colours apart.
+     */
+    private void cornerLetter(Graphics2D g, String letter, double sx, double sy, Color color) {
+<span class="fc" id="L624">        Font font = Theme.BOARD_SYMBOL.deriveFont((float) (cs * 0.9));</span>
+<span class="fc" id="L625">        Shape outline = font.createGlyphVector(g.getFontRenderContext(), letter).getOutline();</span>
+<span class="fc" id="L626">        java.awt.geom.Rectangle2D bounds = outline.getBounds2D();</span>
+<span class="fc" id="L627">        double scale = cs * 0.26 / Math.max(1, bounds.getHeight());</span>
+<span class="fc" id="L628">        AffineTransform transform = new AffineTransform();</span>
+<span class="fc" id="L629">        transform.translate(sx + cs * 0.80, sy + cs * 0.78);</span>
+<span class="fc" id="L630">        transform.scale(scale, scale);</span>
+<span class="fc" id="L631">        transform.translate(-bounds.getCenterX(), -bounds.getCenterY());</span>
+<span class="fc" id="L632">        g.setColor(color);</span>
+<span class="fc" id="L633">        g.fill(transform.createTransformedShape(outline));</span>
+<span class="fc" id="L634">    }</span>
 
     private static Path2D star(double cx, double cy, double outer, double inner) {
-<span class="fc" id="L616">        Path2D p = new Path2D.Double();</span>
-<span class="fc bfc" id="L617" title="All 2 branches covered.">        for (int i = 0; i &lt; 10; i++) {</span>
-<span class="fc bfc" id="L618" title="All 2 branches covered.">            double r = i % 2 == 0 ? outer : inner;</span>
-<span class="fc" id="L619">            double a = -Math.PI / 2 + i * Math.PI / 5;</span>
-<span class="fc" id="L620">            double px = cx + r * Math.cos(a);</span>
-<span class="fc" id="L621">            double py = cy + r * Math.sin(a);</span>
-<span class="fc bfc" id="L622" title="All 2 branches covered.">            if (i == 0) {</span>
-<span class="fc" id="L623">                p.moveTo(px, py);</span>
+<span class="fc" id="L637">        Path2D p = new Path2D.Double();</span>
+<span class="fc bfc" id="L638" title="All 2 branches covered.">        for (int i = 0; i &lt; 10; i++) {</span>
+<span class="fc bfc" id="L639" title="All 2 branches covered.">            double r = i % 2 == 0 ? outer : inner;</span>
+<span class="fc" id="L640">            double a = -Math.PI / 2 + i * Math.PI / 5;</span>
+<span class="fc" id="L641">            double px = cx + r * Math.cos(a);</span>
+<span class="fc" id="L642">            double py = cy + r * Math.sin(a);</span>
+<span class="fc bfc" id="L643" title="All 2 branches covered.">            if (i == 0) {</span>
+<span class="fc" id="L644">                p.moveTo(px, py);</span>
             } else {
-<span class="fc" id="L625">                p.lineTo(px, py);</span>
+<span class="fc" id="L646">                p.lineTo(px, py);</span>
             }
         }
-<span class="fc" id="L628">        p.closePath();</span>
-<span class="fc" id="L629">        return p;</span>
+<span class="fc" id="L649">        p.closePath();</span>
+<span class="fc" id="L650">        return p;</span>
     }
 
     private void drawPieces(Graphics2D g, Board board) {
-<span class="fc" id="L633">        hits.clear();</span>
-<span class="fc" id="L634">        Set&lt;Piece&gt; movable = movablePieces();</span>
-<span class="fc" id="L635">        Map&lt;Cell, List&lt;Piece&gt;&gt; byCell = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L636">        Map&lt;Piece, Point2D&gt; positions = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L637">        Map&lt;Piece, Double&gt; radius = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L638" title="All 2 branches covered.">        for (Player player : game.players()) {</span>
-<span class="fc" id="L639">            List&lt;Cell&gt; path = board.path(player.color());</span>
-<span class="fc" id="L640">            double[] castle = board.castleCenter(player.color());</span>
-<span class="fc bfc" id="L641" title="All 2 branches covered.">            for (Piece piece : player.pieces()) {</span>
-<span class="fc" id="L642">                Motion motion = motions.get(piece);</span>
-<span class="pc bpc" id="L643" title="1 of 2 branches missed.">                if (motion != null) {</span>
-<span class="nc" id="L644">                    positions.put(piece, motion.location(between()));</span>
+<span class="fc" id="L654">        hits.clear();</span>
+<span class="fc" id="L655">        Set&lt;Piece&gt; movable = movablePieces();</span>
+<span class="fc" id="L656">        Map&lt;Cell, List&lt;Piece&gt;&gt; byCell = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L657">        Map&lt;Piece, Point2D&gt; positions = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L658">        Map&lt;Piece, Double&gt; radius = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L659" title="All 2 branches covered.">        for (Player player : game.players()) {</span>
+<span class="fc" id="L660">            List&lt;Cell&gt; path = board.path(player.color());</span>
+<span class="fc" id="L661">            double[] castle = board.castleCenter(player.color());</span>
+<span class="fc bfc" id="L662" title="All 2 branches covered.">            for (Piece piece : player.pieces()) {</span>
+<span class="fc" id="L663">                Motion motion = motions.get(piece);</span>
+<span class="pc bpc" id="L664" title="1 of 2 branches missed.">                if (motion != null) {</span>
+<span class="nc" id="L665">                    positions.put(piece, motion.location(between()));</span>
                     // It grows a little at the top of its flight, as if it came closer to the camera.
-<span class="nc" id="L646">                    double t = Math.max(0, motion.frame() + between() - KO_IMPACT) / (KO_LENGTH - KO_IMPACT);</span>
-<span class="nc" id="L647">                    radius.put(piece, 0.36 * (1 + 0.45 * Math.sin(Math.min(1, t) * Math.PI)));</span>
-<span class="nc" id="L648">                    continue;</span>
+<span class="nc" id="L667">                    double t = Math.max(0, motion.frame() + between() - KO_IMPACT) / (KO_LENGTH - KO_IMPACT);</span>
+<span class="nc" id="L668">                    radius.put(piece, 0.36 * (1 + 0.45 * Math.sin(Math.min(1, t) * Math.PI)));</span>
+<span class="nc" id="L669">                    continue;</span>
                 }
-<span class="fc" id="L650">                int idx = shown.getOrDefault(piece, piece.position());</span>
-<span class="fc" id="L651">                int actual = piece.position();</span>
-<span class="pc bpc" id="L652" title="5 of 6 branches missed.">                if (idx != actual &amp;&amp; idx != Piece.IN_CASTLE &amp;&amp; actual != Piece.IN_CASTLE) {</span>
+<span class="fc" id="L671">                int idx = shown.getOrDefault(piece, piece.position());</span>
+<span class="fc" id="L672">                int actual = piece.position();</span>
+<span class="pc bpc" id="L673" title="5 of 6 branches missed.">                if (idx != actual &amp;&amp; idx != Piece.IN_CASTLE &amp;&amp; actual != Piece.IN_CASTLE) {</span>
                     // Walking: drawn part of the way to the next square, so it glides between the ticks.
-<span class="nc" id="L654">                    Cell here = path.get(idx);</span>
-<span class="nc" id="L655">                    Cell next = path.get(idx + Integer.signum(actual - idx));</span>
-<span class="nc" id="L656">                    double f = between();</span>
-<span class="nc" id="L657">                    positions.put(piece, new Point2D.Double(here.col() + 0.5 + (next.col() - here.col()) * f,</span>
-<span class="nc" id="L658">                            here.row() + 0.5 + (next.row() - here.row()) * f));</span>
-<span class="nc" id="L659">                    radius.put(piece, 0.36);</span>
-<span class="pc bfc" id="L660" title="All 2 branches covered.">                } else if (idx == Piece.IN_CASTLE) {</span>
-<span class="fc" id="L661">                    double[] slot = CASTLE_SLOTS[piece.number() - 1];</span>
-<span class="fc" id="L662">                    positions.put(piece, new Point2D.Double(castle[1] + slot[1], castle[0] + slot[0]));</span>
-<span class="fc" id="L663">                } else {</span>
-<span class="fc" id="L664">                    byCell.computeIfAbsent(path.get(idx), k -&gt; new ArrayList&lt;&gt;()).add(piece);</span>
+<span class="nc" id="L675">                    Cell here = path.get(idx);</span>
+<span class="nc" id="L676">                    Cell next = path.get(idx + Integer.signum(actual - idx));</span>
+<span class="nc" id="L677">                    double f = between();</span>
+<span class="nc" id="L678">                    positions.put(piece, new Point2D.Double(here.col() + 0.5 + (next.col() - here.col()) * f,</span>
+<span class="nc" id="L679">                            here.row() + 0.5 + (next.row() - here.row()) * f));</span>
+<span class="nc" id="L680">                    radius.put(piece, 0.36);</span>
+<span class="pc bfc" id="L681" title="All 2 branches covered.">                } else if (idx == Piece.IN_CASTLE) {</span>
+<span class="fc" id="L682">                    double[] slot = CASTLE_SLOTS[piece.number() - 1];</span>
+<span class="fc" id="L683">                    positions.put(piece, new Point2D.Double(castle[1] + slot[1], castle[0] + slot[0]));</span>
+<span class="fc" id="L684">                } else {</span>
+<span class="fc" id="L685">                    byCell.computeIfAbsent(path.get(idx), k -&gt; new ArrayList&lt;&gt;()).add(piece);</span>
                 }
-<span class="fc" id="L666">            }</span>
-<span class="fc" id="L667">        }</span>
-<span class="fc bfc" id="L668" title="All 2 branches covered.">        for (Map.Entry&lt;Cell, List&lt;Piece&gt;&gt; e : byCell.entrySet()) {</span>
-<span class="fc" id="L669">            List&lt;Piece&gt; list = e.getValue();</span>
-<span class="fc" id="L670">            double cx = e.getKey().col() + 0.5;</span>
-<span class="fc" id="L671">            double cy = e.getKey().row() + 0.5;</span>
-<span class="fc bfc" id="L672" title="All 2 branches covered.">            for (int i = 0; i &lt; list.size(); i++) {</span>
-<span class="fc" id="L673">                double dx = 0;</span>
-<span class="fc" id="L674">                double dy = 0;</span>
-<span class="pc bpc" id="L675" title="1 of 2 branches missed.">                if (list.size() == 2) {</span>
-<span class="nc bnc" id="L676" title="All 2 branches missed.">                    dx = i == 0 ? -0.2 : 0.2;</span>
-<span class="fc bfc" id="L677" title="All 2 branches covered.">                } else if (list.size() &gt; 2) {</span>
-<span class="fc bfc" id="L678" title="All 2 branches covered.">                    dx = (i % 2 == 0) ? -0.2 : 0.2;</span>
-<span class="fc bfc" id="L679" title="All 2 branches covered.">                    dy = (i / 2 == 0) ? -0.2 : 0.2;</span>
+<span class="fc" id="L687">            }</span>
+<span class="fc" id="L688">        }</span>
+<span class="fc bfc" id="L689" title="All 2 branches covered.">        for (Map.Entry&lt;Cell, List&lt;Piece&gt;&gt; e : byCell.entrySet()) {</span>
+<span class="fc" id="L690">            List&lt;Piece&gt; list = e.getValue();</span>
+<span class="fc" id="L691">            double cx = e.getKey().col() + 0.5;</span>
+<span class="fc" id="L692">            double cy = e.getKey().row() + 0.5;</span>
+<span class="fc bfc" id="L693" title="All 2 branches covered.">            for (int i = 0; i &lt; list.size(); i++) {</span>
+<span class="fc" id="L694">                double dx = 0;</span>
+<span class="fc" id="L695">                double dy = 0;</span>
+<span class="pc bpc" id="L696" title="1 of 2 branches missed.">                if (list.size() == 2) {</span>
+<span class="nc bnc" id="L697" title="All 2 branches missed.">                    dx = i == 0 ? -0.2 : 0.2;</span>
+<span class="fc bfc" id="L698" title="All 2 branches covered.">                } else if (list.size() &gt; 2) {</span>
+<span class="fc bfc" id="L699" title="All 2 branches covered.">                    dx = (i % 2 == 0) ? -0.2 : 0.2;</span>
+<span class="fc bfc" id="L700" title="All 2 branches covered.">                    dy = (i / 2 == 0) ? -0.2 : 0.2;</span>
                 }
-<span class="fc" id="L681">                positions.put(list.get(i), new Point2D.Double(cx + dx, cy + dy));</span>
-<span class="fc bfc" id="L682" title="All 2 branches covered.">                radius.put(list.get(i), list.size() == 1 ? 0.36 : 0.25);</span>
+<span class="fc" id="L702">                positions.put(list.get(i), new Point2D.Double(cx + dx, cy + dy));</span>
+<span class="fc bfc" id="L703" title="All 2 branches covered.">                radius.put(list.get(i), list.size() == 1 ? 0.36 : 0.25);</span>
             }
-<span class="fc" id="L684">        }</span>
+<span class="fc" id="L705">        }</span>
         // draw in a stable order so the movable pieces are on top
-<span class="fc" id="L686">        List&lt;Piece&gt; order = new ArrayList&lt;&gt;(positions.keySet());</span>
-<span class="fc" id="L687">        order.sort((a, b) -&gt; Boolean.compare(movable.contains(a), movable.contains(b)));</span>
-<span class="fc" id="L688">        order.sort((a, b) -&gt; Boolean.compare(motions.containsKey(a), motions.containsKey(b))); // flying on top</span>
-<span class="fc" id="L689">        double glow = 0.5 + 0.5 * Math.sin((pulse + between()) / 30.0 * 2 * Math.PI);</span>
-<span class="fc" id="L690">        Map&lt;Piece, Point2D&gt; heads = new IdentityHashMap&lt;&gt;();</span>
-<span class="fc" id="L691">        drawImpactBursts(g);</span>
-<span class="fc bfc" id="L692" title="All 2 branches covered.">        for (Piece piece : order) {</span>
-<span class="fc" id="L693">            Point2D pos = positions.get(piece);</span>
-<span class="fc" id="L694">            double r = radius.getOrDefault(piece, 0.42) * cs;</span>
-<span class="fc" id="L695">            double px = x(pos.getX());</span>
-<span class="fc" id="L696">            double py = y(pos.getY());</span>
-<span class="fc" id="L697">            Color base = Theme.playerAccent(piece.owner().color());</span>
-<span class="pc bpc" id="L698" title="1 of 2 branches missed.">            if (movable.contains(piece)) {</span>
-<span class="nc" id="L699">                int alpha = (int) (Theme.MOVABLE_GLOW_MIN_ALPHA + Theme.MOVABLE_GLOW_RANGE_ALPHA * glow);</span>
-<span class="nc" id="L700">                double gr = r * 1.45;</span>
-<span class="nc" id="L701">                Ellipse2D ring = new Ellipse2D.Double(px - gr, py - gr, gr * 2, gr * 2);</span>
-<span class="nc" id="L702">                g.setColor(Theme.withAlpha(base, 24 + (int) (22 * glow)));</span>
-<span class="nc" id="L703">                g.fill(ring);</span>
-<span class="nc" id="L704">                g.setColor(Theme.withAlpha(base, Math.min(255, alpha)));</span>
-<span class="nc" id="L705">                g.setStroke(new BasicStroke((float) Math.max(2, cs / 12)));</span>
-<span class="nc" id="L706">                g.draw(ring);</span>
+<span class="fc" id="L707">        List&lt;Piece&gt; order = new ArrayList&lt;&gt;(positions.keySet());</span>
+<span class="fc" id="L708">        order.sort((a, b) -&gt; Boolean.compare(movable.contains(a), movable.contains(b)));</span>
+<span class="fc" id="L709">        order.sort((a, b) -&gt; Boolean.compare(motions.containsKey(a), motions.containsKey(b))); // flying on top</span>
+<span class="fc" id="L710">        double glow = 0.5 + 0.5 * Math.sin((pulse + between()) / 30.0 * 2 * Math.PI);</span>
+<span class="fc" id="L711">        Map&lt;Piece, Point2D&gt; heads = new IdentityHashMap&lt;&gt;();</span>
+<span class="fc" id="L712">        drawImpactBursts(g);</span>
+<span class="fc bfc" id="L713" title="All 2 branches covered.">        for (Piece piece : order) {</span>
+<span class="fc" id="L714">            Point2D pos = positions.get(piece);</span>
+<span class="fc" id="L715">            double r = radius.getOrDefault(piece, 0.42) * cs;</span>
+<span class="fc" id="L716">            double px = x(pos.getX());</span>
+<span class="fc" id="L717">            double py = y(pos.getY());</span>
+<span class="fc" id="L718">            Color base = Theme.playerAccent(piece.owner().color());</span>
+<span class="pc bpc" id="L719" title="1 of 2 branches missed.">            if (movable.contains(piece)) {</span>
+<span class="nc" id="L720">                int alpha = (int) (Theme.MOVABLE_GLOW_MIN_ALPHA + Theme.MOVABLE_GLOW_RANGE_ALPHA * glow);</span>
+<span class="nc" id="L721">                double gr = r * 1.45;</span>
+<span class="nc" id="L722">                Ellipse2D ring = new Ellipse2D.Double(px - gr, py - gr, gr * 2, gr * 2);</span>
+<span class="nc" id="L723">                g.setColor(Theme.withAlpha(base, 24 + (int) (22 * glow)));</span>
+<span class="nc" id="L724">                g.fill(ring);</span>
+<span class="nc" id="L725">                g.setColor(Theme.withAlpha(base, Math.min(255, alpha)));</span>
+<span class="nc" id="L726">                g.setStroke(new BasicStroke((float) Math.max(2, cs / 12)));</span>
+<span class="nc" id="L727">                g.draw(ring);</span>
             }
-<span class="fc" id="L708">            java.awt.Composite oldComposite = g.getComposite();</span>
-<span class="pc bpc" id="L709" title="4 of 6 branches missed.">            if (!movable.contains(piece) &amp;&amp; game.phase() == Phase.CHOOSING_MOVE &amp;&amp; interactive.getAsBoolean()) {</span>
-<span class="nc" id="L710">                g.setComposite(AlphaComposite.SrcOver.derive(Theme.BOARD_DIM_ALPHA));</span>
+<span class="fc" id="L729">            java.awt.Composite oldComposite = g.getComposite();</span>
+<span class="pc bpc" id="L730" title="4 of 6 branches missed.">            if (!movable.contains(piece) &amp;&amp; game.phase() == Phase.CHOOSING_MOVE &amp;&amp; interactive.getAsBoolean()) {</span>
+<span class="nc" id="L731">                g.setComposite(AlphaComposite.SrcOver.derive(Theme.BOARD_DIM_ALPHA));</span>
             }
-<span class="fc" id="L712">            PiecePainter.Pose pose = pose(piece, movable.contains(piece));</span>
-<span class="pc bpc" id="L713" title="1 of 2 branches missed.">            if (speaking(piece) != null) {</span>
+<span class="fc" id="L733">            PiecePainter.Pose pose = pose(piece, movable.contains(piece));</span>
+<span class="pc bpc" id="L734" title="1 of 2 branches missed.">            if (speaking(piece) != null) {</span>
                 // The mouth opens and closes while the piece talks.
-<span class="nc bnc" id="L715" title="All 2 branches missed.">                pose = pose.withMouthOpen((ticks / 3) % 2 == 0);</span>
+<span class="nc bnc" id="L736" title="All 2 branches missed.">                pose = pose.withMouthOpen((ticks / 3) % 2 == 0);</span>
             }
-<span class="fc" id="L717">            PiecePainter.draw(g, piece.owner().color(), piece.number(), px, py, r * 2.3, pose);</span>
-<span class="fc" id="L718">            g.setComposite(oldComposite);</span>
-<span class="fc" id="L719">            hits.add(new Hit(new Ellipse2D.Double(px - r * 1.2, py - r * 1.2, r * 2.4, r * 2.4), piece));</span>
-<span class="fc" id="L720">            heads.put(piece, new Point2D.Double(px, py - r * 2.3 * 0.47 + pose.bob() * r * 2.3 * 0.94 / 32));</span>
-<span class="fc" id="L721">        }</span>
-<span class="fc" id="L722">        drawDizzyStars(g, heads);</span>
-<span class="fc" id="L723">        drawSpeech(g, heads);</span>
-<span class="fc" id="L724">    }</span>
+<span class="fc" id="L738">            PiecePainter.draw(g, piece.owner().color(), piece.number(), px, py, r * 2.3, pose);</span>
+<span class="fc" id="L739">            g.setComposite(oldComposite);</span>
+<span class="fc" id="L740">            hits.add(new Hit(new Ellipse2D.Double(px - r * 1.2, py - r * 1.2, r * 2.4, r * 2.4), piece));</span>
+<span class="fc" id="L741">            heads.put(piece, new Point2D.Double(px, py - r * 2.3 * 0.47 + pose.bob() * r * 2.3 * 0.94 / 32));</span>
+<span class="fc" id="L742">        }</span>
+<span class="fc" id="L743">        drawDizzyStars(g, heads);</span>
+<span class="fc" id="L744">        drawSpeech(g, heads);</span>
+<span class="fc" id="L745">    }</span>
 
     /** The comic burst where a piece was hit; drawn behind the pieces so the fighters stand in front of it. */
     private void drawImpactBursts(Graphics2D g) {
-<span class="pc bpc" id="L728" title="1 of 2 branches missed.">        for (Motion m : motions.values()) {</span>
-<span class="nc" id="L729">            int f = m.frame();</span>
-<span class="nc bnc" id="L730" title="All 2 branches missed.">            if (f &gt; 14) {</span>
-<span class="nc" id="L731">                continue;</span>
+<span class="pc bpc" id="L749" title="1 of 2 branches missed.">        for (Motion m : motions.values()) {</span>
+<span class="nc" id="L750">            int f = m.frame();</span>
+<span class="nc bnc" id="L751" title="All 2 branches missed.">            if (f &gt; 14) {</span>
+<span class="nc" id="L752">                continue;</span>
             }
-<span class="nc bnc" id="L733" title="All 2 branches missed.">            double grow = f &lt; 3 ? 0.5 + f / 6.0 : 1 + (f - 3) * 0.02;</span>
-<span class="nc" id="L734">            float alpha = (float) Math.max(0, Math.min(1, (15 - f) / 5.0));</span>
-<span class="nc" id="L735">            double cx = x(m.from().getX());</span>
-<span class="nc" id="L736">            double cy = y(m.from().getY()) - cs * 0.3;</span>
-<span class="nc" id="L737">            double outer = cs * 0.95 * grow;</span>
-<span class="nc" id="L738">            Graphics2D b = (Graphics2D) g.create();</span>
-<span class="nc" id="L739">            b.setComposite(AlphaComposite.SrcOver.derive(alpha));</span>
-<span class="nc" id="L740">            b.rotate(f * 0.03, cx, cy);</span>
-<span class="nc" id="L741">            Path2D burst = new Path2D.Double();</span>
-<span class="nc bnc" id="L742" title="All 2 branches missed.">            for (int i = 0; i &lt; 24; i++) {</span>
-<span class="nc bnc" id="L743" title="All 2 branches missed.">                double r = i % 2 == 0 ? outer : outer * 0.62;</span>
-<span class="nc" id="L744">                double a = i * Math.PI / 12;</span>
-<span class="nc" id="L745">                double px = cx + r * Math.cos(a) * 1.25;</span>
-<span class="nc" id="L746">                double py = cy + r * Math.sin(a);</span>
-<span class="nc bnc" id="L747" title="All 2 branches missed.">                if (i == 0) {</span>
-<span class="nc" id="L748">                    burst.moveTo(px, py);</span>
+<span class="nc bnc" id="L754" title="All 2 branches missed.">            double grow = f &lt; 3 ? 0.5 + f / 6.0 : 1 + (f - 3) * 0.02;</span>
+<span class="nc" id="L755">            float alpha = (float) Math.max(0, Math.min(1, (15 - f) / 5.0));</span>
+<span class="nc" id="L756">            double cx = x(m.from().getX());</span>
+<span class="nc" id="L757">            double cy = y(m.from().getY()) - cs * 0.3;</span>
+<span class="nc" id="L758">            double outer = cs * 0.95 * grow;</span>
+<span class="nc" id="L759">            Graphics2D b = (Graphics2D) g.create();</span>
+<span class="nc" id="L760">            b.setComposite(AlphaComposite.SrcOver.derive(alpha));</span>
+<span class="nc" id="L761">            b.rotate(f * 0.03, cx, cy);</span>
+<span class="nc" id="L762">            Path2D burst = new Path2D.Double();</span>
+<span class="nc bnc" id="L763" title="All 2 branches missed.">            for (int i = 0; i &lt; 24; i++) {</span>
+<span class="nc bnc" id="L764" title="All 2 branches missed.">                double r = i % 2 == 0 ? outer : outer * 0.62;</span>
+<span class="nc" id="L765">                double a = i * Math.PI / 12;</span>
+<span class="nc" id="L766">                double px = cx + r * Math.cos(a) * 1.25;</span>
+<span class="nc" id="L767">                double py = cy + r * Math.sin(a);</span>
+<span class="nc bnc" id="L768" title="All 2 branches missed.">                if (i == 0) {</span>
+<span class="nc" id="L769">                    burst.moveTo(px, py);</span>
                 } else {
-<span class="nc" id="L750">                    burst.lineTo(px, py);</span>
+<span class="nc" id="L771">                    burst.lineTo(px, py);</span>
                 }
             }
-<span class="nc" id="L753">            burst.closePath();</span>
-<span class="nc" id="L754">            b.setColor(new Color(0xFFD23F));</span>
-<span class="nc" id="L755">            b.fill(burst);</span>
-<span class="nc" id="L756">            b.setColor(new Color(0xE63946));</span>
-<span class="nc" id="L757">            b.setStroke(new BasicStroke((float) Math.max(2, cs * 0.07), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
-<span class="nc" id="L758">            b.draw(burst);</span>
-<span class="nc" id="L759">            Font font = Theme.BODY_BOLD.deriveFont((float) Math.max(12, cs * 0.5 * grow));</span>
-<span class="nc" id="L760">            GlyphVector word = font.createGlyphVector(b.getFontRenderContext(), m.word());</span>
-<span class="nc" id="L761">            java.awt.geom.Rectangle2D wb = word.getVisualBounds();</span>
-<span class="nc" id="L762">            Shape text = word.getOutline((float) (cx - wb.getCenterX()), (float) (cy - wb.getCenterY()));</span>
-<span class="nc" id="L763">            b.setColor(new Color(0x7A1020));</span>
-<span class="nc" id="L764">            b.setStroke(new BasicStroke((float) Math.max(2, cs * 0.08), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
-<span class="nc" id="L765">            b.draw(text);</span>
-<span class="nc" id="L766">            b.setColor(Color.WHITE);</span>
-<span class="nc" id="L767">            b.fill(text);</span>
-<span class="nc" id="L768">            b.dispose();</span>
-<span class="nc" id="L769">        }</span>
-<span class="fc" id="L770">    }</span>
+<span class="nc" id="L774">            burst.closePath();</span>
+<span class="nc" id="L775">            b.setColor(new Color(0xFFD23F));</span>
+<span class="nc" id="L776">            b.fill(burst);</span>
+<span class="nc" id="L777">            b.setColor(new Color(0xE63946));</span>
+<span class="nc" id="L778">            b.setStroke(new BasicStroke((float) Math.max(2, cs * 0.07), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="nc" id="L779">            b.draw(burst);</span>
+<span class="nc" id="L780">            Font font = Theme.BODY_BOLD.deriveFont((float) Math.max(12, cs * 0.5 * grow));</span>
+<span class="nc" id="L781">            GlyphVector word = font.createGlyphVector(b.getFontRenderContext(), m.word());</span>
+<span class="nc" id="L782">            java.awt.geom.Rectangle2D wb = word.getVisualBounds();</span>
+<span class="nc" id="L783">            Shape text = word.getOutline((float) (cx - wb.getCenterX()), (float) (cy - wb.getCenterY()));</span>
+<span class="nc" id="L784">            b.setColor(new Color(0x7A1020));</span>
+<span class="nc" id="L785">            b.setStroke(new BasicStroke((float) Math.max(2, cs * 0.08), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="nc" id="L786">            b.draw(text);</span>
+<span class="nc" id="L787">            b.setColor(Color.WHITE);</span>
+<span class="nc" id="L788">            b.fill(text);</span>
+<span class="nc" id="L789">            b.dispose();</span>
+<span class="nc" id="L790">        }</span>
+<span class="fc" id="L791">    }</span>
 
     /** Stars circling over the heads of pieces that were just knocked out. */
     private void drawDizzyStars(Graphics2D g, Map&lt;Piece, Point2D&gt; heads) {
-<span class="pc bpc" id="L774" title="1 of 2 branches missed.">        for (Map.Entry&lt;Piece, Long&gt; e : dizzyUntil.entrySet()) {</span>
-<span class="nc" id="L775">            long left = e.getValue() - ticks;</span>
-<span class="nc" id="L776">            Point2D head = heads.get(e.getKey());</span>
-<span class="nc bnc" id="L777" title="All 4 branches missed.">            if (left &lt;= 0 || head == null) {</span>
-<span class="nc" id="L778">                continue;</span>
+<span class="pc bpc" id="L795" title="1 of 2 branches missed.">        for (Map.Entry&lt;Piece, Long&gt; e : dizzyUntil.entrySet()) {</span>
+<span class="nc" id="L796">            long left = e.getValue() - ticks;</span>
+<span class="nc" id="L797">            Point2D head = heads.get(e.getKey());</span>
+<span class="nc bnc" id="L798" title="All 4 branches missed.">            if (left &lt;= 0 || head == null) {</span>
+<span class="nc" id="L799">                continue;</span>
             }
-<span class="nc" id="L780">            Graphics2D b = (Graphics2D) g.create();</span>
-<span class="nc" id="L781">            b.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, left / 8.0)));</span>
-<span class="nc" id="L782">            double t = (ticks + between()) * 0.25;</span>
-<span class="nc bnc" id="L783" title="All 2 branches missed.">            for (int i = 0; i &lt; 3; i++) {</span>
-<span class="nc" id="L784">                double a = t + i * 2 * Math.PI / 3;</span>
-<span class="nc" id="L785">                double sx = head.getX() + Math.cos(a) * cs * 0.32;</span>
-<span class="nc" id="L786">                double sy = head.getY() - cs * 0.06 + Math.sin(a) * cs * 0.09;</span>
-<span class="nc" id="L787">                b.setColor(new Color(0xFFD23F));</span>
-<span class="nc" id="L788">                b.fill(star(sx, sy, cs * 0.12, cs * 0.05));</span>
-<span class="nc" id="L789">                b.setColor(new Color(0xB8860B));</span>
-<span class="nc" id="L790">                b.setStroke(new BasicStroke(1f));</span>
-<span class="nc" id="L791">                b.draw(star(sx, sy, cs * 0.12, cs * 0.05));</span>
+<span class="nc" id="L801">            Graphics2D b = (Graphics2D) g.create();</span>
+<span class="nc" id="L802">            b.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, left / 8.0)));</span>
+<span class="nc" id="L803">            double t = (ticks + between()) * 0.25;</span>
+<span class="nc bnc" id="L804" title="All 2 branches missed.">            for (int i = 0; i &lt; 3; i++) {</span>
+<span class="nc" id="L805">                double a = t + i * 2 * Math.PI / 3;</span>
+<span class="nc" id="L806">                double sx = head.getX() + Math.cos(a) * cs * 0.32;</span>
+<span class="nc" id="L807">                double sy = head.getY() - cs * 0.06 + Math.sin(a) * cs * 0.09;</span>
+<span class="nc" id="L808">                b.setColor(new Color(0xFFD23F));</span>
+<span class="nc" id="L809">                b.fill(star(sx, sy, cs * 0.12, cs * 0.05));</span>
+<span class="nc" id="L810">                b.setColor(new Color(0xB8860B));</span>
+<span class="nc" id="L811">                b.setStroke(new BasicStroke(1f));</span>
+<span class="nc" id="L812">                b.draw(star(sx, sy, cs * 0.12, cs * 0.05));</span>
             }
-<span class="nc" id="L793">            b.dispose();</span>
-<span class="nc" id="L794">        }</span>
-<span class="fc" id="L795">    }</span>
+<span class="nc" id="L814">            b.dispose();</span>
+<span class="nc" id="L815">        }</span>
+<span class="fc" id="L816">    }</span>
 
     // ------------------------------------------------------------------ speech bubbles
 
     /** One line a piece says, shown in a bubble above its head between two animation ticks. */
-<span class="fc" id="L800">    private record Speech(Piece piece, String text, long start, long end, boolean castleExit) {</span>
+<span class="fc" id="L821">    private record Speech(Piece piece, String text, long start, long end, boolean castleExit) {</span>
     }
 
     /** How long a line stays on screen, in animation ticks (50 ms each). */
     private static final int SPEECH_TICKS = 60;
     private static final int SPEECH_GAP_TICKS = 5;
-<span class="fc" id="L806">    private static final List&lt;String&gt; CASTLE_EXIT_LINES = List.of(&quot;I'm freeeeeeeeee!&quot;, &quot;FBI, open up!&quot;);</span>
+<span class="fc" id="L827">    private static final List&lt;String&gt; CASTLE_EXIT_LINES = List.of(&quot;I'm freeeeeeeeee!&quot;, &quot;FBI, open up!&quot;);</span>
 
     /**
      * Short jokes. The first piece says the first line, another piece of the same team answers, and when there is
      * a third line the first piece gets the last word.
      */
-<span class="fc" id="L812">    private static final String[][] CONVERSATIONS = {</span>
+<span class="fc" id="L833">    private static final String[][] CONVERSATIONS = {</span>
         {&quot;Is it my turn yet?&quot;, &quot;Nope. Never.&quot;},
         {&quot;Who keeps rolling 1s?&quot;, &quot;Not me... maybe me.&quot;},
         {&quot;I'm not scared of you!&quot;, &quot;You should be.&quot;, &quot;...okay, a little scared.&quot;},
@@ -859,7 +880,7 @@ public final class BoardCanvas extends JComponent {
         {&quot;Race you home!&quot;, &quot;You have 0 pieces out.&quot;, &quot;Details!&quot;},
         {&quot;Who ate my snacks?&quot;, &quot;The Factory made new ones.&quot;},
     };
-<span class="fc" id="L862">    private static final String[] SOLO = {</span>
+<span class="fc" id="L883">    private static final String[] SOLO = {</span>
         &quot;Hmm...&quot;, &quot;Zzz...&quot;, &quot;Beep boop.&quot;, &quot;I love this game!&quot;, &quot;Who's hungry?&quot;, &quot;Are we there yet?&quot;,
         &quot;I'm so ready!&quot;, &quot;Feeling lucky!&quot;, &quot;Do a little dance!&quot;, &quot;Nobody touch me.&quot;, &quot;*whistles*&quot;,
         &quot;I forgot why I'm here.&quot;, &quot;Is it Friday yet?&quot;, &quot;I could use a snack.&quot;, &quot;Must... reach... home.&quot;,
@@ -867,20 +888,20 @@ public final class BoardCanvas extends JComponent {
         &quot;Ctrl+Z my last move, please.&quot;, &quot;Note to self: avoid red.&quot;, &quot;I should have studied QA.&quot;,
         &quot;Wheee!&quot;, &quot;Today is my lucky day!&quot;, &quot;Did someone say pizza?&quot;, &quot;I'm a 10x piece.&quot;,
     };
-<span class="fc" id="L870">    private static final String[] PICK_ME = {</span>
+<span class="fc" id="L891">    private static final String[] PICK_ME = {</span>
         &quot;Pick me! Pick me!&quot;, &quot;Me! Choose me!&quot;, &quot;I'm the one!&quot;, &quot;Ooh, me please!&quot;, &quot;Send me in, coach!&quot;,
         &quot;I'm ready, boss!&quot;, &quot;Not them, ME!&quot;,
     };
-<span class="fc" id="L874">    private static final String[] CAPTURED = {</span>
+<span class="fc" id="L895">    private static final String[] CAPTURED = {</span>
         &quot;Nooo! Not again!&quot;, &quot;I'll be back!&quot;, &quot;Unfair!!&quot;, &quot;Ouch!&quot;, &quot;Back to the castle...&quot;, &quot;Revenge is coming!&quot;,
         &quot;I was SO close!&quot;, &quot;Ugh, rage quit!&quot;, &quot;That was a bug!&quot;, &quot;Tell my team I tried.&quot;,
     };
     /** What a piece shouts the moment it is hit. */
-<span class="fc" id="L879">    private static final String[] OUCH = {</span>
+<span class="fc" id="L900">    private static final String[] OUCH = {</span>
         &quot;OOF!&quot;, &quot;OUCH!&quot;, &quot;AAAH!&quot;, &quot;NOOO!&quot;, &quot;WAAA!&quot;, &quot;Mommy!&quot;, &quot;Not the face!&quot;,
     };
     /** Trash talk after a capture: the attacker, the knocked-out piece answers, the attacker finishes it. */
-<span class="fc" id="L883">    private static final String[][] TRASH_TALK = {</span>
+<span class="fc" id="L904">    private static final String[][] TRASH_TALK = {</span>
         {&quot;Sit down!&quot;, &quot;I tripped!&quot;, &quot;Sure you did.&quot;},
         {&quot;Back to the castle, rookie!&quot;, &quot;Lucky roll!&quot;, &quot;Skill, baby. Skill.&quot;},
         {&quot;Who's next?&quot;, &quot;You'll pay for this!&quot;, &quot;Put it in the backlog.&quot;},
@@ -904,197 +925,197 @@ public final class BoardCanvas extends JComponent {
         {&quot;Sorry, not sorry!&quot;, &quot;You're not sorry at all!&quot;, &quot;That's what I said.&quot;},
         {&quot;Bye bye, sweetie!&quot;, &quot;This means war!&quot;, &quot;War? You lost the battle.&quot;},
     };
-<span class="fc" id="L907">    private static final String[] COMFORT = {</span>
+<span class="fc" id="L928">    private static final String[] COMFORT = {</span>
         &quot;We'll avenge you!&quot;, &quot;Noooo, buddy!&quot;, &quot;Rest well, friend.&quot;, &quot;I'll get them for you!&quot;, &quot;F in the chat.&quot;,
     };
-<span class="fc" id="L910">    private static final String[] FINISHED = {</span>
+<span class="fc" id="L931">    private static final String[] FINISHED = {</span>
         &quot;I made it home!&quot;, &quot;Victory dance!&quot;, &quot;Bye bye, slowpokes!&quot;, &quot;Champion!&quot;, &quot;Home sweet home!&quot;,
         &quot;Mom, I did it!&quot;, &quot;Easy. Too easy.&quot;,
     };
 
     private String pick(String[] lines) {
-<span class="fc" id="L916">        return lines[chatter.nextInt(lines.length)];</span>
+<span class="fc" id="L937">        return lines[chatter.nextInt(lines.length)];</span>
     }
 
     /** Makes a piece say a line after {@code delay} ticks, replacing whatever it would say at the same time. */
     private void say(Piece piece, String text, int delay) {
-<span class="fc" id="L921">        say(piece, text, delay, SPEECH_TICKS);</span>
-<span class="fc" id="L922">    }</span>
+<span class="fc" id="L942">        say(piece, text, delay, SPEECH_TICKS);</span>
+<span class="fc" id="L943">    }</span>
 
     private void say(Piece piece, String text, int delay, int length) {
-<span class="pc bpc" id="L925" title="1 of 2 branches missed.">        if (!isActiveSpeaker(piece)) {</span>
-<span class="nc" id="L926">            return;</span>
+<span class="pc bpc" id="L946" title="1 of 2 branches missed.">        if (!isActiveSpeaker(piece)) {</span>
+<span class="nc" id="L947">            return;</span>
         }
-<span class="fc" id="L928">        long start = ticks + delay;</span>
-<span class="fc" id="L929">        long end = start + length;</span>
-<span class="pc bpc" id="L930" title="3 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
-<span class="fc" id="L931">        pendingSpeeches.add(new Speech(piece, text, start, end, false));</span>
-<span class="fc" id="L932">    }</span>
+<span class="fc" id="L949">        long start = ticks + delay;</span>
+<span class="fc" id="L950">        long end = start + length;</span>
+<span class="pc bpc" id="L951" title="6 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
+<span class="fc" id="L952">        pendingSpeeches.add(new Speech(piece, text, start, end, false));</span>
+<span class="fc" id="L953">    }</span>
 
     private boolean isActiveSpeaker(Piece piece) {
-<span class="pc bpc" id="L935" title="2 of 4 branches missed.">        return game.phase() != Phase.GAME_OVER &amp;&amp; piece.owner() == game.currentPlayer();</span>
+<span class="pc bpc" id="L956" title="2 of 4 branches missed.">        return game.phase() != Phase.GAME_OVER &amp;&amp; piece.owner() == game.currentPlayer();</span>
     }
 
     private boolean canSpeak(Speech speech) {
-<span class="pc bpc" id="L939" title="1 of 4 branches missed.">        return speech.castleExit() || isActiveSpeaker(speech.piece());</span>
+<span class="pc bpc" id="L960" title="1 of 4 branches missed.">        return speech.castleExit() || isActiveSpeaker(speech.piece());</span>
     }
 
     private void advanceSpeech() {
-<span class="pc bpc" id="L943" title="1 of 2 branches missed.">        pendingSpeeches.removeIf(speech -&gt; !canSpeak(speech));</span>
-<span class="pc bpc" id="L944" title="1 of 6 branches missed.">        if (currentSpeech != null &amp;&amp; ticks &gt;= currentSpeech.end() &amp;&amp; !isSpeechPlaying()) {</span>
-<span class="fc" id="L945">            currentSpeech = null;</span>
-<span class="fc" id="L946">            currentPlayback = null;</span>
-<span class="fc" id="L947">            nextSpeech = ticks + SPEECH_GAP_TICKS;</span>
+<span class="pc bpc" id="L964" title="1 of 2 branches missed.">        pendingSpeeches.removeIf(speech -&gt; !canSpeak(speech));</span>
+<span class="pc bpc" id="L965" title="1 of 6 branches missed.">        if (currentSpeech != null &amp;&amp; ticks &gt;= currentSpeech.end() &amp;&amp; !isSpeechPlaying()) {</span>
+<span class="fc" id="L966">            currentSpeech = null;</span>
+<span class="fc" id="L967">            currentPlayback = null;</span>
+<span class="fc" id="L968">            nextSpeech = ticks + SPEECH_GAP_TICKS;</span>
         }
-<span class="fc bfc" id="L949" title="All 4 branches covered.">        if (currentSpeech != null || ticks &lt; nextSpeech) {</span>
-<span class="fc" id="L950">            return;</span>
+<span class="fc bfc" id="L970" title="All 4 branches covered.">        if (currentSpeech != null || ticks &lt; nextSpeech) {</span>
+<span class="fc" id="L971">            return;</span>
         }
-<span class="fc" id="L952">        Speech next = pendingSpeeches.stream()</span>
-<span class="fc bfc" id="L953" title="All 2 branches covered.">                .filter(speech -&gt; speech.start() &lt;= ticks)</span>
-<span class="pc bnc" id="L954" title="All 2 branches missed.">                .min(Comparator.comparing((Speech speech) -&gt; !speech.castleExit()).thenComparingLong(Speech::start))</span>
-<span class="fc" id="L955">                .orElse(null);</span>
-<span class="fc bfc" id="L956" title="All 2 branches covered.">        if (next == null) {</span>
-<span class="fc" id="L957">            return;</span>
+<span class="fc" id="L973">        Speech next = pendingSpeeches.stream()</span>
+<span class="fc bfc" id="L974" title="All 2 branches covered.">                .filter(speech -&gt; speech.start() &lt;= ticks)</span>
+<span class="pc bnc" id="L975" title="All 2 branches missed.">                .min(Comparator.comparing((Speech speech) -&gt; !speech.castleExit()).thenComparingLong(Speech::start))</span>
+<span class="fc" id="L976">                .orElse(null);</span>
+<span class="fc bfc" id="L977" title="All 2 branches covered.">        if (next == null) {</span>
+<span class="fc" id="L978">            return;</span>
         }
-<span class="fc" id="L959">        pendingSpeeches.remove(next);</span>
-<span class="fc" id="L960">        currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start(),</span>
-<span class="fc" id="L961">                next.castleExit());</span>
-<span class="pc bpc" id="L962" title="1 of 2 branches missed.">        if (isShowing()) {</span>
-<span class="nc" id="L963">            currentPlayback = speechAudio.play(currentSpeech.text());</span>
+<span class="fc" id="L980">        pendingSpeeches.remove(next);</span>
+<span class="fc" id="L981">        currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start(),</span>
+<span class="fc" id="L982">                next.castleExit());</span>
+<span class="pc bpc" id="L983" title="1 of 2 branches missed.">        if (isShowing()) {</span>
+<span class="nc" id="L984">            currentPlayback = speechAudio.play(currentSpeech.text());</span>
         }
-<span class="fc" id="L965">    }</span>
+<span class="fc" id="L986">    }</span>
 
     private boolean isSpeechPlaying() {
-<span class="pc bpc" id="L968" title="3 of 4 branches missed.">        return currentPlayback != null &amp;&amp; !currentPlayback.isDone();</span>
+<span class="pc bpc" id="L989" title="3 of 4 branches missed.">        return currentPlayback != null &amp;&amp; !currentPlayback.isDone();</span>
     }
 
     /** The line a piece is saying right now, or null. */
     private Speech speaking(Piece piece) {
-<span class="pc bpc" id="L973" title="3 of 4 branches missed.">        return currentSpeech != null &amp;&amp; currentSpeech.piece() == piece ? currentSpeech : null;</span>
+<span class="pc bpc" id="L994" title="3 of 4 branches missed.">        return currentSpeech != null &amp;&amp; currentSpeech.piece() == piece ? currentSpeech : null;</span>
     }
 
     /** The opponent piece standing on {@code cell} now, which is the one that captured {@code victim}; or null. */
     private Piece attackerOn(Piece victim, Cell cell) {
-<span class="nc bnc" id="L978" title="All 2 branches missed.">        for (Player player : game.players()) {</span>
-<span class="nc bnc" id="L979" title="All 2 branches missed.">            if (player == victim.owner()) {</span>
-<span class="nc" id="L980">                continue;</span>
+<span class="nc bnc" id="L999" title="All 2 branches missed.">        for (Player player : game.players()) {</span>
+<span class="nc bnc" id="L1000" title="All 2 branches missed.">            if (player == victim.owner()) {</span>
+<span class="nc" id="L1001">                continue;</span>
             }
-<span class="nc bnc" id="L982" title="All 2 branches missed.">            for (Piece other : player.pieces()) {</span>
-<span class="nc" id="L983">                int at = other.position();</span>
-<span class="nc bnc" id="L984" title="All 6 branches missed.">                if (at &gt;= 0 &amp;&amp; !other.isFinished() &amp;&amp; game.board().path(player.color()).get(at).equals(cell)) {</span>
-<span class="nc" id="L985">                    return other;</span>
+<span class="nc bnc" id="L1003" title="All 2 branches missed.">            for (Piece other : player.pieces()) {</span>
+<span class="nc" id="L1004">                int at = other.position();</span>
+<span class="nc bnc" id="L1005" title="All 6 branches missed.">                if (at &gt;= 0 &amp;&amp; !other.isFinished() &amp;&amp; game.board().path(player.color()).get(at).equals(cell)) {</span>
+<span class="nc" id="L1006">                    return other;</span>
                 }
-<span class="nc" id="L987">            }</span>
-<span class="nc" id="L988">        }</span>
-<span class="nc" id="L989">        return null;</span>
+<span class="nc" id="L1008">            }</span>
+<span class="nc" id="L1009">        }</span>
+<span class="nc" id="L1010">        return null;</span>
     }
 
     /**
      * Schedules capture reactions. Only pieces on the active team can say their lines.
      */
     private void reactToCapture(Piece victim, Piece attacker) {
-<span class="nc bnc" id="L996" title="All 2 branches missed.">        if (attacker == null) {</span>
-<span class="nc" id="L997">            say(victim, pick(CAPTURED), 0);</span>
+<span class="nc bnc" id="L1017" title="All 2 branches missed.">        if (attacker == null) {</span>
+<span class="nc" id="L1018">            say(victim, pick(CAPTURED), 0);</span>
         } else {
-<span class="nc" id="L999">            say(victim, pick(OUCH), 0, KO_LENGTH - 2);</span>
-<span class="nc" id="L1000">            String[] talk = TRASH_TALK[chatter.nextInt(TRASH_TALK.length)];</span>
-<span class="nc" id="L1001">            say(attacker, talk[0], 3);</span>
-<span class="nc" id="L1002">            say(victim, talk[1], KO_LENGTH + 4);</span>
-<span class="nc" id="L1003">            say(attacker, talk[2], KO_LENGTH + 4 + SPEECH_TICKS * 2 / 3);</span>
+<span class="nc" id="L1020">            say(victim, pick(OUCH), 0, KO_LENGTH - 2);</span>
+<span class="nc" id="L1021">            String[] talk = TRASH_TALK[chatter.nextInt(TRASH_TALK.length)];</span>
+<span class="nc" id="L1022">            say(attacker, talk[0], 3);</span>
+<span class="nc" id="L1023">            say(victim, talk[1], KO_LENGTH + 4);</span>
+<span class="nc" id="L1024">            say(attacker, talk[2], KO_LENGTH + 4 + SPEECH_TICKS * 2 / 3);</span>
         }
-<span class="nc" id="L1005">        List&lt;Piece&gt; team = new ArrayList&lt;&gt;(victim.owner().pieces());</span>
-<span class="nc" id="L1006">        team.remove(victim);</span>
-<span class="nc bnc" id="L1007" title="All 2 branches missed.">        if (!team.isEmpty()) {</span>
-<span class="nc" id="L1008">            say(team.get(chatter.nextInt(team.size())), pick(COMFORT), KO_LENGTH + 4 + SPEECH_TICKS * 4 / 3);</span>
+<span class="nc" id="L1026">        List&lt;Piece&gt; team = new ArrayList&lt;&gt;(victim.owner().pieces());</span>
+<span class="nc" id="L1027">        team.remove(victim);</span>
+<span class="nc bnc" id="L1028" title="All 2 branches missed.">        if (!team.isEmpty()) {</span>
+<span class="nc" id="L1029">            say(team.get(chatter.nextInt(team.size())), pick(COMFORT), KO_LENGTH + 4 + SPEECH_TICKS * 4 / 3);</span>
         }
-<span class="nc" id="L1010">        nextChat = Math.max(nextChat, ticks + KO_LENGTH + SPEECH_TICKS * 3);</span>
-<span class="nc" id="L1011">    }</span>
+<span class="nc" id="L1031">        nextChat = Math.max(nextChat, ticks + KO_LENGTH + SPEECH_TICKS * 3);</span>
+<span class="nc" id="L1032">    }</span>
 
     /** Every few seconds two pieces have a little chat, or one piece mumbles to itself. */
     private void chat() {
-<span class="fc" id="L1015">        Set&lt;Piece&gt; movable = movablePieces();</span>
-<span class="fc bfc" id="L1016" title="All 4 branches covered.">        boolean startedChoosing = !movable.isEmpty() &amp;&amp; !choosing;</span>
-<span class="fc bfc" id="L1017" title="All 2 branches covered.">        choosing = !movable.isEmpty();</span>
-<span class="pc bpc" id="L1018" title="2 of 8 branches missed.">        if (ticks &lt; nextChat || ticks &lt; nextSpeech || currentSpeech != null || !pendingSpeeches.isEmpty()</span>
-<span class="pc bpc" id="L1019" title="1 of 2 branches missed.">                || game.phase() == Phase.GAME_OVER) {</span>
-<span class="fc" id="L1020">            return;</span>
+<span class="fc" id="L1036">        Set&lt;Piece&gt; movable = movablePieces();</span>
+<span class="fc bfc" id="L1037" title="All 4 branches covered.">        boolean startedChoosing = !movable.isEmpty() &amp;&amp; !choosing;</span>
+<span class="fc bfc" id="L1038" title="All 2 branches covered.">        choosing = !movable.isEmpty();</span>
+<span class="pc bpc" id="L1039" title="2 of 8 branches missed.">        if (ticks &lt; nextChat || ticks &lt; nextSpeech || currentSpeech != null || !pendingSpeeches.isEmpty()</span>
+<span class="pc bpc" id="L1040" title="1 of 2 branches missed.">                || game.phase() == Phase.GAME_OVER) {</span>
+<span class="fc" id="L1041">            return;</span>
         }
-<span class="fc" id="L1022">        nextChat = ticks + 140 + chatter.nextInt(120);</span>
-<span class="pc bpc" id="L1023" title="3 of 4 branches missed.">        if (startedChoosing &amp;&amp; chatter.nextInt(3) == 0) {</span>
-<span class="nc" id="L1024">            List&lt;Piece&gt; list = new ArrayList&lt;&gt;(movable);</span>
-<span class="nc" id="L1025">            say(list.get(chatter.nextInt(list.size())), pick(PICK_ME), 0);</span>
-<span class="nc" id="L1026">            return;</span>
+<span class="fc" id="L1043">        nextChat = ticks + 140 + chatter.nextInt(120);</span>
+<span class="pc bpc" id="L1044" title="3 of 4 branches missed.">        if (startedChoosing &amp;&amp; chatter.nextInt(3) == 0) {</span>
+<span class="nc" id="L1045">            List&lt;Piece&gt; list = new ArrayList&lt;&gt;(movable);</span>
+<span class="nc" id="L1046">            say(list.get(chatter.nextInt(list.size())), pick(PICK_ME), 0);</span>
+<span class="nc" id="L1047">            return;</span>
         }
-<span class="fc" id="L1028">        List&lt;Piece&gt; team = game.currentPlayer().pieces();</span>
-<span class="fc" id="L1029">        Piece first = team.get(chatter.nextInt(team.size()));</span>
-<span class="fc" id="L1030">        List&lt;Piece&gt; others = new ArrayList&lt;&gt;(team);</span>
-<span class="fc" id="L1031">        others.remove(first);</span>
-<span class="pc bpc" id="L1032" title="1 of 4 branches missed.">        if (others.isEmpty() || chatter.nextInt(4) == 0) {</span>
-<span class="fc" id="L1033">            say(first, pick(SOLO), 0);</span>
-<span class="fc" id="L1034">            return;</span>
+<span class="fc" id="L1049">        List&lt;Piece&gt; team = game.currentPlayer().pieces();</span>
+<span class="fc" id="L1050">        Piece first = team.get(chatter.nextInt(team.size()));</span>
+<span class="fc" id="L1051">        List&lt;Piece&gt; others = new ArrayList&lt;&gt;(team);</span>
+<span class="fc" id="L1052">        others.remove(first);</span>
+<span class="pc bpc" id="L1053" title="1 of 4 branches missed.">        if (others.isEmpty() || chatter.nextInt(4) == 0) {</span>
+<span class="fc" id="L1054">            say(first, pick(SOLO), 0);</span>
+<span class="fc" id="L1055">            return;</span>
         }
-<span class="fc" id="L1036">        String[] joke = CONVERSATIONS[chatter.nextInt(CONVERSATIONS.length)];</span>
-<span class="fc" id="L1037">        Piece second = others.get(chatter.nextInt(others.size()));</span>
-<span class="fc bfc" id="L1038" title="All 2 branches covered.">        for (int i = 0; i &lt; joke.length; i++) {</span>
-<span class="fc bfc" id="L1039" title="All 2 branches covered.">            say(i % 2 == 0 ? first : second, joke[i], i * SPEECH_TICKS * 2 / 3);</span>
+<span class="fc" id="L1057">        String[] joke = CONVERSATIONS[chatter.nextInt(CONVERSATIONS.length)];</span>
+<span class="fc" id="L1058">        Piece second = others.get(chatter.nextInt(others.size()));</span>
+<span class="fc bfc" id="L1059" title="All 2 branches covered.">        for (int i = 0; i &lt; joke.length; i++) {</span>
+<span class="fc bfc" id="L1060" title="All 2 branches covered.">            say(i % 2 == 0 ? first : second, joke[i], i * SPEECH_TICKS * 2 / 3);</span>
         }
-<span class="fc" id="L1041">        nextChat += (joke.length - 2) * SPEECH_TICKS;</span>
-<span class="fc" id="L1042">    }</span>
+<span class="fc" id="L1062">        nextChat += (joke.length - 2) * SPEECH_TICKS;</span>
+<span class="fc" id="L1063">    }</span>
 
     private void drawSpeech(Graphics2D g, Map&lt;Piece, Point2D&gt; heads) {
-<span class="fc" id="L1045">        Speech s = currentSpeech;</span>
-<span class="pc bpc" id="L1046" title="1 of 2 branches missed.">        if (s == null) {</span>
-<span class="fc" id="L1047">            return;</span>
+<span class="fc" id="L1066">        Speech s = currentSpeech;</span>
+<span class="pc bpc" id="L1067" title="1 of 2 branches missed.">        if (s == null) {</span>
+<span class="fc" id="L1068">            return;</span>
         }
-<span class="nc" id="L1049">        Point2D head = heads.get(s.piece());</span>
-<span class="nc bnc" id="L1050" title="All 2 branches missed.">        if (head == null) {</span>
-<span class="nc" id="L1051">            return;</span>
+<span class="nc" id="L1070">        Point2D head = heads.get(s.piece());</span>
+<span class="nc bnc" id="L1071" title="All 2 branches missed.">        if (head == null) {</span>
+<span class="nc" id="L1072">            return;</span>
         }
-<span class="nc" id="L1053">        float size = (float) Math.max(11, Math.min(17, cs * 0.36));</span>
-<span class="nc" id="L1054">        Font font = Theme.BODY_BOLD.deriveFont(size);</span>
-<span class="nc" id="L1055">        java.awt.FontMetrics fm = g.getFontMetrics(font);</span>
-<span class="nc" id="L1056">        long age = ticks - s.start();</span>
-<span class="nc" id="L1057">        long left = s.end() - ticks;</span>
+<span class="nc" id="L1074">        float size = (float) Math.max(11, Math.min(17, cs * 0.36));</span>
+<span class="nc" id="L1075">        Font font = Theme.BODY_BOLD.deriveFont(size);</span>
+<span class="nc" id="L1076">        java.awt.FontMetrics fm = g.getFontMetrics(font);</span>
+<span class="nc" id="L1077">        long age = ticks - s.start();</span>
+<span class="nc" id="L1078">        long left = s.end() - ticks;</span>
         // Pop in with a small overshoot, fade out at the end.
-<span class="nc bnc" id="L1059" title="All 2 branches missed.">        double pop = age &lt; 5 ? 0.4 + 0.75 * Math.sin(age / 5.0 * Math.PI / 2) - 0.15 * age / 5.0 : 1;</span>
-<span class="nc bnc" id="L1060" title="All 2 branches missed.">        float alpha = isSpeechPlaying() ? 1f : (float) Math.max(0, Math.min(1, left / 5.0));</span>
+<span class="nc bnc" id="L1080" title="All 2 branches missed.">        double pop = age &lt; 5 ? 0.4 + 0.75 * Math.sin(age / 5.0 * Math.PI / 2) - 0.15 * age / 5.0 : 1;</span>
+<span class="nc bnc" id="L1081" title="All 2 branches missed.">        float alpha = isSpeechPlaying() ? 1f : (float) Math.max(0, Math.min(1, left / 5.0));</span>
 
-<span class="nc" id="L1062">        double pad = size * 0.55;</span>
-<span class="nc" id="L1063">        double w = fm.stringWidth(s.text()) + pad * 2;</span>
-<span class="nc" id="L1064">        double h = fm.getAscent() + fm.getDescent() + pad;</span>
-<span class="nc" id="L1065">        double tail = size * 0.55;</span>
-<span class="nc" id="L1066">        double tipX = head.getX();</span>
-<span class="nc" id="L1067">        double tipY = head.getY() - cs * 0.05;</span>
-<span class="nc" id="L1068">        double bx = Math.max(4, Math.min(getWidth() - w - 4, tipX - w / 2));</span>
-<span class="nc" id="L1069">        double by = Math.max(4, tipY - tail - h);</span>
+<span class="nc" id="L1083">        double pad = size * 0.55;</span>
+<span class="nc" id="L1084">        double w = fm.stringWidth(s.text()) + pad * 2;</span>
+<span class="nc" id="L1085">        double h = fm.getAscent() + fm.getDescent() + pad;</span>
+<span class="nc" id="L1086">        double tail = size * 0.55;</span>
+<span class="nc" id="L1087">        double tipX = head.getX();</span>
+<span class="nc" id="L1088">        double tipY = head.getY() - cs * 0.05;</span>
+<span class="nc" id="L1089">        double bx = Math.max(4, Math.min(getWidth() - w - 4, tipX - w / 2));</span>
+<span class="nc" id="L1090">        double by = Math.max(4, tipY - tail - h);</span>
 
-<span class="nc" id="L1071">        Graphics2D b = (Graphics2D) g.create();</span>
-<span class="nc" id="L1072">        b.setComposite(AlphaComposite.SrcOver.derive(alpha));</span>
-<span class="nc" id="L1073">        b.translate(tipX, tipY);</span>
-<span class="nc" id="L1074">        b.scale(pop, pop);</span>
-<span class="nc" id="L1075">        b.translate(-tipX, -tipY);</span>
-<span class="nc" id="L1076">        Color edge = Theme.playerAccent(s.piece().owner().color());</span>
-<span class="nc" id="L1077">        RoundRectangle2D bubble = new RoundRectangle2D.Double(bx, by, w, h, h * 0.8, h * 0.8);</span>
-<span class="nc" id="L1078">        Path2D pointer = new Path2D.Double();</span>
-<span class="nc" id="L1079">        double px = Math.max(bx + h * 0.4, Math.min(bx + w - h * 0.4, tipX));</span>
-<span class="nc" id="L1080">        pointer.moveTo(px - tail * 0.55, by + h - 1);</span>
-<span class="nc" id="L1081">        pointer.lineTo(tipX, tipY);</span>
-<span class="nc" id="L1082">        pointer.lineTo(px + tail * 0.55, by + h - 1);</span>
-<span class="nc" id="L1083">        pointer.closePath();</span>
-<span class="nc" id="L1084">        java.awt.geom.Area shape = new java.awt.geom.Area(bubble);</span>
-<span class="nc" id="L1085">        shape.add(new java.awt.geom.Area(pointer));</span>
-<span class="nc" id="L1086">        b.setColor(Theme.withAlpha(Theme.SHADOW, 0x40));</span>
-<span class="nc" id="L1087">        b.fill(AffineTransform.getTranslateInstance(1.5, 2.5).createTransformedShape(shape));</span>
-<span class="nc" id="L1088">        b.setColor(Theme.PANEL);</span>
-<span class="nc" id="L1089">        b.fill(shape);</span>
-<span class="nc" id="L1090">        b.setColor(edge);</span>
-<span class="nc" id="L1091">        b.setStroke(new BasicStroke(Math.max(1.5f, size * 0.13f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
-<span class="nc" id="L1092">        b.draw(shape);</span>
-<span class="nc" id="L1093">        b.setFont(font);</span>
-<span class="nc" id="L1094">        b.setColor(Theme.TEXT);</span>
-<span class="nc" id="L1095">        b.drawString(s.text(), (float) (bx + pad), (float) (by + pad / 2 + fm.getAscent()));</span>
-<span class="nc" id="L1096">        b.dispose();</span>
-<span class="nc" id="L1097">    }</span>
+<span class="nc" id="L1092">        Graphics2D b = (Graphics2D) g.create();</span>
+<span class="nc" id="L1093">        b.setComposite(AlphaComposite.SrcOver.derive(alpha));</span>
+<span class="nc" id="L1094">        b.translate(tipX, tipY);</span>
+<span class="nc" id="L1095">        b.scale(pop, pop);</span>
+<span class="nc" id="L1096">        b.translate(-tipX, -tipY);</span>
+<span class="nc" id="L1097">        Color edge = Theme.playerAccent(s.piece().owner().color());</span>
+<span class="nc" id="L1098">        RoundRectangle2D bubble = new RoundRectangle2D.Double(bx, by, w, h, h * 0.8, h * 0.8);</span>
+<span class="nc" id="L1099">        Path2D pointer = new Path2D.Double();</span>
+<span class="nc" id="L1100">        double px = Math.max(bx + h * 0.4, Math.min(bx + w - h * 0.4, tipX));</span>
+<span class="nc" id="L1101">        pointer.moveTo(px - tail * 0.55, by + h - 1);</span>
+<span class="nc" id="L1102">        pointer.lineTo(tipX, tipY);</span>
+<span class="nc" id="L1103">        pointer.lineTo(px + tail * 0.55, by + h - 1);</span>
+<span class="nc" id="L1104">        pointer.closePath();</span>
+<span class="nc" id="L1105">        java.awt.geom.Area shape = new java.awt.geom.Area(bubble);</span>
+<span class="nc" id="L1106">        shape.add(new java.awt.geom.Area(pointer));</span>
+<span class="nc" id="L1107">        b.setColor(Theme.withAlpha(Theme.SHADOW, 0x40));</span>
+<span class="nc" id="L1108">        b.fill(AffineTransform.getTranslateInstance(1.5, 2.5).createTransformedShape(shape));</span>
+<span class="nc" id="L1109">        b.setColor(Theme.PANEL);</span>
+<span class="nc" id="L1110">        b.fill(shape);</span>
+<span class="nc" id="L1111">        b.setColor(edge);</span>
+<span class="nc" id="L1112">        b.setStroke(new BasicStroke(Math.max(1.5f, size * 0.13f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));</span>
+<span class="nc" id="L1113">        b.draw(shape);</span>
+<span class="nc" id="L1114">        b.setFont(font);</span>
+<span class="nc" id="L1115">        b.setColor(Theme.TEXT);</span>
+<span class="nc" id="L1116">        b.drawString(s.text(), (float) (bx + pad), (float) (by + pad / 2 + fm.getAscent()));</span>
+<span class="nc" id="L1117">        b.dispose();</span>
+<span class="nc" id="L1118">    }</span>
 
     // ------------------------------------------------------------------ piece body language
 
@@ -1112,138 +1133,138 @@ public final class BoardCanvas extends JComponent {
      * Distances are in character pixels; the character is 32 of them tall.
      */
     private PiecePainter.Pose pose(Piece piece, boolean movable) {
-<span class="fc" id="L1115">        double t = (ticks + between()) * TICK_MS / 1000.0;</span>
-<span class="fc" id="L1116">        int seed = piece.owner().color().ordinal() * 4 + piece.number();</span>
-<span class="fc" id="L1117">        double phase = seed * 1.7;</span>
+<span class="fc" id="L1136">        double t = (ticks + between()) * TICK_MS / 1000.0;</span>
+<span class="fc" id="L1137">        int seed = piece.owner().color().ordinal() * 4 + piece.number();</span>
+<span class="fc" id="L1138">        double phase = seed * 1.7;</span>
 
-<span class="fc" id="L1119">        Motion knockout = motions.get(piece);</span>
-<span class="pc bpc" id="L1120" title="1 of 2 branches missed.">        if (knockout != null) {</span>
-<span class="nc" id="L1121">            int f = knockout.frame();</span>
-<span class="nc bnc" id="L1122" title="All 2 branches missed.">            if (f &lt; KO_IMPACT) {</span>
+<span class="fc" id="L1140">        Motion knockout = motions.get(piece);</span>
+<span class="pc bpc" id="L1141" title="1 of 2 branches missed.">        if (knockout != null) {</span>
+<span class="nc" id="L1142">            int f = knockout.frame();</span>
+<span class="nc bnc" id="L1143" title="All 2 branches missed.">            if (f &lt; KO_IMPACT) {</span>
                 // Reeling from the hit: squashed, head snapped back, arms flung up.
-<span class="nc" id="L1124">                double k = f / (double) KO_IMPACT;</span>
-<span class="nc" id="L1125">                return new PiecePainter.Pose(0, 0.82 + 0.18 * k, 2.6, 2.2, 0.3, 0.3, 0, 0, 0, 0,</span>
+<span class="nc" id="L1145">                double k = f / (double) KO_IMPACT;</span>
+<span class="nc" id="L1146">                return new PiecePainter.Pose(0, 0.82 + 0.18 * k, 2.6, 2.2, 0.3, 0.3, 0, 0, 0, 0,</span>
                         -0.35 * (1 - k), 0, 1, false, -0.25 * (1 - k), true);
             }
             // Tumbling through the air, arms and legs everywhere.
-<span class="nc" id="L1129">            double flail = Math.sin(f * 1.3);</span>
-<span class="nc" id="L1130">            return new PiecePainter.Pose(0, 1, 2.2 + flail * 0.6, 2.2 - flail * 0.6, 0.4 + flail * 0.2,</span>
+<span class="nc" id="L1150">            double flail = Math.sin(f * 1.3);</span>
+<span class="nc" id="L1151">            return new PiecePainter.Pose(0, 1, 2.2 + flail * 0.6, 2.2 - flail * 0.6, 0.4 + flail * 0.2,</span>
                     0.4 - flail * 0.2, 0, 0, 0, 0, 0, 0, 1, false, (f - KO_IMPACT) * 0.55, true);
         }
-<span class="pc bpc" id="L1133" title="1 of 4 branches missed.">        if (piece.isInCastle() &amp;&amp; shown.getOrDefault(piece, Piece.IN_CASTLE) != Piece.IN_CASTLE) {</span>
+<span class="pc bpc" id="L1154" title="1 of 4 branches missed.">        if (piece.isInCastle() &amp;&amp; shown.getOrDefault(piece, Piece.IN_CASTLE) != Piece.IN_CASTLE) {</span>
             // Captured, but the attacker is still on its way: shaking with fear.
-<span class="nc" id="L1135">            double shiver = Math.sin(t * 40);</span>
-<span class="nc" id="L1136">            return new PiecePainter.Pose(0, 0.95, 0.9, 0.9, -0.05, -0.05, 0, 0, 0, shiver, shiver * 0.05, 0.6,</span>
+<span class="nc" id="L1156">            double shiver = Math.sin(t * 40);</span>
+<span class="nc" id="L1157">            return new PiecePainter.Pose(0, 0.95, 0.9, 0.9, -0.05, -0.05, 0, 0, 0, shiver, shiver * 0.05, 0.6,</span>
                     1, true);
         }
-<span class="fc" id="L1139">        long punch = punchUntil.getOrDefault(piece, 0L) - ticks;</span>
-<span class="pc bpc" id="L1140" title="1 of 2 branches missed.">        if (punch &gt; 0) {</span>
+<span class="fc" id="L1160">        long punch = punchUntil.getOrDefault(piece, 0L) - ticks;</span>
+<span class="pc bpc" id="L1161" title="1 of 2 branches missed.">        if (punch &gt; 0) {</span>
             // The attacker's punch: a quick jab, then a victory fist.
-<span class="nc" id="L1142">            double k = 1 - punch / (double) PUNCH_TICKS;</span>
-<span class="nc bnc" id="L1143" title="All 2 branches missed.">            double jab = k &lt; 0.35 ? Math.sin(k / 0.35 * Math.PI) : 0;</span>
-<span class="nc bnc" id="L1144" title="All 2 branches missed.">            return new PiecePainter.Pose(-(k &lt; 0.35 ? 0 : Math.sin((k - 0.35) / 0.65 * Math.PI) * 4), 1 + 0.05 * jab,</span>
-<span class="nc bnc" id="L1145" title="All 2 branches missed.">                    0.2, 1.5 + jab * 0.2 + (k &gt;= 0.35 ? 1.0 : 0), 0.15 * jab, 0, 0, 0, 0, 1, 0.15 * jab, 0, 1, true,</span>
+<span class="nc" id="L1163">            double k = 1 - punch / (double) PUNCH_TICKS;</span>
+<span class="nc bnc" id="L1164" title="All 2 branches missed.">            double jab = k &lt; 0.35 ? Math.sin(k / 0.35 * Math.PI) : 0;</span>
+<span class="nc bnc" id="L1165" title="All 2 branches missed.">            return new PiecePainter.Pose(-(k &lt; 0.35 ? 0 : Math.sin((k - 0.35) / 0.65 * Math.PI) * 4), 1 + 0.05 * jab,</span>
+<span class="nc bnc" id="L1166" title="All 2 branches missed.">                    0.2, 1.5 + jab * 0.2 + (k &gt;= 0.35 ? 1.0 : 0), 0.15 * jab, 0, 0, 0, 0, 1, 0.15 * jab, 0, 1, true,</span>
                     0.12 * jab, false);
         }
-<span class="fc" id="L1148">        long dizzy = dizzyUntil.getOrDefault(piece, 0L) - ticks;</span>
-<span class="pc bpc" id="L1149" title="1 of 2 branches missed.">        if (dizzy &gt; 0) {</span>
+<span class="fc" id="L1169">        long dizzy = dizzyUntil.getOrDefault(piece, 0L) - ticks;</span>
+<span class="pc bpc" id="L1170" title="1 of 2 branches missed.">        if (dizzy &gt; 0) {</span>
             // Just landed in the castle: a bounce, then wobbling, seeing stars.
-<span class="nc" id="L1151">            double since = DIZZY_TICKS - dizzy;</span>
-<span class="nc bnc" id="L1152" title="All 2 branches missed.">            double bounce = since &lt; 6 ? Math.sin(since / 6 * Math.PI) * 3 : 0;</span>
-<span class="nc bnc" id="L1153" title="All 2 branches missed.">            double squash = since &lt; 2 ? 0.8 : 1;</span>
-<span class="nc" id="L1154">            double wobble = Math.sin(t * 6) * 0.18;</span>
-<span class="nc" id="L1155">            return new PiecePainter.Pose(-bounce, squash, 0.5 + wobble, 0.5 - wobble, 0.1, 0.1, 0, 0, 0, 0,</span>
+<span class="nc" id="L1172">            double since = DIZZY_TICKS - dizzy;</span>
+<span class="nc bnc" id="L1173" title="All 2 branches missed.">            double bounce = since &lt; 6 ? Math.sin(since / 6 * Math.PI) * 3 : 0;</span>
+<span class="nc bnc" id="L1174" title="All 2 branches missed.">            double squash = since &lt; 2 ? 0.8 : 1;</span>
+<span class="nc" id="L1175">            double wobble = Math.sin(t * 6) * 0.18;</span>
+<span class="nc" id="L1176">            return new PiecePainter.Pose(-bounce, squash, 0.5 + wobble, 0.5 - wobble, 0.1, 0.1, 0, 0, 0, 0,</span>
                     wobble, 0.4, 1, false, wobble * 0.6, true);
         }
 
-<span class="pc bpc" id="L1159" title="1 of 2 branches missed.">        boolean walking = shown.getOrDefault(piece, piece.position()) != piece.position();</span>
-<span class="pc bpc" id="L1160" title="1 of 2 branches missed.">        if (walking) {</span>
+<span class="pc bpc" id="L1180" title="1 of 2 branches missed.">        boolean walking = shown.getOrDefault(piece, piece.position()) != piece.position();</span>
+<span class="pc bpc" id="L1181" title="1 of 2 branches missed.">        if (walking) {</span>
             // Arms and legs swing forwards and backwards, the body bobs with every step.
-<span class="nc" id="L1162">            double step = Math.sin(t * 16 + phase);</span>
-<span class="nc" id="L1163">            return new PiecePainter.Pose(-Math.abs(step) * 1.2, 1, 0.12, 0.12, 0, 0,</span>
-<span class="nc" id="L1164">                    Math.max(0, step) * 1.5, Math.max(0, -step) * 1.5, 0, 0, step * 0.05, 0, 1, false, 0, false,</span>
+<span class="nc" id="L1183">            double step = Math.sin(t * 16 + phase);</span>
+<span class="nc" id="L1184">            return new PiecePainter.Pose(-Math.abs(step) * 1.2, 1, 0.12, 0.12, 0, 0,</span>
+<span class="nc" id="L1185">                    Math.max(0, step) * 1.5, Math.max(0, -step) * 1.5, 0, 0, step * 0.05, 0, 1, false, 0, false,</span>
                     step * 0.7);
         }
-<span class="pc bpc" id="L1167" title="1 of 2 branches missed.">        if (piece.isFinished()) {</span>
-<span class="nc" id="L1168">            double hop = Math.abs(Math.sin(t * 5 + phase));</span>
-<span class="nc" id="L1169">            double sway = Math.sin(t * 10 + phase) * 0.3;</span>
-<span class="nc" id="L1170">            return new PiecePainter.Pose(-hop * 4, 1 + 0.05 * (hop - 0.5), 2.6 + sway, 2.6 - sway,</span>
-<span class="nc" id="L1171">                    0.2 * hop, 0.2 * hop, 0, 0, blink(t, seed), 0, sway * 0.3, 0, 1, true);</span>
+<span class="pc bpc" id="L1188" title="1 of 2 branches missed.">        if (piece.isFinished()) {</span>
+<span class="nc" id="L1189">            double hop = Math.abs(Math.sin(t * 5 + phase));</span>
+<span class="nc" id="L1190">            double sway = Math.sin(t * 10 + phase) * 0.3;</span>
+<span class="nc" id="L1191">            return new PiecePainter.Pose(-hop * 4, 1 + 0.05 * (hop - 0.5), 2.6 + sway, 2.6 - sway,</span>
+<span class="nc" id="L1192">                    0.2 * hop, 0.2 * hop, 0, 0, blink(t, seed), 0, sway * 0.3, 0, 1, true);</span>
         }
-<span class="pc bpc" id="L1173" title="1 of 2 branches missed.">        if (movable) {</span>
+<span class="pc bpc" id="L1194" title="1 of 2 branches missed.">        if (movable) {</span>
             // &quot;Pick me!&quot;: bouncing with both arms waving.
-<span class="nc" id="L1175">            double hop = Math.abs(Math.sin(t * 8 + phase));</span>
-<span class="nc bnc" id="L1176" title="All 2 branches missed.">            double squash = hop &lt; 0.25 ? 0.90 + hop * 0.4 : 1 + 0.06 * hop;</span>
-<span class="nc" id="L1177">            double wave = Math.sin(t * 14 + phase) * 0.4;</span>
-<span class="nc" id="L1178">            return new PiecePainter.Pose(-hop * 5, squash, 2.5 + wave, 2.5 - wave, 0.1 * hop, 0.1 * hop,</span>
-<span class="nc" id="L1179">                    0, 0, 0, Math.sin(t * 2 + phase), 0, 0, 1, true);</span>
+<span class="nc" id="L1196">            double hop = Math.abs(Math.sin(t * 8 + phase));</span>
+<span class="nc bnc" id="L1197" title="All 2 branches missed.">            double squash = hop &lt; 0.25 ? 0.90 + hop * 0.4 : 1 + 0.06 * hop;</span>
+<span class="nc" id="L1198">            double wave = Math.sin(t * 14 + phase) * 0.4;</span>
+<span class="nc" id="L1199">            return new PiecePainter.Pose(-hop * 5, squash, 2.5 + wave, 2.5 - wave, 0.1 * hop, 0.1 * hop,</span>
+<span class="nc" id="L1200">                    0, 0, 0, Math.sin(t * 2 + phase), 0, 0, 1, true);</span>
         }
 
-<span class="fc" id="L1182">        double breath = 1 + 0.03 * Math.sin(t * 2.4 + phase);</span>
-<span class="fc" id="L1183">        double sway = 0.06 + 0.04 * Math.sin(t * 2.4 + phase);</span>
-<span class="fc" id="L1184">        double look = Math.max(-1, Math.min(1, 1.8 * Math.sin(t * 0.6 + phase)));</span>
-<span class="fc" id="L1185">        double cycle = t + seed * 0.9;</span>
-<span class="fc" id="L1186">        double u = cycle % ACTION_EVERY;</span>
-<span class="fc bfc" id="L1187" title="All 2 branches covered.">        if (u &lt; ACTION_LENGTH) {</span>
-<span class="fc" id="L1188">            int action = Math.floorMod((int) (cycle / ACTION_EVERY) * 5 + seed * 3, ACTIONS);</span>
-<span class="fc" id="L1189">            double k = u / ACTION_LENGTH;</span>
-<span class="fc" id="L1190">            double ease = Math.sin(k * Math.PI);</span>
-<span class="fc" id="L1191">            double blink = blink(t, seed);</span>
-<span class="pc bpc" id="L1192" title="4 of 9 branches missed.">            switch (action) {</span>
+<span class="fc" id="L1203">        double breath = 1 + 0.03 * Math.sin(t * 2.4 + phase);</span>
+<span class="fc" id="L1204">        double sway = 0.06 + 0.04 * Math.sin(t * 2.4 + phase);</span>
+<span class="fc" id="L1205">        double look = Math.max(-1, Math.min(1, 1.8 * Math.sin(t * 0.6 + phase)));</span>
+<span class="fc" id="L1206">        double cycle = t + seed * 0.9;</span>
+<span class="fc" id="L1207">        double u = cycle % ACTION_EVERY;</span>
+<span class="fc bfc" id="L1208" title="All 2 branches covered.">        if (u &lt; ACTION_LENGTH) {</span>
+<span class="fc" id="L1209">            int action = Math.floorMod((int) (cycle / ACTION_EVERY) * 5 + seed * 3, ACTIONS);</span>
+<span class="fc" id="L1210">            double k = u / ACTION_LENGTH;</span>
+<span class="fc" id="L1211">            double ease = Math.sin(k * Math.PI);</span>
+<span class="fc" id="L1212">            double blink = blink(t, seed);</span>
+<span class="pc bpc" id="L1213" title="4 of 9 branches missed.">            switch (action) {</span>
                 case 0 -&gt; { // wave hello
-<span class="nc" id="L1194">                    return new PiecePainter.Pose(0, breath, sway, ease * (2.4 + 0.45 * Math.sin(u * 16)), 0, 0,</span>
+<span class="nc" id="L1215">                    return new PiecePainter.Pose(0, breath, sway, ease * (2.4 + 0.45 * Math.sin(u * 16)), 0, 0,</span>
                             0, 0, blink, 0.8, 0.12 * ease, 0, 1, true);
                 }
                 case 1 -&gt; { // a little hop on the spot, crouching first
-<span class="pc bpc" id="L1198" title="1 of 2 branches missed.">                    double jump = k &lt; 0.25 ? 0 : Math.sin((k - 0.25) / 0.75 * Math.PI);</span>
-<span class="pc bpc" id="L1199" title="1 of 2 branches missed.">                    double crouch = k &lt; 0.25 ? 1 - 0.12 * Math.sin(k / 0.25 * Math.PI) : 1 + 0.06 * jump;</span>
-<span class="pc bpc" id="L1200" title="1 of 2 branches missed.">                    return new PiecePainter.Pose(-jump * 6, crouch, jump * 1.2, jump * 1.2, 0.1 * jump, 0.1 * jump,</span>
+<span class="pc bpc" id="L1219" title="1 of 2 branches missed.">                    double jump = k &lt; 0.25 ? 0 : Math.sin((k - 0.25) / 0.75 * Math.PI);</span>
+<span class="pc bpc" id="L1220" title="1 of 2 branches missed.">                    double crouch = k &lt; 0.25 ? 1 - 0.12 * Math.sin(k / 0.25 * Math.PI) : 1 + 0.06 * jump;</span>
+<span class="pc bpc" id="L1221" title="1 of 2 branches missed.">                    return new PiecePainter.Pose(-jump * 6, crouch, jump * 1.2, jump * 1.2, 0.1 * jump, 0.1 * jump,</span>
                             0, 0, 0, 0, 0, 0, 1, jump &gt; 0.3);
                 }
                 case 2 -&gt; { // stretch and yawn
-<span class="nc bnc" id="L1204" title="All 2 branches missed.">                    return new PiecePainter.Pose(0, 1 + 0.08 * ease, ease * 2.9, ease * 2.9, 0, 0,</span>
+<span class="nc bnc" id="L1225" title="All 2 branches missed.">                    return new PiecePainter.Pose(0, 1 + 0.08 * ease, ease * 2.9, ease * 2.9, 0, 0,</span>
                             0, 0, ease, 0, 0, 0, 1, ease &gt; 0.5);
                 }
                 case 3 -&gt; { // a small dance
-<span class="fc" id="L1208">                    double beat = Math.sin(u * 10);</span>
-<span class="fc" id="L1209">                    return new PiecePainter.Pose(-Math.abs(beat) * 1.5 * ease, breath, ease * (1.0 + beat * 0.7),</span>
-<span class="fc" id="L1210">                            ease * (1.0 - beat * 0.7), 0, 0, Math.max(0, beat) * 2 * ease,</span>
-<span class="fc" id="L1211">                            Math.max(0, -beat) * 2 * ease, blink, beat, 0.2 * beat * ease, 0, 1, true);</span>
+<span class="fc" id="L1229">                    double beat = Math.sin(u * 10);</span>
+<span class="fc" id="L1230">                    return new PiecePainter.Pose(-Math.abs(beat) * 1.5 * ease, breath, ease * (1.0 + beat * 0.7),</span>
+<span class="fc" id="L1231">                            ease * (1.0 - beat * 0.7), 0, 0, Math.max(0, beat) * 2 * ease,</span>
+<span class="fc" id="L1232">                            Math.max(0, -beat) * 2 * ease, blink, beat, 0.2 * beat * ease, 0, 1, true);</span>
                 }
                 case 4 -&gt; { // jumping jacks
-<span class="fc" id="L1214">                    double jack = Math.abs(Math.sin(k * 3 * Math.PI));</span>
-<span class="fc" id="L1215">                    return new PiecePainter.Pose(-jack * 3, 1, sway + jack * 2.6, sway + jack * 2.6,</span>
+<span class="fc" id="L1235">                    double jack = Math.abs(Math.sin(k * 3 * Math.PI));</span>
+<span class="fc" id="L1236">                    return new PiecePainter.Pose(-jack * 3, 1, sway + jack * 2.6, sway + jack * 2.6,</span>
                             jack * 0.35, jack * 0.35, 0, 0, 0, 0, 0, 0, 1, true);
                 }
                 case 5 -&gt; { // spin round once, all the way
-<span class="fc" id="L1219">                    double spin = k * k * (3 - 2 * k);</span>
-<span class="fc" id="L1220">                    return new PiecePainter.Pose(-ease * 2, breath, sway + ease * 0.6, sway + ease * 0.6, 0, 0,</span>
+<span class="fc" id="L1240">                    double spin = k * k * (3 - 2 * k);</span>
+<span class="fc" id="L1241">                    return new PiecePainter.Pose(-ease * 2, breath, sway + ease * 0.6, sway + ease * 0.6, 0, 0,</span>
                             0, 0, 0, 0, 0, 0, 1 - 4 * spin, true);
                 }
                 case 6 -&gt; { // nod &quot;yes&quot; a few times
-<span class="nc" id="L1224">                    double nod = Math.max(0, Math.sin(u * 12)) * 1.2 * ease;</span>
-<span class="nc" id="L1225">                    return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink, 0, 0, nod, 1, false);</span>
+<span class="nc" id="L1245">                    double nod = Math.max(0, Math.sin(u * 12)) * 1.2 * ease;</span>
+<span class="nc" id="L1246">                    return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink, 0, 0, nod, 1, false);</span>
                 }
                 case 7 -&gt; { // cheer with one fist pumping
-<span class="nc" id="L1228">                    double pump = 2.3 + 0.5 * Math.sin(u * 14);</span>
-<span class="nc" id="L1229">                    return new PiecePainter.Pose(-ease * 1.5, breath, ease * pump, sway, 0, 0, 0, 0,</span>
+<span class="nc" id="L1249">                    double pump = 2.3 + 0.5 * Math.sin(u * 14);</span>
+<span class="nc" id="L1250">                    return new PiecePainter.Pose(-ease * 1.5, breath, ease * pump, sway, 0, 0, 0, 0,</span>
                             blink, -0.5, -0.1 * ease, 0, 1, true);
                 }
                 default -&gt; { // peek left and right with a tilt of the head
-<span class="fc" id="L1233">                    double side = Math.sin(k * 2 * Math.PI);</span>
-<span class="fc" id="L1234">                    return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink, side * 1.5,</span>
+<span class="fc" id="L1254">                    double side = Math.sin(k * 2 * Math.PI);</span>
+<span class="fc" id="L1255">                    return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink, side * 1.5,</span>
                             side * 0.2, 0, 1, false);
                 }
             }
         }
-<span class="fc" id="L1239">        return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink(t, seed), look, 0, 0, 1, false);</span>
+<span class="fc" id="L1260">        return new PiecePainter.Pose(0, breath, sway, sway, 0, 0, 0, 0, blink(t, seed), look, 0, 0, 1, false);</span>
     }
 
     /** Eyes close briefly every few seconds, at a different moment for every piece. */
     private static double blink(double t, int seed) {
-<span class="fc" id="L1244">        double every = 3.0 + (seed % 5) * 0.45;</span>
-<span class="fc" id="L1245">        double u = (t + seed * 0.37) % every;</span>
-<span class="pc bpc" id="L1246" title="1 of 2 branches missed.">        return u &lt; 0.15 ? Math.sin(u / 0.15 * Math.PI) : 0;</span>
+<span class="fc" id="L1265">        double every = 3.0 + (seed % 5) * 0.45;</span>
+<span class="fc" id="L1266">        double u = (t + seed * 0.37) % every;</span>
+<span class="pc bpc" id="L1267" title="1 of 2 branches missed.">        return u &lt; 0.15 ? Math.sin(u / 0.15 * Math.PI) : 0;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

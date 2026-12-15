@@ -25,9 +25,18 @@ public interface HistoryRepository {
 <span class="fc" id="L25">        return findAll();</span>
     }
 
+    /**
+     * Keeps a result that could not be saved, to be written later (SRS FR-9.4).
+     *
+     * @return false if this repository cannot keep results for later
+     */
+    default boolean keepForLater(GameRecord record) {
+<span class="nc" id="L34">        return false;</span>
+    }
+
     /** How many damaged rows the last {@link #findAll()} skipped (0 if none). */
     default int skippedRows() {
-<span class="nc" id="L30">        return 0;</span>
+<span class="nc" id="L39">        return 0;</span>
     }
 }
 

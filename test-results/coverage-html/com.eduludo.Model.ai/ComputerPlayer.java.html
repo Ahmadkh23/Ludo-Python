@@ -7,107 +7,148 @@ import com.eduludo.Model.Piece;
 import com.eduludo.Model.Player;
 import com.eduludo.Model.Question;
 import com.eduludo.Model.Square;
-import com.eduludo.Model.SquareType;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
 /**
- * Bonus feature: decisions for a computer-controlled seat. It only reads the public game state and returns
- * a decision; it never changes the game itself (the controller performs the action).
- * &lt;p&gt;
- * Move scoring (highest wins): finishing a piece, capturing, entering a new piece, landing on a protected
- * square, forming a double block, then plain progress. Squares where an opponent could capture next turn
- * are penalised.
+ * Decisions of a computer-controlled seat (SRS F7). It only reads the public game state and returns a decision; it
+ * never changes the game itself (the controller performs the action). Strategy pattern: the {@link AiLevel} selects
+ * how a move is chosen.
+ * &lt;ul&gt;
+ *   &lt;li&gt;Easy (FR-7.2): a random legal move.&lt;/li&gt;
+ *   &lt;li&gt;Medium (FR-7.3): the first of capture, reaching home, leaving the castle, ending on a protected square;
+ *       otherwise the token closest to home.&lt;/li&gt;
+ *   &lt;li&gt;Hard (FR-7.4): +100 capture, +80 reaching home, +60 leaving the castle, +40 ending on a protected square,
+ *       +30 forming an own Double Block, +1 per square moved, −50 ending on a non-protected square 1–6 squares
+ *       ahead of an opponent token. Ties: the token closest to home, then the lowest token number.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * Answers are correct with the probability of the level (FR-5.8), and the opponent token pushed back by the
+ * &quot;move an opponent&quot; surprise is the one closest to home (FR-6.3).
  */
 public final class ComputerPlayer {
 
     private final Random rng;
+    private final AiLevel level;
 
-<span class="fc" id="L28">    public ComputerPlayer(Random rng) {</span>
-<span class="fc" id="L29">        this.rng = rng;</span>
-<span class="fc" id="L30">    }</span>
+    /** A medium computer player (the default level of the setup screen). */
+    public ComputerPlayer(Random rng) {
+<span class="fc" id="L37">        this(rng, AiLevel.MEDIUM);</span>
+<span class="fc" id="L38">    }</span>
+
+<span class="fc" id="L40">    public ComputerPlayer(Random rng, AiLevel level) {</span>
+<span class="fc" id="L41">        this.rng = rng;</span>
+<span class="fc" id="L42">        this.level = level;</span>
+<span class="fc" id="L43">    }</span>
+
+    public AiLevel level() {
+<span class="nc" id="L46">        return level;</span>
+    }
+
+    // ------------------------------------------------------------------ moves
 
     public MoveOption chooseMove(Game game) {
-<span class="fc" id="L33">        List&lt;MoveOption&gt; options = game.options();</span>
-<span class="fc" id="L34">        return options.stream().max(Comparator.comparingInt(o -&gt; score(game, o))).orElseThrow();</span>
-    }
-
-    int score(Game game, MoveOption option) {
-<span class="fc" id="L38">        Piece piece = option.piece();</span>
-<span class="fc" id="L39">        Player me = piece.owner();</span>
-<span class="fc" id="L40">        int finish = game.board().finishIndex();</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (option.target() == finish) {</span>
-<span class="fc" id="L42">            return 10_000;</span>
-        }
-<span class="fc" id="L44">        int score = 0;</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (game.wouldCapture(option)) {</span>
-<span class="fc" id="L46">            score += 5_000;</span>
-        }
-<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (option.kind() == MoveOption.Kind.ENTER) {</span>
-<span class="fc" id="L49">            score += 3_000;</span>
-        }
-<span class="fc" id="L51">        Cell target = game.board().path(me.color()).get(option.target());</span>
-<span class="fc" id="L52">        Square square = game.board().square(target);</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (square.isProtected()) {</span>
-<span class="fc" id="L54">            score += 1_500;</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        } else if (isThreatened(game, me, target)) {</span>
-<span class="fc" id="L56">            score -= 2_000;</span>
-        }
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (square.type() == SquareType.QUESTION) {</span>
-<span class="fc" id="L59">            score -= 200; // a wrong answer could move it back</span>
-        }
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        long ownHere = game.piecesAt(target).stream().filter(p -&gt; p.owner() == me).count();</span>
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (ownHere == 1) {</span>
-<span class="fc" id="L63">            score += 800; // forms a double block</span>
-        }
-<span class="fc bfc" id="L65" title="All 4 branches covered.">        if (piece.isActive() &amp;&amp; !game.board().square(game.cellOf(piece)).isProtected()</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">                &amp;&amp; isThreatened(game, me, game.cellOf(piece))) {</span>
-<span class="fc" id="L67">            score += 1_000; // escape from danger</span>
-        }
-<span class="fc" id="L69">        score += option.target(); // prefer progress</span>
-<span class="fc" id="L70">        return score;</span>
-    }
-
-    /** True if an opponent piece is 1 to 6 squares behind the cell on the opponent's own path. */
-    private boolean isThreatened(Game game, Player me, Cell cell) {
-<span class="fc bfc" id="L75" title="All 2 branches covered.">        for (Player p : game.players()) {</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (p == me) {</span>
-<span class="fc" id="L77">                continue;</span>
-            }
-<span class="fc" id="L79">            List&lt;Cell&gt; path = game.board().path(p.color());</span>
-<span class="fc" id="L80">            int idx = path.indexOf(cell);</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (idx &lt; 0) {</span>
-<span class="fc" id="L82">                continue;</span>
-            }
-<span class="fc bfc" id="L84" title="All 2 branches covered.">            for (Piece op : p.pieces()) {</span>
-<span class="fc bfc" id="L85" title="All 6 branches covered.">                if (op.isActive() &amp;&amp; op.position() &lt; idx &amp;&amp; idx - op.position() &lt;= 6) {</span>
-<span class="fc" id="L86">                    return true;</span>
-                }
-<span class="fc" id="L88">            }</span>
-<span class="fc" id="L89">        }</span>
-<span class="fc" id="L90">        return false;</span>
-    }
-
-    /** Simulated knowledge: 80% / 60% / 40% chance to answer an easy / medium / hard question correctly. */
-    public int chooseAnswer(Question question) {
-<span class="fc bfc" id="L95" title="All 3 branches covered.">        double chance = switch (question.level()) {</span>
-<span class="fc" id="L96">            case EASY -&gt; 0.8;</span>
-<span class="fc" id="L97">            case MEDIUM -&gt; 0.6;</span>
-<span class="fc" id="L98">            case HARD -&gt; 0.4;</span>
+<span class="fc" id="L52">        List&lt;MoveOption&gt; options = game.options();</span>
+<span class="fc bfc" id="L53" title="All 3 branches covered.">        return switch (level) {</span>
+<span class="fc" id="L54">            case EASY -&gt; options.get(rng.nextInt(options.size()));</span>
+<span class="fc" id="L55">            case MEDIUM -&gt; options.stream().min(Comparator.comparingInt((MoveOption o) -&gt; priority(game, o))</span>
+<span class="fc" id="L56">                    .thenComparing(ComputerPlayer.closestToHomeFirst())).orElseThrow();</span>
+<span class="fc" id="L57">            case HARD -&gt; options.stream().max(Comparator.comparingInt((MoveOption o) -&gt; score(game, o))</span>
+<span class="fc" id="L58">                    .thenComparing(ComputerPlayer.closestToHomeFirst().reversed())).orElseThrow();</span>
         };
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (rng.nextDouble() &lt; chance) {</span>
-<span class="fc" id="L101">            return question.correctIndex();</span>
-        }
-<span class="fc" id="L103">        int wrong = rng.nextInt(Question.OPTION_COUNT - 1);</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        return wrong &gt;= question.correctIndex() ? wrong + 1 : wrong;</span>
     }
 
-    /** Pushes back the opponent piece that is furthest ahead. */
+    /** Medium AI: 0 = capture, 1 = reaching home, 2 = leaving the castle, 3 = protected square, 4 = anything else. */
+    static int priority(Game game, MoveOption option) {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (game.wouldCapture(option)) {</span>
+<span class="fc" id="L65">            return 0;</span>
+        }
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (option.target() == game.board().finishIndex()) {</span>
+<span class="fc" id="L68">            return 1;</span>
+        }
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (option.kind() == MoveOption.Kind.ENTER) {</span>
+<span class="fc" id="L71">            return 2;</span>
+        }
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (targetSquare(game, option).isProtected()) {</span>
+<span class="fc" id="L74">            return 3;</span>
+        }
+<span class="fc" id="L76">        return 4;</span>
+    }
+
+    /** Hard AI: the score of FR-7.4. */
+    static int score(Game game, MoveOption option) {
+<span class="fc" id="L81">        Piece piece = option.piece();</span>
+<span class="fc" id="L82">        Player me = piece.owner();</span>
+<span class="fc" id="L83">        int score = 0;</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (game.wouldCapture(option)) {</span>
+<span class="fc" id="L85">            score += 100;</span>
+        }
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (option.target() == game.board().finishIndex()) {</span>
+<span class="fc" id="L88">            score += 80;</span>
+        }
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (option.kind() == MoveOption.Kind.ENTER) {</span>
+<span class="fc" id="L91">            score += 60;</span>
+        }
+<span class="fc" id="L93">        Square target = targetSquare(game, option);</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (target.isProtected()) {</span>
+<span class="fc" id="L95">            score += 40;</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        } else if (isAheadOfAnOpponent(game, me, target.cell())) {</span>
+<span class="fc" id="L97">            score -= 50;</span>
+        }
+<span class="pc bpc" id="L99" title="1 of 4 branches missed.">        long ownThere = game.piecesAt(target.cell()).stream().filter(p -&gt; p.owner() == me &amp;&amp; p != piece).count();</span>
+<span class="fc bfc" id="L100" title="All 4 branches covered.">        if (ownThere &gt;= 1 &amp;&amp; option.target() != game.board().finishIndex()) {</span>
+<span class="fc" id="L101">            score += 30;</span>
+        }
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        score += option.kind() == MoveOption.Kind.ENTER ? 0 : option.target() - piece.position();</span>
+<span class="fc" id="L104">        return score;</span>
+    }
+
+    /** Orders options so that the token closest to home comes first, then the lowest token number. */
+    private static Comparator&lt;MoveOption&gt; closestToHomeFirst() {
+<span class="fc" id="L109">        return Comparator.comparingInt((MoveOption o) -&gt; -o.piece().position())</span>
+<span class="fc" id="L110">                .thenComparingInt(o -&gt; o.piece().number());</span>
+    }
+
+    private static Square targetSquare(Game game, MoveOption option) {
+<span class="fc" id="L114">        Cell cell = game.board().path(option.piece().owner().color()).get(option.target());</span>
+<span class="fc" id="L115">        return game.board().square(cell);</span>
+    }
+
+    /** True if an opponent token is 1 to 6 squares behind the cell on that opponent's own path. */
+    static boolean isAheadOfAnOpponent(Game game, Player me, Cell cell) {
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        for (Player p : game.players()) {</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">            if (p == me) {</span>
+<span class="fc" id="L122">                continue;</span>
+            }
+<span class="fc" id="L124">            int idx = game.board().path(p.color()).indexOf(cell);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (idx &lt; 0) {</span>
+<span class="fc" id="L126">                continue;</span>
+            }
+<span class="fc bfc" id="L128" title="All 2 branches covered.">            for (Piece op : p.pieces()) {</span>
+<span class="fc bfc" id="L129" title="All 6 branches covered.">                if (op.isActive() &amp;&amp; op.position() &lt; idx &amp;&amp; idx - op.position() &lt;= 6) {</span>
+<span class="fc" id="L130">                    return true;</span>
+                }
+<span class="fc" id="L132">            }</span>
+<span class="fc" id="L133">        }</span>
+<span class="fc" id="L134">        return false;</span>
+    }
+
+    // ------------------------------------------------------------------ questions and surprises
+
+    /** Answers correctly with the probability of the AI level (FR-5.8); otherwise a random wrong answer. */
+    public int chooseAnswer(Question question) {
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (rng.nextDouble() &lt; level.answerAccuracy()) {</span>
+<span class="fc" id="L142">            return question.correctIndex();</span>
+        }
+<span class="fc" id="L144">        int wrong = rng.nextInt(Question.OPTION_COUNT - 1);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        return wrong &gt;= question.correctIndex() ? wrong + 1 : wrong;</span>
+    }
+
+    /** &quot;Move an opponent back&quot;: pushes back the opponent token closest to home (FR-6.3). */
     public Piece chooseOpponentPiece(Game game) {
-<span class="fc" id="L109">        return game.opponentCandidates().stream().max(Comparator.comparingInt(Piece::position)).orElseThrow();</span>
+<span class="fc" id="L150">        return game.opponentCandidates().stream().max(Comparator.comparingInt(Piece::position)</span>
+<span class="fc" id="L151">                .thenComparing(Comparator.comparingInt(Piece::number).reversed())).orElseThrow();</span>
     }
 }
-
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

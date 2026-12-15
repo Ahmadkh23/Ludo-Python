@@ -2,8 +2,9 @@
 
 EduLudo is classic Ludo combined with multiple-choice questions from the course material
 (Agile, Scrum, MVC, Design Patterns, QA, software design, version control).
-It is written in **Java 17+ with Swing**. The game itself needs **no external libraries and no internet**;
-the only third-party files are the test tools in `lib/` (JUnit 5 and JaCoCo), used by the build.
+It is written in **Java 17+ with Swing** and needs **no internet**. Since Iteration 3 the questions are kept in an
+**SQLite database**; the driver (`lib/sqlite-jdbc-3.55.0.0.jar`) is packed into `EduLudo.jar`. The other files in
+`lib/` (JUnit 5 and JaCoCo) are test tools used by the build.
 
 | Document | What it covers |
 |---|---|
@@ -12,6 +13,7 @@ the only third-party files are the test tools in `lib/` (JUnit 5 and JaCoCo), us
 | [SECURITY.md](SECURITY.md) | How the question manager and the answers are protected, and why |
 | [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md) | Work split for 4 members, sprint plan, GitHub workflow |
 | [docs/TASK_TRACEABILITY.md](docs/TASK_TRACEABILITY.md) | Iteration 1 and 2 tasks, owners, reviewers and evidence |
+| [docs/iteration3/](docs/iteration3) | Iteration 3 report, tests document, Scrum report and the scripts that build them |
 | [Visual asset credits](src/main/resources/com/eduludo/assets/ASSET_CREDITS.txt) | CC0 sources for the tabletop texture and board-game icons |
 
 ---
@@ -84,10 +86,11 @@ All data is saved in `<your home folder>/.eduludo/` (always writable, also when 
 
 | File | Content |
 |---|---|
-| `questions.dat` | question bank, encrypted with AES-GCM (created from the 42 built-in questions on first start) |
-| `history.csv` | finished games in the course CSV format (opens in Excel). Started from the lecturer's CSV on first run. |
+| `eduludo.db` | question database (SQLite): table `questions`, answer keys encrypted with AES-GCM, created from the 76 built-in questions on first start. An Iteration 2 `questions.dat` is moved in. |
+| `history.csv` | finished games in the course CSV format (opens in Excel). Started from the lecturer's CSV on first run. Written through a temporary file. |
+| `history_pending.csv` | results that could not be written to the history yet; written automatically later |
 | `admin.properties` | salted PBKDF2 hash of the admin password (never the password itself) |
-| `saved-game.json` | the game saved with "Save and quit", until it is resumed |
+| `saves/save-<time>.json` | one file per saved game ("Save and quit"); "Resume saved game" lists them newest first |
 | `error.log` | written only if an unexpected error happens |
 
 To use another folder: `java -Deduludo.data=C:\some\folder -jar EduLudo.jar`.
@@ -105,10 +108,10 @@ src/main/java/com/eduludo/
   service/stats/        StatisticsService and the reports (Template Method)
   service/command/      add / edit / delete commands with undo and redo (Command)
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
-  persistence/          repositories (DAO): encrypted questions, CSV history, saved game (JSON)
-src/main/resources/     the 42 default questions + the lecturer's history CSV
-src/test/java/          227 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
-lib/                    JUnit 5 and JaCoCo (test tools only, not part of the game)
+  persistence/          repositories (DAO): SQLite questions, CSV history (+ pending results), saved games (JSON)
+src/main/resources/     the 76 default questions + the lecturer's history CSV
+src/test/java/          308 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
+lib/                    sqlite-jdbc (packed into the JAR); JUnit 5 and JaCoCo (test tools only)
 ```
 
 ## Credits

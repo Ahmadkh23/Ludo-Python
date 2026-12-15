@@ -16,35 +16,45 @@ import java.util.Objects;
 public record Question(int id, QuestionLevel level, String topic, String text, List&lt;String&gt; options, int correctIndex) {
 
     public static final int OPTION_COUNT = 4;
+    /** SRS FR-10.4: the question text has 1 to 1,000 characters. */
+    public static final int MAX_TEXT_LENGTH = 1000;
+    /** SRS FR-10.4: each answer has 1 to 300 characters. */
+    public static final int MAX_ANSWER_LENGTH = 300;
 
-<span class="fc" id="L20">    public Question {</span>
-<span class="fc" id="L21">        Objects.requireNonNull(level, &quot;level&quot;);</span>
-<span class="fc bfc" id="L22" title="All 2 branches covered.">        topic = topic == null ? &quot;&quot; : topic.strip();</span>
-<span class="fc" id="L23">        text = Objects.requireNonNull(text, &quot;text&quot;).strip();</span>
-<span class="fc" id="L24">        options = List.copyOf(Objects.requireNonNull(options, &quot;options&quot;)).stream().map(String::strip).toList();</span>
-<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (text.isEmpty()) {</span>
-<span class="fc" id="L26">            throw new IllegalArgumentException(&quot;Question text must not be empty&quot;);</span>
+<span class="fc" id="L24">    public Question {</span>
+<span class="fc" id="L25">        Objects.requireNonNull(level, &quot;level&quot;);</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        topic = topic == null ? &quot;&quot; : topic.strip();</span>
+<span class="fc" id="L27">        text = Objects.requireNonNull(text, &quot;text&quot;).strip();</span>
+<span class="fc" id="L28">        options = List.copyOf(Objects.requireNonNull(options, &quot;options&quot;)).stream().map(String::strip).toList();</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (text.isEmpty()) {</span>
+<span class="fc" id="L30">            throw new IllegalArgumentException(&quot;Question text must not be empty&quot;);</span>
         }
-<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (options.size() != OPTION_COUNT) {</span>
-<span class="fc" id="L29">            throw new IllegalArgumentException(&quot;A question needs exactly &quot; + OPTION_COUNT + &quot; answers&quot;);</span>
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (text.length() &gt; MAX_TEXT_LENGTH) {</span>
+<span class="fc" id="L33">            throw new IllegalArgumentException(&quot;The question text can have at most &quot; + MAX_TEXT_LENGTH + &quot; characters&quot;);</span>
         }
-<span class="fc bfc" id="L31" title="All 2 branches covered.">        if (options.stream().anyMatch(String::isEmpty)) {</span>
-<span class="fc" id="L32">            throw new IllegalArgumentException(&quot;Answers must not be empty&quot;);</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (options.size() != OPTION_COUNT) {</span>
+<span class="fc" id="L36">            throw new IllegalArgumentException(&quot;A question needs exactly &quot; + OPTION_COUNT + &quot; answers&quot;);</span>
         }
-<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (options.stream().map(String::toLowerCase).distinct().count() != OPTION_COUNT) {</span>
-<span class="fc" id="L35">            throw new IllegalArgumentException(&quot;The 4 answers must be different from each other&quot;);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (options.stream().anyMatch(String::isEmpty)) {</span>
+<span class="fc" id="L39">            throw new IllegalArgumentException(&quot;Answers must not be empty&quot;);</span>
         }
-<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (correctIndex &lt; 0 || correctIndex &gt;= OPTION_COUNT) {</span>
-<span class="fc" id="L38">            throw new IllegalArgumentException(&quot;Correct answer index must be between 0 and 3&quot;);</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        if (options.stream().anyMatch(o -&gt; o.length() &gt; MAX_ANSWER_LENGTH)) {</span>
+<span class="fc" id="L42">            throw new IllegalArgumentException(&quot;An answer can have at most &quot; + MAX_ANSWER_LENGTH + &quot; characters&quot;);</span>
         }
-<span class="fc" id="L40">    }</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (options.stream().map(String::toLowerCase).distinct().count() != OPTION_COUNT) {</span>
+<span class="fc" id="L45">            throw new IllegalArgumentException(&quot;The 4 answers must be different from each other&quot;);</span>
+        }
+<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (correctIndex &lt; 0 || correctIndex &gt;= OPTION_COUNT) {</span>
+<span class="fc" id="L48">            throw new IllegalArgumentException(&quot;Correct answer index must be between 0 and 3&quot;);</span>
+        }
+<span class="fc" id="L50">    }</span>
 
     public boolean isCorrect(int answerIndex) {
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        return answerIndex == correctIndex;</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        return answerIndex == correctIndex;</span>
     }
 
     public Question withId(int newId) {
-<span class="fc" id="L47">        return new Question(newId, level, topic, text, options, correctIndex);</span>
+<span class="fc" id="L57">        return new Question(newId, level, topic, text, options, correctIndex);</span>
     }
 }
 

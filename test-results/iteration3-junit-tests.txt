@@ -1,0 +1,369 @@
+﻿EduLudo Iteration 3 - JUnit 5 run of build.bat exe on 15/12/2026 (Windows 11, Temurin 21.0.11), branch feature/iteration3
+├─ JUnit Platform Suite ✔
+├─ JUnit Jupiter ✔
+│  ├─ AiLevelTest ✔
+│  │  ├─ FR-7.3 Medium always takes the move highest in its priority list ✔
+│  │  ├─ FR-7.4 Hard always takes a move with the highest score ✔
+│  │  ├─ FR-5.8 the levels answer 50 / 70 / 90 % of the questions correctly ✔
+│  │  ├─ FR-7.2 Easy picks a random legal move (different choices in the same kind of pos... ✔
+│  │  └─ FR-7.5 Hard wins at least 60% of 200 games against Easy ✔
+│  ├─ SquareAndCellTest ✔
+│  │  ├─ squareDescriptionShowsTypeOwnerLevelAndPosition() ✔
+│  │  ├─ everySurpriseHasADescription() ✔
+│  │  ├─ surpriseDrawFollowsTheWeightBoundariesExactly() ✔
+│  │  ├─ fourQuarterTurnsBringACellBackToWhereItStarted() ✔
+│  │  ├─ shiftMovesDiagonallyAndTouchesFindsTheEightNeighbours() ✔
+│  │  ├─ onlySafeStartHomeAndSurpriseSquaresAreProtected() ✔
+│  │  └─ changingASquareClearsItsOldOwnerAndLevel() ✔
+│  ├─ JsonSavedGameRepositoryTest ✔
+│  │  ├─ theFileIsPlainReadableJson() ✔
+│  │  ├─ aDamagedFileIsReportedClearly() ✔
+│  │  ├─ savingAgainReplacesTheOldGameAndDeleteForgetsIt() ✔
+│  │  └─ aSavedGameIsReadBackUnchanged() ✔
+│  ├─ GameRulesTest ✔
+│  │  ├─ aPieceMovedBackBySabotageStillCaptures() ✔
+│  │  ├─ surpriseUltraBoostBonusRollDoesNotCountTowardThreeSixes() ✔
+│  │  ├─ theFinishNeedsAnExactRoll() ✔
+│  │  ├─ aDoubleBlockOnTheStartSquareStopsEntering() ✔
+│  │  ├─ surpriseBackThreeSquares() ✔
+│  │  ├─ ownPiecesFormABlockAndCanShareASquare() ✔
+│  │  ├─ piecesOnAStartSquareCannotBeCaptured() ✔
+│  │  ├─ movingInFrontOfADoubleBlockIsAllowed() ✔
+│  │  ├─ enteringPutsThePieceOnTheStartSquareAndASixGivesAnotherRoll() ✔
+│  │  ├─ boostOfOneGivesZeroStepsAndNoMove() ✔
+│  │  ├─ aCorrectAnswerStopsBeforeAnOpponentBlock() ✔
+│  │  ├─ aWrongAnswerNeverMovesBehindTheStartSquare() ✔
+│  │  ├─ theGameEndsWhenAllPlayersButOneHaveFinished() ✔
+│  │  ├─ aSixCanMoveAPieceAlreadyOnTheBoard() ✔
+│  │  ├─ whiteBoxSetupRefusesMoreThanFourPlayersAndAMissingColour() ✔
+│  │  ├─ surpriseWeightsMatchTheSpecification() ✔
+│  │  ├─ tooBigARollMustBeUsedByAnotherPiece() ✔
+│  │  ├─ aPieceLeavesTheCastleOnlyWithASix() ✔
+│  │  ├─ landingOnASingleOpponentPieceCapturesIt() ✔
+│  │  ├─ surpriseMoveOpponentPushesTheChosenPieceBackHalfARoll() ✔
+│  │  ├─ aDoubleBlockCannotBeLandedOn() ✔
+│  │  ├─ whiteBoxAnAnswerOutsideZeroToThreeIsRefusedAndTheQuestionStays() ✔
+│  │  ├─ aDoubleBlockCannotBePassed() ✔
+│  │  ├─ aWrongAnswerMovesBackByTheQuestionLevel() ✔
+│  │  ├─ aDoubleBlockIsBrokenWhenOnePieceMoves() ✔
+│  │  ├─ aSixWithBoostZeroStillEntersAPiece() ✔
+│  │  ├─ setupRulesAreEnforced() ✔
+│  │  ├─ aCorrectAnswerStopsAtTheFinish() ✔
+│  │  ├─ theThirdSixInARowIsCancelledAndTheTurnPasses() ✔
+│  │  ├─ surpriseBackToCastle() ✔
+│  │  ├─ aPieceMovedBackBySabotageDoesNotTriggerItsNewSquare() ✔
+│  │  ├─ surpriseLoseNextTurn() ✔
+│  │  ├─ hardLevelUsesUltraBoostWithMultipliersUpToFive() ✔
+│  │  ├─ aSixWithBoostOffersEnterOrTheMultipliedMove() ✔
+│  │  ├─ surpriseRocketSendsThePieceToTheFinish() ✔
+│  │  ├─ aCorrectAnswerMovesForwardByTheQuestionLevel() ✔
+│  │  ├─ enteringFromCastleTakesPriorityOverAPartialBlockedMove() ✔
+│  │  ├─ listenersReceiveEvents() ✔
+│  │  ├─ actionsAreRejectedInTheWrongPhase() ✔
+│  │  ├─ piecesOnASafeSquareCannotBeCaptured() ✔
+│  │  ├─ whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen() ✔
+│  │  ├─ allPartialChoicesAreAvailableWhenNoFullMoveExists() ✔
+│  │  ├─ anAdjacentBlockDoesNotOfferAZeroLengthMove() ✔
+│  │  ├─ aFullMoveTakesPriorityOverAPartialBlockedMove() ✔
+│  │  ├─ boostMultipliesTheNormalDieByNMinusOne() ✔
+│  │  └─ onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed() ✔
+│  ├─ AppControllerTest ✔
+│  │  ├─ theStatisticsScreenOpensAndTheLevelFilterWorks() ✔
+│  │  ├─ aValidSetupStartsTheGame() ✔
+│  │  ├─ everyTableHasItsColumnHeaderBeforeTheWindowIsShown() ✔
+│  │  ├─ unreadableStatisticsAreReportedAndTheScreenStillOpens() ✔
+│  │  ├─ aDamagedSaveIsExplainedAndDeletedWhenThePlayerAgrees() ✔
+│  │  ├─ skippedHistoryRowsAreReported() ✔
+│  │  ├─ anUnreadableHistoryIsReportedAndTheScreenStillOpens() ✔
+│  │  ├─ invalidPlayersAreRefusedWithTheReason() ✔
+│  │  ├─ resumingWithoutASavedGameSaysSo() ✔
+│  │  ├─ aDamagedSaveIsKeptWhenThePlayerSaysNo() ✔
+│  │  ├─ theMainMenuOpensWithAllScreensRegistered() ✔
+│  │  ├─ howToPlayOpensTheRules() ✔
+│  │  └─ aSavedGameContinuesOnTheGameScreenAndTheSaveIsKeptWhilePlaying() ✔
+│  ├─ QuestionJsonAndPathsTest ✔
+│  │  ├─ levelNamesAreCaseInsensitiveAndTopicIsOptional() ✔
+│  │  ├─ theRootMustBeAnArrayOfObjects() ✔
+│  │  ├─ questionsRoundTripThroughJson() ✔
+│  │  ├─ historyIsEmptyWhenNoGameWasPlayedYet() ✔
+│  │  ├─ theDataFolderCanBeOverriddenWithASystemProperty() ✔
+│  │  └─ dataFilesLiveInsideTheBaseFolder() ✔
+│  ├─ GameSnapshotTest ✔
+│  │  ├─ JU-M-02 the timer continues from the saved play time and the start date is kept ✔
+│  │  ├─ JU-M-10 a snapshot without a computer level resumes at Medium ✔
+│  │  ├─ JU-M-11 several missed turns are saved and resumed ✔
+│  │  ├─ JU-M-01 a restored game has exactly the state that was saved ✔
+│  │  ├─ JU-M-05 finished players and their order are restored ✔
+│  │  ├─ JU-M-03 a game can only be saved between turns ✔
+│  │  ├─ JU-M-12 negative play time and a wrong number of players are refused ✔
+│  │  ├─ JU-M-07 the snapshot is a copy that later moves do not change ✔
+│  │  ├─ JU-M-08 the start message says the game was resumed ✔
+│  │  ├─ JU-M-06 a damaged snapshot is refused ✔
+│  │  ├─ JU-M-09 the computer level is saved and resumed ✔
+│  │  └─ JU-M-04 a resumed game can be played to the end ✔
+│  ├─ Iteration3ViewTest ✔
+│  │  ├─ FR-10.6 the question list can be filtered by topic ✔
+│  │  ├─ FR-8.5 the history can be filtered by player name together with the level ✔
+│  │  ├─ FR-1.7 Start is disabled while the setup is invalid and says why ✔
+│  │  └─ FR-1.2 / FR-1.5 a computer seat is named Computer-<Colour> and the chosen level ... ✔
+│  ├─ Iteration1RegressionTest ✔
+│  │  ├─ surpriseBackThreeCanTriggerAQuestion() ✔
+│  │  ├─ homePathUsesNormalDieEvenWhenBoostIsZero() ✔
+│  │  ├─ answeringQuestionCanCaptureAndTriggerAnotherQuestion() ✔
+│  │  ├─ homePathIgnoresLargeMultiplier() ✔
+│  │  └─ wrongAnswerCapturesOnBackwardLanding() ✔
+│  ├─ SqliteQuestionRepositoryTest ✔
+│  │  ├─ JU-K-02 every question is a row of the questions table that SQL can read ✔
+│  │  ├─ JU-K-09 a failed save keeps the old bank (one transaction) ✔
+│  │  ├─ JU-K-07 a deleted row is detected ✔
+│  │  ├─ JU-K-11 the admin owner is stored encrypted and can be removed ✔
+│  │  ├─ JU-K-06 an answer key copied from another row is detected ✔
+│  │  ├─ JU-K-08 a row copied under a new id is detected ✔
+│  │  ├─ JU-K-12 reset restores the built-in questions, removes the owner and keeps a bac... ✔
+│  │  ├─ JU-K-03 the correct answer is not stored in readable form ✔
+│  │  ├─ JU-K-04 saved questions are read back after the database is reopened ✔
+│  │  ├─ JU-K-10 the database refuses an unknown level ✔
+│  │  ├─ JU-K-01 first start creates the database with all built-in questions ✔
+│  │  ├─ JU-K-05 a question text edited with SQL is detected ✔
+│  │  ├─ JU-K-13 the encrypted questions.dat of Iteration 2 is taken over with its owner ✔
+│  │  └─ JU-K-14 a file that is not an EduLudo database is refused ✔
+│  ├─ SecurityTest ✔
+│  │  ├─ encryptedDataRoundTripsAndTamperingIsDetected() ✔
+│  │  ├─ weakPasswordsAreRejectedAndSetupHappensOnce() ✔
+│  │  ├─ thePasswordIsStoredOnlyAsASaltedHash() ✔
+│  │  ├─ thePasswordCanBeChanged() ✔
+│  │  ├─ loginWorksOnlyWithTheRightPassword() ✔
+│  │  ├─ fiveWrongPasswordsLockTheLogin() ✔
+│  │  └─ sessionsExpire() ✔
+│  ├─ ReviewRegressionTest ✔
+│  │  ├─ blockedOnlyMoveMustStopBeforeBlock() ✔
+│  │  ├─ homeLaneUsesNormalWhenMultiplierZero() ✔
+│  │  └─ oddOpponentSurpriseRoundsUp() ✔
+│  ├─ QuestionCommandTest ✔
+│  │  ├─ theHistoryHasALimitAndCanBeCleared() ✔
+│  │  ├─ commandsUseTheCurrentSessionSoALoggedOutAdminCannotUndo() ✔
+│  │  ├─ deleteCanBeUndoneAndTheQuestionKeepsItsNumber() ✔
+│  │  ├─ aRefusedChangeIsNotRecordedAndAFailedUndoKeepsTheStacks() ✔
+│  │  ├─ addCanBeUndoneAndRedoneWithTheSameNumber() ✔
+│  │  ├─ aNewChangeClearsTheRedoStack() ✔
+│  │  └─ editCanBeUndone() ✔
+│  ├─ QuestionServiceTest ✔
+│  │  ├─ drawReturnsTheRequestedLevelWithoutRepeatsUntilAllAreUsed() ✔
+│  │  ├─ adminOperationsNeedAValidSession() ✔
+│  │  ├─ aLevelCannotGoBelowTenQuestions() ✔
+│  │  ├─ invalidQuestionsAreRejected() ✔
+│  │  ├─ theBankKeepsAtLeastThirtyQuestionsAndEveryLevel() ✔
+│  │  └─ adminCanAddEditAndDelete() ✔
+│  ├─ StatisticsReportTest ✔
+│  │  ├─ JU-A-11 one game gives the winner 100% and place 1 ✔
+│  │  ├─ JU-A-05 every report describes its columns for the screen ✔
+│  │  ├─ JU-A-09 the overview of one level uses only that level ✔
+│  │  ├─ JU-A-03 level summary has one row per level in level order ✔
+│  │  ├─ JU-A-01 player standings count games, wins and places ✔
+│  │  ├─ JU-A-07 the template method cannot be overridden ✔
+│  │  ├─ JU-A-06 the overview sums up the chosen level ✔
+│  │  ├─ JU-A-08 names that differ only in case are one player ✔
+│  │  ├─ JU-A-04 monthly activity puts the latest month first ✔
+│  │  ├─ JU-A-10 blank names are not counted as players ✔
+│  │  └─ JU-A-02 the level hook selects only games of that level ✔
+│  ├─ PlayerAndPieceTest ✔
+│  │  ├─ thePlayerHasFinishedOnlyWhenAllFourPiecesHave() ✔
+│  │  ├─ aNewPlayerHasFourNumberedPiecesAllInTheCastle() ✔
+│  │  ├─ thePieceListCannotBeChangedFromOutside() ✔
+│  │  ├─ positionsOutsideThePathAreRejected() ✔
+│  │  ├─ aPieceCanBeSentBackToTheCastle() ✔
+│  │  ├─ aPieceOnTheBoardIsActiveUntilItReachesTheFinish() ✔
+│  │  └─ skipNextTurnFlagAndDisplayText() ✔
+│  ├─ MiniJsonTest ✔
+│  │  ├─ errorsNameThePosition() ✔
+│  │  ├─ objectKeysKeepTheirOrder() ✔
+│  │  ├─ whitespaceAroundValuesIsIgnored() ✔
+│  │  ├─ unsupportedTypesCannotBeWritten() ✔
+│  │  ├─ wholeNumbersBecomeLongsAndDecimalsBecomeDoubles() ✔
+│  │  ├─ jsonNestedTooDeeplyIsRejectedInsteadOfEndingTheParser() ✔
+│  │  ├─ malformedJsonIsRejected() ✔
+│  │  ├─ allStringEscapesAreDecoded() ✔
+│  │  ├─ emptyContainersAndNestedValuesParse() ✔
+│  │  └─ controlCharactersAreEscapedWhenWriting() ✔
+│  ├─ CryptoBoxTest ✔
+│  │  ├─ manyValuesAreFastBecauseTheKeyIsDerivedOnce() ✔
+│  │  ├─ aWrongSecretOrAChangedValueIsStillRejected() ✔
+│  │  ├─ theSameTextGivesDifferentCipherTextsEveryTime() ✔
+│  │  └─ anotherBoxWithTheSameSecretReadsTheValuesButUsesItsOwnSalt() ✔
+│  ├─ ModelValuesTest ✔
+│  │  ├─ questionAnswersCannotBeChangedAfterCreation() ✔
+│  │  ├─ coloursAreSeatedClockwiseFromRed() ✔
+│  │  ├─ aValidQuestionIsTrimmedAndKnowsItsCorrectAnswer() ✔
+│  │  ├─ difficultySettingsMatchTheSpecification() ✔
+│  │  ├─ eachDifficultyUsesTheRightMultiplierDie() ✔
+│  │  ├─ invalidQuestionsAreRejectedByTheRecord() ✔
+│  │  ├─ questionLevelsMoveOneTwoOrThreeSteps() ✔
+│  │  ├─ withIdKeepsEverythingElse() ✔
+│  │  ├─ durationsAreFormattedAsMinutesOrHours() ✔
+│  │  └─ theGameRecordNamesTheWinnerAndCopiesTheRanking() ✔
+│  ├─ SnapshotValidationTest ✔
+│  │  ├─ thereAreAtMostTwoSixesInARow() ✔
+│  │  ├─ twoPlayersCannotShareAnUnprotectedSquare() ✔
+│  │  ├─ aFinishedPlayerMustBeInTheFinishingOrder() ✔
+│  │  ├─ theBoardMustHaveTheSquaresOfItsLevel() ✔
+│  │  └─ theUnchangedSnapshotIsAccepted() ✔
+│  ├─ AdminRulesIteration3Test ✔
+│  │  ├─ FR-10.3 a session ends after 5 minutes without activity, and activity keeps it o... ✔
+│  │  ├─ FR-10.2 passwords of 8 and 64 characters are accepted, 7 and 65 are refused ✔
+│  │  ├─ FR-10.4 question text up to 1,000 characters and answers up to 300 characters ✔
+│  │  └─ FR-10.3 even an active session ends 15 minutes after the login ✔
+│  ├─ PasswordHasherTest ✔
+│  │  ├─ hashingIsRepeatableForTheSameSaltAndIterations() ✔
+│  │  ├─ theSaltAndIterationCountChangeTheHash() ✔
+│  │  ├─ theRightPasswordVerifiesAndAWrongOneDoesNot() ✔
+│  │  └─ encryptingTheSameTextTwiceGivesDifferentCiphertext() ✔
+│  ├─ ReportTableAdapterTest ✔
+│  │  ├─ oneAdapterClassServesEveryReport() ✔
+│  │  ├─ updateRecomputesTheRowsAndTellsTheTable() ✔
+│  │  └─ theAdapterAnswersTableQuestionsFromTheReport() ✔
+│  ├─ GameInvariantTest ✔
+│  │  ├─ aGameRecordAlwaysRanksEveryPlayerOnce() ✔
+│  │  └─ theRulesHoldAfterEveryActionOfCompleteGames() ✔
+│  ├─ PersistenceTest ✔
+│  │  ├─ questionsAreStoredEncryptedAndCreatedFromDefaultsOnFirstRun() ✔
+│  │  ├─ historyIsSavedAndReadBackNewestFirst() ✔
+│  │  ├─ anEmptyHistoryFileGetsItsHeaderBackInsteadOfFailingForever() ✔
+│  │  ├─ aDamagedHistoryLineIsSkipped() ✔
+│  │  ├─ aMismatchedHistoryHeaderIsNotOverwritten() ✔
+│  │  ├─ jsonRoundTripsAllValueTypes() ✔
+│  │  ├─ courseHistoryNeedsTwoNamesAndCsvSafeNames() ✔
+│  │  ├─ aHistoryFileSavedByExcelWithAByteOrderMarkIsStillUsable() ✔
+│  │  ├─ theDefaultQuestionBankIsValidAndLargeEnough() ✔
+│  │  ├─ firstRunStartsTheHistoryFromTheBundledLecturerCsv() ✔
+│  │  └─ attachedCourseTemplateSampleIsRead() ✔
+│  ├─ PlayerNamesTest ✔
+│  │  └─ namesThatDifferOnlyInCapitalLettersAreOnePlayer() ✔
+│  ├─ SavedGamesListTest ✔
+│  │  ├─ FR-11.3 a damaged save is shown as "Cannot be loaded" and the file is kept uncha... ✔
+│  │  ├─ FR-11.3 the save of the previous version is moved into the list ✔
+│  │  ├─ FR-11.3 the player picks a save from the list and it is resumed ✔
+│  │  ├─ FR-11.3 saving a slot again replaces it instead of adding a save ✔
+│  │  ├─ FR-11.3 a save is deleted only after the player confirms ✔
+│  │  └─ FR-11.3 twelve games are all kept, newest first ✔
+│  ├─ BoardFactoryTest ✔
+│  │  ├─ trackSizesAre52Then64Then72() ✔
+│  │  ├─ pathLengthsMatchTheSpecification() ✔
+│  │  ├─ everyPathIsContinuousUniqueAndInsideTheGrid() ✔
+│  │  ├─ randomSquaresChangeBetweenGamesButNeverReplaceFixedSquares() ✔
+│  │  ├─ eachColourHasItsOwnArrowsOnItsPathAndItsOwnFinish() ✔
+│  │  ├─ protectionRulesFollowTheSpecification() ✔
+│  │  ├─ fixedSquareCountsPerLevel() ✔
+│  │  └─ startSquaresAreOwnedAndInTheCornerOnMediumAndHard() ✔
+│  ├─ DiceStrategyTest ✔
+│  │  ├─ diceRollWithoutAMultiplierReportsNoMultiplierAndStepsEqualNormal() ✔
+│  │  ├─ diceRollWithAMultiplierComputesTheRightStepsAndDescription() ✔
+│  │  ├─ rollNeverExceedsTheDiesFaceCount() ✔
+│  │  ├─ ultraBoostDiceHasSixFacesAllReachable() ✔
+│  │  ├─ oneStepIsDescribedInSingular() ✔
+│  │  ├─ boostDiceHasThreeFacesAllReachable() ✔
+│  │  ├─ diceRollSixIsDetectedOnlyFromTheNormalFace() ✔
+│  │  └─ normalDiceHasSixFacesAllReachable() ✔
+│  ├─ Iteration3RulesTest ✔
+│  │  ├─ FR-1.6 a new game starts with a random player; every seat can start ✔
+│  │  ├─ FR-6.5 two 'lose a turn' surprises make the player miss two turns ✔
+│  │  ├─ FR-6.5 the missed turns still owed are kept in a saved game ✔
+│  │  ├─ FR-6.5 a save of Iteration 2 (only a yes/no flag) resumes with one missed turn ✔
+│  │  ├─ FR-5.7 a token triggers the same question square only once per roll ✔
+│  │  └─ FR-1.5 the computer level is Medium unless one is chosen ✔
+│  ├─ AdminControllerTest ✔
+│  │  ├─ aRefusedChangeShowsTheReason() ✔
+│  │  ├─ thePasswordCanBeChanged() ✔
+│  │  ├─ anExpiredSessionSendsTheAdminBackToTheMenu() ✔
+│  │  ├─ aWrongPasswordKeepsTheManagerClosed() ✔
+│  │  ├─ deleteUndoRedoAndLogoutGoThroughTheCommandHistory() ✔
+│  │  ├─ aDeletedPasswordFileDoesNotGiveAccessToTheChangedQuestions() ✔
+│  │  ├─ deletingNeedsAConfirmation() ✔
+│  │  ├─ aCancelledEditorChangesNothing() ✔
+│  │  ├─ theFirstVisitCreatesThePasswordAndOpensTheManager() ✔
+│  │  └─ addingAndEditingUseTheEditorAndCanBeUndone() ✔
+│  ├─ ReliabilityTest ✔
+│  │  └─ NFR-05 50 complete games (17/17/16 per level, 2-4 seats, every Surprise) end wit... ✔
+│  ├─ Iteration3DocumentedTestsTest ✔
+│  │  ├─ BB-A1 FR-8.5 the History filter 'DANA' shows the 2 games of Dana and dana2 ✔
+│  │  ├─ BB-A2 FR-12.2 'dana' and 'DANA' are one player with 2 games ✔
+│  │  ├─ BB-K1 FR-10.2 a 65-character password is refused ✔
+│  │  ├─ BB-K2 FR-10.4 a question text of 1,001 characters is refused ✔
+│  │  ├─ BB-M1 FR-11.1 saving after the roll (choosing a move) is refused ✔
+│  │  ├─ BB-M2 FR-6.5 two 'miss a turn' surprises make the player miss two turns ✔
+│  │  ├─ BB-O1 FR-9.3 an empty history gives the first game id 1 ✔
+│  │  ├─ BB-O2 FR-1.2 the name 'A,B' is refused and nothing is written ✔
+│  │  ├─ WB-A1 one easy win gives 'Alice (1 win)' (path 1-2-3-5-6-8) ✔
+│  │  ├─ WB-A2 the template method skips the hard game and groups the easy one (100% stat... ✔
+│  │  ├─ WB-K1 moving a medium question to easy is refused when 10 medium are left (path ... ✔
+│  │  ├─ WB-K2 a session idle for 5 minutes is closed (path 1-3-4-6-7-8) ✔
+│  │  ├─ WB-M1 a seat saved with the flag but no count misses one turn (path 1-3-4-5-E) ✔
+│  │  ├─ WB-M2 a player with one missed turn is skipped once (path 1-2-3-4-5-6-2-3-4-5-7-... ✔
+│  │  ├─ WB-O1 the duration 00:61:00 is refused and the row skipped (path 1-2-4-5-6) ✔
+│  │  └─ WB-O2 ids 7, a blank line, x and 3 give the next id 8 ✔
+│  ├─ CsvHistoryBranchTest ✔
+│  │  ├─ JU-O-08 the course file is copied only once ✔
+│  │  ├─ JU-O-06 a missing file is an empty history and the first save writes the header ✔
+│  │  ├─ JU-O-04 the next id follows the highest readable id and a missing line break is ... ✔
+│  │  ├─ JU-O-01 quoted fields keep commas and doubled quotes ✔
+│  │  ├─ JU-O-02 every kind of damaged row is skipped and counted ✔
+│  │  ├─ JU-O-10 a space after the semicolon of the timestamp is accepted ✔
+│  │  ├─ JU-O-09 the course example rows are shown in History but not counted in Statisti... ✔
+│  │  ├─ JU-O-03 the writer refuses rankings the course file cannot hold ✔
+│  │  ├─ JU-O-07 an empty file gets its header back on the next save ✔
+│  │  ├─ JU-O-05 a saved game is read back with its level, date, places and duration ✔
+│  │  └─ JU-O-11 four players are stored in their places ✔
+│  ├─ AdminBindingTest ✔
+│  │  ├─ theLockoutSurvivesARestart() ✔
+│  │  ├─ aPasswordFileFromAnotherBankIsRefused() ✔
+│  │  ├─ creatingThePasswordMakesTheAdminTheOwnerOfTheBank() ✔
+│  │  ├─ anOlderSetupIsLinkedToTheBankAtTheFirstLogin() ✔
+│  │  └─ aDeletedPasswordFileCannotBeRecreatedWhileTheBankBelongsToAnAdmin() ✔
+│  ├─ PendingHistoryRepositoryTest ✔
+│  │  ├─ FR-9.4 a result kept for later is written, oldest first, at the next write; the ... ✔
+│  │  ├─ FR-9.4 if writing still fails, the results stay pending ✔
+│  │  ├─ FR-9.5 a pending result already in the history is not written again ✔
+│  │  ├─ NFR-06 a write that is cut off leaves history.csv with every earlier record and ... ✔
+│  │  └─ FR-9.4 with the real history file: the pending result gets the next game ID ✔
+│  ├─ HistoryAndBankFilesTest ✔
+│  │  ├─ theCourseExampleRowIsNotCountedInTheStatistics() ✔
+│  │  ├─ aBankInTheOldFormatIsStillRead() ✔
+│  │  ├─ damagedRowsAreSkippedAndCounted() ✔
+│  │  └─ theQuestionBankKeepsItsOwnerEncryptedAndCanBeReset() ✔
+│  ├─ AppStartupTest ✔
+│  │  ├─ theGameDoesNotStartWhenTheRestoreIsRefused() ✔
+│  │  ├─ withoutADisplayEachCrashIsLoggedOnceAndNothingLoops() ✔
+│  │  └─ aTamperedQuestionBankOffersToRestoreTheOriginalQuestions() ✔
+│  ├─ Iteration1CasesTest ✔
+│  │  ├─ aComputerPlayerTakesItsTurnByItself() ✔
+│  │  ├─ theControllerIgnoresAClickOnAnOpponentPiece() ✔
+│  │  ├─ case7ThroughTheControllerRollSixSelectThePieceRollThreeAndTheTurnPasses() ✔
+│  │  ├─ case1StartANewGameOnTheMenuSendsTheNewGameAction() ✔
+│  │  ├─ case3TwoThreeAndFourPlayersAreHandedOverAndBackReturnsToTheMenu() ✔
+│  │  └─ case2BlankNameDuplicateNameAndDuplicateColourAreRejected() ✔
+│  ├─ ComputerPlayerTest ✔
+│  │  ├─ computerOnlyGamesAlwaysFinishOnEveryLevel() ✔
+│  │  └─ computerAnswersMatchTheConfiguredAccuracy() ✔
+│  ├─ BoardInvariantTest ✔
+│  │  ├─ surpriseWeightsCoverExactlyOneHundredPercent() ✔
+│  │  ├─ everyPathIsContinuousUniqueAndEndsOnItsOwnHomeSquares() ✔
+│  │  ├─ randomSquaresChangeEveryGameButNeverReplaceAFixedSquare() ✔
+│  │  └─ theFixedLayoutMatchesEveryLevel() ✔
+│  └─ CombinedValidationTest ✔
+│     ├─ csvSafeNameBoundary() ✔
+│     └─ completedMatchSavesAndReloadsCourseCsv() ✔
+└─ JUnit Vintage ✔
+
+Test run finished after 18636 ms
+[        45 containers found      ]
+[         0 containers skipped    ]
+[        45 containers started    ]
+[         0 containers aborted    ]
+[        45 containers successful ]
+[         0 containers failed     ]
+[       308 tests found           ]
+[         0 tests skipped         ]
+[       308 tests started         ]
+[         0 tests aborted         ]
+[       308 tests successful      ]
+[         0 tests failed          ]
+

@@ -249,46 +249,64 @@ public final class GameController implements GameListener, GamePanel.Actions {
 <span class="nc" id="L249">        saved = true;</span>
 <span class="nc" id="L250">        view.setRollAllowed(false);</span>
 <span class="nc" id="L251">        GameRecord record = game.toRecord();</span>
-        try {
-<span class="nc" id="L253">            history.save(record);</span>
-<span class="nc" id="L254">        } catch (RuntimeException e) {</span>
-<span class="nc" id="L255">            Dialogs.error(view, &quot;The game could not be saved to the history:\n&quot; + e.getMessage());</span>
-<span class="nc" id="L256">        }</span>
-<span class="nc" id="L257">        discardResumedSave();</span>
-<span class="nc" id="L258">        boolean again = view.showGameOver(record);</span>
-<span class="nc" id="L259">        stop();</span>
-<span class="nc" id="L260">        exit.gameEnded(again);</span>
-<span class="nc" id="L261">    }</span>
+<span class="nc" id="L252">        saveToHistory(record);</span>
+<span class="nc" id="L253">        discardResumedSave();</span>
+<span class="nc" id="L254">        boolean again = view.showGameOver(record);</span>
+<span class="nc" id="L255">        stop();</span>
+<span class="nc" id="L256">        exit.gameEnded(again);</span>
+<span class="nc" id="L257">    }</span>
+
+    /** SRS FR-9.4: on a write error the player can retry or keep the result for later; it is never lost silently. */
+    private void saveToHistory(GameRecord record) {
+        while (true) {
+            try {
+<span class="nc" id="L263">                history.save(record);</span>
+<span class="nc" id="L264">                return;</span>
+<span class="nc" id="L265">            } catch (RuntimeException e) {</span>
+<span class="nc bnc" id="L266" title="All 2 branches missed.">                if (Dialogs.retryHistory(view, e.getMessage())) {</span>
+<span class="nc" id="L267">                    continue;</span>
+                }
+                try {
+<span class="nc bnc" id="L270" title="All 2 branches missed.">                    if (!history.keepForLater(record)) {</span>
+<span class="nc" id="L271">                        Dialogs.error(view, &quot;The game could not be saved to the history:\n&quot; + e.getMessage());</span>
+                    }
+<span class="nc" id="L273">                } catch (RuntimeException again) {</span>
+<span class="nc" id="L274">                    Dialogs.error(view, &quot;The result could not be kept for later either:\n&quot; + again.getMessage());</span>
+<span class="nc" id="L275">                }</span>
+<span class="nc" id="L276">                return;</span>
+            }
+        }
+    }
 
     private void schedule(int delayMs, Runnable action) {
-<span class="fc" id="L264">        Timer t = new Timer(delayMs, null);</span>
-<span class="fc" id="L265">        t.setRepeats(false);</span>
-<span class="fc" id="L266">        t.addActionListener(e -&gt; {</span>
-<span class="fc" id="L267">            timers.remove(t);</span>
-<span class="pc bpc" id="L268" title="1 of 2 branches missed.">            if (!stopped) {</span>
-<span class="fc" id="L269">                action.run();</span>
+<span class="fc" id="L282">        Timer t = new Timer(delayMs, null);</span>
+<span class="fc" id="L283">        t.setRepeats(false);</span>
+<span class="fc" id="L284">        t.addActionListener(e -&gt; {</span>
+<span class="fc" id="L285">            timers.remove(t);</span>
+<span class="pc bpc" id="L286" title="1 of 2 branches missed.">            if (!stopped) {</span>
+<span class="fc" id="L287">                action.run();</span>
             }
-<span class="fc" id="L271">        });</span>
-<span class="fc" id="L272">        timers.add(t);</span>
-<span class="fc" id="L273">        t.start();</span>
-<span class="fc" id="L274">    }</span>
+<span class="fc" id="L289">        });</span>
+<span class="fc" id="L290">        timers.add(t);</span>
+<span class="fc" id="L291">        t.start();</span>
+<span class="fc" id="L292">    }</span>
 
     /** Stops all timers and detaches from the model and the view. */
     public void stop() {
-<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        if (stopped) {</span>
-<span class="nc" id="L279">            return;</span>
+<span class="pc bpc" id="L296" title="1 of 2 branches missed.">        if (stopped) {</span>
+<span class="nc" id="L297">            return;</span>
         }
-<span class="fc" id="L281">        stopped = true;</span>
-<span class="pc bpc" id="L282" title="1 of 2 branches missed.">        for (Timer t : new ArrayList&lt;&gt;(timers)) {</span>
-<span class="nc" id="L283">            t.stop();</span>
-<span class="nc" id="L284">        }</span>
-<span class="fc" id="L285">        timers.clear();</span>
-<span class="fc" id="L286">        game.removeListener(this);</span>
-<span class="fc" id="L287">        view.unbind();</span>
-<span class="fc" id="L288">    }</span>
+<span class="fc" id="L299">        stopped = true;</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">        for (Timer t : new ArrayList&lt;&gt;(timers)) {</span>
+<span class="fc" id="L301">            t.stop();</span>
+<span class="fc" id="L302">        }</span>
+<span class="fc" id="L303">        timers.clear();</span>
+<span class="fc" id="L304">        game.removeListener(this);</span>
+<span class="fc" id="L305">        view.unbind();</span>
+<span class="fc" id="L306">    }</span>
 
     public boolean isRunning() {
-<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        return !stopped;</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">        return !stopped;</span>
     }
 }
 

@@ -38,7 +38,7 @@ public final class StatisticsService {
     }
 
     public Overview overview(List&lt;GameRecord&gt; games, Difficulty level) {
-<span class="pc bpc" id="L41" title="1 of 4 branches missed.">        List&lt;GameRecord&gt; selected = games.stream().filter(g -&gt; level == null || g.difficulty() == level).toList();</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">        List&lt;GameRecord&gt; selected = games.stream().filter(g -&gt; level == null || g.difficulty() == level).toList();</span>
 <span class="fc" id="L42">        long total = selected.stream().mapToLong(GameRecord::durationSeconds).sum();</span>
 <span class="fc bfc" id="L43" title="All 2 branches covered.">        long average = selected.isEmpty() ? 0 : Math.round((double) total / selected.size());</span>
 <span class="fc" id="L44">        List&lt;PlayerStandingsReport.Row&gt; standings = new PlayerStandingsReport(level).build(selected);</span>

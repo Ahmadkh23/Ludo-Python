@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PendingHistoryRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">PendingHistoryRepository.java</span></div><h1>PendingHistoryRepository.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.GameRecord;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Decorator around the history file (SRS FR-9.4, FR-9.5): a result that could not be written is kept in
+ * {@code history_pending.csv} (same format) and written to {@code history.csv} in order the next time the game
+ * starts or another game is written. A pending record whose start time, names and duration are already in the
+ * history is dropped instead of written twice. When everything was written the pending file is removed.
+ */
+public final class PendingHistoryRepository implements HistoryRepository {
+
+    private final HistoryRepository history;
+    private final Path pendingFile;
+    private final CsvHistoryRepository pending;
+
+<span class="fc" id="L26">    public PendingHistoryRepository(HistoryRepository history, Path pendingFile) {</span>
+<span class="fc" id="L27">        this.history = Objects.requireNonNull(history);</span>
+<span class="fc" id="L28">        this.pendingFile = pendingFile;</span>
+<span class="fc" id="L29">        this.pending = new CsvHistoryRepository(pendingFile);</span>
+<span class="fc" id="L30">    }</span>
+
+    /** Writes the waiting results first, then this one. Throws if this record could not be written. */
+    @Override
+    public synchronized void save(GameRecord record) {
+<span class="fc" id="L35">        writePending();</span>
+<span class="fc" id="L36">        history.save(record);</span>
+<span class="fc" id="L37">    }</span>
+
+    /** Keeps a result that could not be written; it is written later by {@link #writePending()}. */
+    @Override
+    public synchronized boolean keepForLater(GameRecord record) {
+<span class="fc" id="L42">        pending.save(record);</span>
+<span class="fc" id="L43">        return true;</span>
+    }
+
+    /** Number of results waiting to be written. */
+    public synchronized int pendingCount() {
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        return Files.exists(pendingFile) ? pending.findAll().size() : 0;</span>
+    }
+
+    /**
+     * Writes the waiting results to the history, oldest first, and removes the pending file. Results already in
+     * the history are skipped (FR-9.5). If writing fails, the results not yet written stay pending.
+     *
+     * @return how many results were written
+     */
+    public synchronized int writePending() {
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!Files.exists(pendingFile)) {</span>
+<span class="fc" id="L59">            return 0;</span>
+        }
+<span class="fc" id="L61">        List&lt;GameRecord&gt; waiting = new ArrayList&lt;&gt;(pending.findAll());</span>
+<span class="fc" id="L62">        waiting.sort(Comparator.comparing(GameRecord::startedAt));</span>
+<span class="fc" id="L63">        List&lt;GameRecord&gt; written = new ArrayList&lt;&gt;(history.findAll());</span>
+<span class="fc" id="L64">        int count = 0;</span>
+<span class="fc" id="L65">        List&lt;GameRecord&gt; left = new ArrayList&lt;&gt;(waiting);</span>
+        try {
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            for (GameRecord r : waiting) {</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                if (written.stream().noneMatch(w -&gt; sameGame(w, r))) {</span>
+<span class="fc" id="L69">                    history.save(r);</span>
+<span class="fc" id="L70">                    written.add(r);</span>
+<span class="fc" id="L71">                    count++;</span>
+                }
+<span class="fc" id="L73">                left.remove(r);</span>
+<span class="fc" id="L74">            }</span>
+        } finally {
+<span class="fc" id="L76">            rewritePending(left);</span>
+        }
+<span class="fc" id="L78">        return count;</span>
+    }
+
+    /** FR-9.5: the same game is the same start time, the same names in the same places and the same duration. */
+    static boolean sameGame(GameRecord a, GameRecord b) {
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">        return a.startedAt().equals(b.startedAt()) &amp;&amp; a.durationSeconds() == b.durationSeconds()</span>
+<span class="fc" id="L84">                &amp;&amp; a.ranking().stream().map(GameRecord.RankedPlayer::name).toList()</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">                .equals(b.ranking().stream().map(GameRecord.RankedPlayer::name).toList());</span>
+    }
+
+    private void rewritePending(List&lt;GameRecord&gt; left) {
+        try {
+<span class="fc" id="L90">            Files.deleteIfExists(pendingFile);</span>
+<span class="nc" id="L91">        } catch (IOException e) {</span>
+<span class="nc" id="L92">            throw new UncheckedIOException(&quot;Could not update &quot; + pendingFile.getFileName(), e);</span>
+<span class="fc" id="L93">        }</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        for (GameRecord r : left) {</span>
+<span class="fc" id="L95">            pending.save(r);</span>
+<span class="fc" id="L96">        }</span>
+<span class="fc" id="L97">    }</span>
+
+    @Override
+    public List&lt;GameRecord&gt; findAll() {
+<span class="nc" id="L101">        return history.findAll();</span>
+    }
+
+    @Override
+    public List&lt;GameRecord&gt; findPlayed() {
+<span class="nc" id="L106">        return history.findPlayed();</span>
+    }
+
+    @Override
+    public int skippedRows() {
+<span class="nc" id="L111">        return history.skippedRows();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

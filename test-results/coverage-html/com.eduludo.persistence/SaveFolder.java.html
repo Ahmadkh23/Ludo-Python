@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SaveFolder.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">SaveFolder.java</span></div><h1>SaveFolder.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.GameSnapshot;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/**
+ * Saved games as JSON files in the {@code saves} folder ({@code save-&lt;yyyyMMdd-HHmmss-SSS&gt;.json}), newest first
+ * (SRS FR-11.3). Saves are never removed automatically: only when the player deletes one after confirming, or
+ * when a resumed game ends (FR-11.4). The single {@code saved-game.json} of Iteration 2 is moved in on first use.
+ */
+public final class SaveFolder implements SaveSlots {
+
+<span class="fc" id="L24">    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern(&quot;yyyyMMdd-HHmmss-SSS&quot;);</span>
+    private final Path folder;
+
+<span class="fc" id="L27">    public SaveFolder(Path folder, Path legacySave) {</span>
+<span class="fc" id="L28">        this.folder = folder;</span>
+<span class="pc bpc" id="L29" title="1 of 4 branches missed.">        if (legacySave != null &amp;&amp; Files.exists(legacySave)) {</span>
+            try {
+<span class="fc" id="L31">                Files.createDirectories(folder);</span>
+<span class="fc" id="L32">                Files.move(legacySave, uniqueFile(LocalDateTime.ofInstant(</span>
+<span class="fc" id="L33">                        Files.getLastModifiedTime(legacySave).toInstant(), java.time.ZoneId.systemDefault())));</span>
+<span class="nc" id="L34">            } catch (IOException e) {</span>
+<span class="nc" id="L35">                throw new UncheckedIOException(&quot;The saved game of the previous version could not be moved&quot;, e);</span>
+<span class="fc" id="L36">            }</span>
+        }
+<span class="fc" id="L38">    }</span>
+
+    @Override
+    public List&lt;Entry&gt; list() {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (!Files.isDirectory(folder)) {</span>
+<span class="fc" id="L43">            return List.of();</span>
+        }
+        List&lt;Path&gt; files;
+<span class="fc" id="L46">        try (Stream&lt;Path&gt; s = Files.list(folder)) {</span>
+<span class="fc" id="L47">            files = new ArrayList&lt;&gt;(s.filter(p -&gt; p.getFileName().toString().matches(&quot;save-.*\\.json&quot;)).toList());</span>
+<span class="nc" id="L48">        } catch (IOException e) {</span>
+<span class="nc" id="L49">            throw new UncheckedIOException(&quot;The saved games could not be listed&quot;, e);</span>
+<span class="fc" id="L50">        }</span>
+<span class="fc" id="L51">        files.sort(Comparator.comparing((Path p) -&gt; p.getFileName().toString()).reversed()); // newest first</span>
+<span class="fc" id="L52">        List&lt;Entry&gt; entries = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        for (Path p : files) {</span>
+<span class="fc" id="L54">            String id = p.getFileName().toString();</span>
+            try {
+<span class="fc" id="L56">                Optional&lt;GameSnapshot&gt; snapshot = new JsonSavedGameRepository(p).load();</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">                entries.add(new Entry(id, snapshot, snapshot.isPresent() ? null : &quot;The file is empty&quot;));</span>
+<span class="fc" id="L58">            } catch (RuntimeException e) {</span>
+<span class="fc" id="L59">                entries.add(new Entry(id, Optional.empty(), e.getMessage()));</span>
+<span class="fc" id="L60">            }</span>
+<span class="fc" id="L61">        }</span>
+<span class="fc" id="L62">        return entries;</span>
+    }
+
+    @Override
+    public SavedGameRepository slot(String id) {
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (!id.matches(&quot;save-[0-9-]+\\.json&quot;)) {</span>
+<span class="nc" id="L68">            throw new IllegalArgumentException(&quot;Not a saved game: &quot; + id);</span>
+        }
+<span class="fc" id="L70">        return new JsonSavedGameRepository(folder.resolve(id));</span>
+    }
+
+    @Override
+    public SavedGameRepository newSlot() {
+<span class="fc" id="L75">        return new SavedGameRepository() {</span>
+            private JsonSavedGameRepository file;
+
+            @Override
+            public synchronized void save(GameSnapshot snapshot) {
+<span class="fc bfc" id="L80" title="All 2 branches covered.">                if (file == null) {</span>
+<span class="fc" id="L81">                    file = new JsonSavedGameRepository(uniqueFile(LocalDateTime.now()));</span>
+                }
+<span class="fc" id="L83">                file.save(snapshot);</span>
+<span class="fc" id="L84">            }</span>
+
+            @Override
+            public synchronized Optional&lt;GameSnapshot&gt; load() {
+<span class="nc bnc" id="L88" title="All 2 branches missed.">                return file == null ? Optional.empty() : file.load();</span>
+            }
+
+            @Override
+            public synchronized boolean exists() {
+<span class="pc bpc" id="L93" title="3 of 4 branches missed.">                return file != null &amp;&amp; file.exists();</span>
+            }
+
+            @Override
+            public synchronized void delete() {
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                if (file != null) {</span>
+<span class="nc" id="L99">                    file.delete();</span>
+                }
+<span class="nc" id="L101">            }</span>
+        };
+    }
+
+    private Path uniqueFile(LocalDateTime when) {
+<span class="fc" id="L106">        LocalDateTime t = when;</span>
+<span class="fc" id="L107">        Path p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        while (Files.exists(p)) {</span>
+<span class="nc" id="L109">            t = t.plusNanos(1_000_000);</span>
+<span class="nc" id="L110">            p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
+        }
+<span class="fc" id="L112">        return p;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

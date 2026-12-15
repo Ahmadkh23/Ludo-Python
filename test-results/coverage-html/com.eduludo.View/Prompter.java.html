@@ -3,6 +3,7 @@
 import com.eduludo.Model.Question;
 
 import java.awt.Component;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -28,41 +29,59 @@ public interface Prompter {
     /** Returns {current, new, repeated} passwords, or null if the admin cancelled. */
     char[][] changePassword(Component parent);
 
+    /** What the player chose in the list of saved games (SRS FR-11.3). */
+<span class="fc" id="L33">    record SaveChoice(int index, boolean delete) {</span>
+    }
+
+    /**
+     * Shows the saved games, newest first; rows that cannot be loaded can only be deleted.
+     *
+     * @return the chosen row and action, or null if the player cancelled
+     */
+    default SaveChoice chooseSave(Component parent, List&lt;String&gt; rows, List&lt;Boolean&gt; loadable) {
+<span class="nc" id="L42">        return null;</span>
+    }
+
     /** The real Swing dialogs. */
-<span class="fc" id="L32">    Prompter SWING = new Prompter() {</span>
+<span class="fc" id="L46">    Prompter SWING = new Prompter() {</span>
         @Override
         public void error(Component parent, String message) {
-<span class="fc" id="L35">            Dialogs.error(parent, message);</span>
-<span class="fc" id="L36">        }</span>
+<span class="fc" id="L49">            Dialogs.error(parent, message);</span>
+<span class="fc" id="L50">        }</span>
 
         @Override
         public void info(Component parent, String title, String message) {
-<span class="nc" id="L40">            Dialogs.info(parent, title, message);</span>
-<span class="nc" id="L41">        }</span>
+<span class="nc" id="L54">            Dialogs.info(parent, title, message);</span>
+<span class="nc" id="L55">        }</span>
 
         @Override
         public boolean confirm(Component parent, String title, String message) {
-<span class="fc" id="L45">            return Dialogs.confirm(parent, title, message);</span>
+<span class="fc" id="L59">            return Dialogs.confirm(parent, title, message);</span>
         }
 
         @Override
         public void rules(Component parent) {
-<span class="fc" id="L50">            Dialogs.rules(parent);</span>
-<span class="fc" id="L51">        }</span>
+<span class="fc" id="L64">            Dialogs.rules(parent);</span>
+<span class="fc" id="L65">        }</span>
 
         @Override
         public boolean login(Component parent, boolean create, Function&lt;char[][], String&gt; attempt) {
-<span class="nc" id="L55">            return LoginDialog.show(parent, create, attempt);</span>
+<span class="nc" id="L69">            return LoginDialog.show(parent, create, attempt);</span>
         }
 
         @Override
         public Question editQuestion(Component parent, Question existing) {
-<span class="nc" id="L60">            return QuestionEditorDialog.edit(parent, existing);</span>
+<span class="nc" id="L74">            return QuestionEditorDialog.edit(parent, existing);</span>
         }
 
         @Override
         public char[][] changePassword(Component parent) {
-<span class="nc" id="L65">            return ChangePasswordDialog.ask(parent);</span>
+<span class="nc" id="L79">            return ChangePasswordDialog.ask(parent);</span>
+        }
+
+        @Override
+        public SaveChoice chooseSave(Component parent, List&lt;String&gt; rows, List&lt;Boolean&gt; loadable) {
+<span class="nc" id="L84">            return Dialogs.chooseSave(parent, rows, loadable);</span>
         }
     };
 }
