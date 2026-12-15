@@ -90,6 +90,26 @@ class PendingHistoryRepositoryTest {
     }
 
     @Test
+    @DisplayName("NFR-06 a write that is cut off leaves history.csv with every earlier record and its header")
+    void anInterruptedWriteLeavesTheOldFileWhole() throws Exception {
+        Path dir = Files.createTempDirectory("nfr06");
+        Path file = dir.resolve("history.csv");
+        CsvHistoryRepository csv = new CsvHistoryRepository(file);
+        csv.save(game(8, "Zoe"));
+        csv.save(game(9, "Ann"));
+        byte[] before = Files.readAllBytes(file);
+        // Fault injection: the temporary file cannot replace history.csv (a folder of that name is in the way),
+        // which is where a forced close would stop the write.
+        Files.createDirectories(dir.resolve("history.csv.tmp"));
+        Files.writeString(dir.resolve("history.csv.tmp").resolve("x"), "block");
+        assertThrows(RuntimeException.class, () -> csv.save(game(10, "Cy")));
+        assertEquals(new String(before, java.nio.charset.StandardCharsets.UTF_8),
+                Files.readString(file), "history.csv unchanged");
+        assertEquals(2, csv.findAll().size(), "both earlier records are still readable");
+        assertTrue(Files.readAllLines(file).get(0).startsWith("gameID,"), "header kept");
+    }
+
+    @Test
     @DisplayName("FR-9.4 with the real history file: the pending result gets the next game ID")
     void withTheRealHistoryFile() throws Exception {
         Path dir = Files.createTempDirectory("pending");

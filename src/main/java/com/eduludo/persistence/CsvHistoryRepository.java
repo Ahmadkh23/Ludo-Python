@@ -6,8 +6,10 @@ import com.eduludo.Model.GameRecord;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -65,17 +67,32 @@ public final class CsvHistoryRepository implements HistoryRepository {
             Files.createDirectories(file.toAbsolutePath().getParent());
             if (isMissingOrEmpty()) {
                 // An interrupted first write can leave a 0-byte file behind; it still needs its header.
-                Files.writeString(file, HEADER + System.lineSeparator(), StandardCharsets.UTF_8,
-                        StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                replaceWith(new byte[0], HEADER + System.lineSeparator());
             }
             List<String> lines = readValidatedLines();
             long gameId = nextGameId(lines);
             String line = formatRecord(r, gameId);
             String separator = endsWithLineBreak() ? "" : System.lineSeparator();
-            Files.writeString(file, separator + line + System.lineSeparator(), StandardCharsets.UTF_8,
-                    StandardOpenOption.APPEND);
+            // SRS NFR-06: the new file is written next to the old one and then replaces it, so a forced close
+            // during the write leaves the old file with all earlier records and its header.
+            replaceWith(Files.readAllBytes(file), separator + line + System.lineSeparator());
         } catch (IOException e) {
             throw new UncheckedIOException("Could not save the game history", e);
+        }
+    }
+
+    /** Writes {@code old + added} to a temporary file and moves it over the history file (NFR-06). */
+    private void replaceWith(byte[] old, String added) throws IOException {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        byte[] tail = added.getBytes(StandardCharsets.UTF_8);
+        byte[] all = java.util.Arrays.copyOf(old, old.length + tail.length);
+        System.arraycopy(tail, 0, all, old.length, tail.length);
+        Files.write(tmp, all, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.SYNC);
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
