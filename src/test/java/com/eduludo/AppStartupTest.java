@@ -47,12 +47,16 @@ class AppStartupTest {
         DataPaths paths = new DataPaths(Files.createTempDirectory("eduludo-start"));
         AuthService auth = new AuthService(paths.adminCredentials(), Clock.systemUTC(), 1000);
         assertNotNull(App.openQuestionBank(paths, auth, new Answer(false)), "first start creates the bank");
-        String encrypted = Files.readString(paths.questions(), StandardCharsets.UTF_8);
-        int middle = encrypted.length() / 2;
-        char flipped = encrypted.charAt(middle) == 'A' ? 'B' : 'A';
-        Files.writeString(paths.questions(), encrypted.substring(0, middle) + flipped + encrypted.substring(middle + 1),
-                StandardCharsets.UTF_8);
+        editOutsideTheGame(paths);
         return paths;
+    }
+
+    /** Changes a question's text with plain SQL, as someone with a database tool could. */
+    static void editOutsideTheGame(DataPaths paths) throws Exception {
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + paths.database());
+             java.sql.Statement st = c.createStatement()) {
+            assertEquals(1, st.executeUpdate("UPDATE questions SET text = text || ' (edited)' WHERE id = 1"));
+        }
     }
 
     @Test
@@ -63,10 +67,12 @@ class AppStartupTest {
                 new AuthService(paths.adminCredentials(), Clock.systemUTC(), 1000), yes);
 
         assertNotNull(restored, "the game can start");
-        assertTrue(yes.shown.get(0).startsWith("confirm: The question bank file is damaged"), yes.shown.toString());
-        assertEquals(42, restored.countByLevel().values().stream().mapToInt(Integer::intValue).sum());
+        assertTrue(yes.shown.get(0).startsWith("confirm: The question bank is damaged"), yes.shown.toString());
+        assertEquals(com.eduludo.persistence.QuestionJson.fromJson(
+                        com.eduludo.persistence.EncryptedQuestionRepository.readDefaultResource()).size(),
+                restored.countByLevel().values().stream().mapToInt(Integer::intValue).sum(), "all built-in questions");
         try (Stream<Path> files = Files.list(paths.base())) {
-            assertTrue(files.anyMatch(f -> f.getFileName().toString().startsWith("questions.dat.damaged-")),
+            assertTrue(files.anyMatch(f -> f.getFileName().toString().startsWith("eduludo.db.damaged-")),
                     "the damaged file is kept as a backup");
         }
     }

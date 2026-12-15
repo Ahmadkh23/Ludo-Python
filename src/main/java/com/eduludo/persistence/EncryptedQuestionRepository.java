@@ -98,7 +98,8 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
         }
     }
 
-    static String readDefaultResource() {
+    /** The built-in questions as JSON. */
+    public static String readDefaultResource() {
         try (InputStream in = EncryptedQuestionRepository.class.getResourceAsStream(DEFAULT_RESOURCE)) {
             if (in == null) {
                 throw new IllegalStateException("Missing resource " + DEFAULT_RESOURCE);

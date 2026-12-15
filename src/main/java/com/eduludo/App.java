@@ -4,6 +4,7 @@ import com.eduludo.Controller.AppController;
 import com.eduludo.persistence.CsvHistoryRepository;
 import com.eduludo.persistence.DataPaths;
 import com.eduludo.persistence.EncryptedQuestionRepository;
+import com.eduludo.persistence.SqliteQuestionRepository;
 import com.eduludo.persistence.HistoryRepository;
 import com.eduludo.persistence.JsonSavedGameRepository;
 import com.eduludo.persistence.QuestionRepository;
@@ -77,25 +78,37 @@ public final class App {
      * Returns null if the player declines (the game then closes).
      */
     static QuestionService openQuestionBank(DataPaths paths, AuthService auth, Prompter prompts) {
-        QuestionRepository repo = new EncryptedQuestionRepository(paths.questions(), new CryptoBox(QUESTION_FILE_SECRET));
+        CryptoBox crypto = new CryptoBox(QUESTION_FILE_SECRET);
         try {
-            return new QuestionService(repo, auth, new Random());
-        } catch (SecurityException | IllegalArgumentException e) {
+            return new QuestionService(questionRepository(paths, crypto), auth, new Random());
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {
             boolean restore = prompts.confirm(null, "Restore question bank?",
-                    "The question bank file is damaged or was changed outside the game:\n" + e.getMessage()
+                    "The question bank is damaged or was changed outside the game:\n" + e.getMessage()
                             + "\n\nRestore the original questions? (The damaged file is kept as a backup.)");
             if (!restore) {
                 return null;
             }
             try {
                 String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-                Files.move(paths.questions(), paths.questions().resolveSibling("questions.dat.damaged-" + stamp));
-                return new QuestionService(repo, auth, new Random());
+                for (Path damaged : new Path[] {paths.database(), paths.questions()}) {
+                    if (Files.exists(damaged)) {
+                        Files.move(damaged, damaged.resolveSibling(damaged.getFileName() + ".damaged-" + stamp));
+                    }
+                }
+                return new QuestionService(questionRepository(paths, crypto), auth, new Random());
             } catch (IOException | RuntimeException ex) {
                 prompts.error(null, "The question bank could not be restored: " + ex.getMessage());
                 return null;
             }
         }
+    }
+
+    /** The SQLite question database; an Iteration 2 {@code questions.dat} is taken over on the first start. */
+    static SqliteQuestionRepository questionRepository(DataPaths paths, CryptoBox crypto) {
+        QuestionRepository legacy = Files.exists(paths.questions()) && !Files.exists(paths.database())
+                ? new EncryptedQuestionRepository(paths.questions(), crypto) : null;
+        return new SqliteQuestionRepository(paths.database(), crypto, EncryptedQuestionRepository::readDefaultResource,
+                legacy);
     }
 
     /** Package-private for the regression test of the Iteration 1 defect "the crash reporter could loop forever". */

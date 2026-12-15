@@ -80,9 +80,10 @@ public final class DialogDisplayCheck {
         check("Crash message without a window", "EduLudo", "OK",
                 () -> Dialogs.error(null, "Unexpected error (display check)"));
 
-        String encrypted = Files.readString(paths.questions(), StandardCharsets.UTF_8);
-        Files.writeString(paths.questions(), encrypted.substring(0, 40) + (encrypted.charAt(40) == 'A' ? 'B' : 'A')
-                + encrypted.substring(41), StandardCharsets.UTF_8);
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + paths.database());
+             java.sql.Statement st = c.createStatement()) {
+            st.executeUpdate("UPDATE questions SET text = text || ' (edited)' WHERE id = 1");
+        }
         QuestionService[] restored = new QuestionService[1];
         check("Tampered question bank at start-up", "Restore question bank?", "Yes",
                 () -> restored[0] = App.openQuestionBank(paths, new AuthService(paths.adminCredentials(),

@@ -26,6 +26,12 @@ public final class DataPaths {
         return base;
     }
 
+    /** The SQLite database with the question bank (and the player profiles). */
+    public Path database() {
+        return base.resolve("eduludo.db");
+    }
+
+    /** The encrypted question file of Iteration 1 and 2; taken over into the database on the first start. */
     public Path questions() {
         return base.resolve("questions.dat");
     }
