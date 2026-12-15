@@ -39,6 +39,49 @@ public final class Dialogs {
         return message(parent, title, message, true);
     }
 
+    /**
+     * SRS FR-9.4: the finished game could not be written to the history. Returns true for "Retry", false for
+     * "Keep for later" (also when the dialog is closed, so the result is never lost).
+     */
+    public static boolean retryHistory(Component parent, String reason) {
+        Window owner = Theme.windowOf(parent);
+        JDialog dialog = new JDialog(owner, "Game history", JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));
+        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
+        JTextArea body = new JTextArea("The result of this game could not be written to the history:\n" + reason
+                + "\n\nRetry now, or keep the result for later: it is written automatically the next time the "
+                + "game starts or another game ends.");
+        body.setEditable(false);
+        body.setFocusable(false);
+        body.setLineWrap(true);
+        body.setWrapStyleWord(true);
+        body.setOpaque(false);
+        body.setFont(Theme.BODY);
+        body.setForeground(Theme.TEXT);
+        body.setRows(5);
+        root.add(body, BorderLayout.CENTER);
+        boolean[] retry = {false};
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));
+        actions.setOpaque(false);
+        RoundButton later = RoundButton.secondary("Keep for later");
+        later.addActionListener(e -> dialog.dispose());
+        RoundButton again = RoundButton.primary("Retry");
+        again.addActionListener(e -> {
+            retry[0] = true;
+            dialog.dispose();
+        });
+        actions.add(later);
+        actions.add(again);
+        dialog.getRootPane().setDefaultButton(again);
+        root.add(actions, BorderLayout.SOUTH);
+        dialog.setContentPane(root);
+        dialog.setSize(560, 270);
+        dialog.setLocationRelativeTo(owner);
+        Theme.showDimmed(owner, dialog);
+        return retry[0];
+    }
+
     /** What the player chose when leaving a game that is still running. */
     public enum LeaveChoice { SAVE_AND_QUIT, QUIT_WITHOUT_SAVING, CANCEL }
 

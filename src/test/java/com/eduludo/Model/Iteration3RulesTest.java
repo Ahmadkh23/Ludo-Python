@@ -73,6 +73,32 @@ class Iteration3RulesTest {
     }
 
     @Test
+    @DisplayName("FR-5.7 a token triggers the same question square only once per roll")
+    void theSameSquareIsTriggeredOnlyOncePerRoll() {
+        Board b = BoardFactory.createLayout(Difficulty.EASY);
+        b.square(b.path(PlayerColor.RED).get(10)).makeQuestion(QuestionLevel.EASY);
+        b.square(b.path(PlayerColor.RED).get(11)).makeQuestion(QuestionLevel.EASY);
+        normal = new ScriptedDice(6, "Normal").then(1, 1, 1);
+        Game g = Game.builder().board(b).normalDie(normal).multiplierDie(null).random(new Random(1)).clock(() -> 0L)
+                .questions(level -> new Question(1, level, "t", "q", List.of("a", "b", "c", "d"), 0))
+                .addPlayer("Red", PlayerColor.RED, false).addPlayer("Green", PlayerColor.GREEN, false).build();
+        Piece p = g.players().get(0).piece(1);
+        p.setPosition(9);
+        g.roll();
+        g.chooseMoveFor(p);                 // lands on the question at 10
+        assertEquals(Phase.ANSWERING_QUESTION, g.phase());
+        g.answer(0);                        // correct: +1 -> question at 11
+        assertEquals(Phase.ANSWERING_QUESTION, g.phase(), "a different square still asks");
+        g.answer(1);                        // wrong: -1 -> back on 10, already used this roll
+        assertEquals(10, p.position());
+        assertEquals(g.players().get(1), g.currentPlayer(), "no second question on square 10: the turn ends");
+
+        g.roll();                           // Green: no move
+        g.roll();                           // a new roll of Red: the square works again
+        assertEquals(Phase.CHOOSING_MOVE, g.phase());
+    }
+
+    @Test
     @DisplayName("FR-1.6 a new game starts with a random player; every seat can start")
     void theFirstPlayerIsDrawnAtRandom() {
         Set<PlayerColor> starters = EnumSet.noneOf(PlayerColor.class);

@@ -111,6 +111,37 @@ class Iteration3ViewTest {
     }
 
     @Test
+    @DisplayName("FR-1.7 Start is disabled while the setup is invalid and says why")
+    void startIsDisabledWhileTheSetupIsInvalid() throws Exception {
+        onEdt(() -> {
+            SetupPanel panel = new SetupPanel(new SetupPanel.Actions() {
+                @Override
+                public void startGame(Difficulty d, List<Game.PlayerSpec> players) {
+                }
+
+                @Override
+                public void back() {
+                }
+            });
+            AbstractButton start = find(panel, AbstractButton.class).stream()
+                    .filter(b -> "Start game".equals(b.getText())).findFirst().orElseThrow();
+            List<JTextField> names = find(panel, JTextField.class);
+            assertTrue(start.isEnabled(), "the default setup is valid");
+            names.get(0).setText(" ");
+            assertFalse(start.isEnabled(), "blank name");
+            assertEquals("Every player needs a name.", start.getToolTipText());
+            names.get(0).setText("player 2");
+            assertFalse(start.isEnabled(), "same name as player 2, ignoring case");
+            names.get(0).setText("Dana");
+            assertTrue(start.isEnabled(), "valid again");
+            for (JCheckBox ai : find(panel, JCheckBox.class)) {
+                ai.doClick();
+            }
+            assertFalse(start.isEnabled(), "FR-1.1 at least one seat must be a person");
+        });
+    }
+
+    @Test
     @DisplayName("FR-8.5 the history can be filtered by player name together with the level")
     void historyFiltersByPlayerName() throws Exception {
         GameRecord a = record(Difficulty.EASY, "Dana", "Omar");

@@ -63,6 +63,7 @@ public final class SetupPanel extends JPanel {
     private final JCheckBox[] computer = new JCheckBox[4];
     private final JPanel[] rows = new JPanel[4];
     private final JLabel error = Theme.label(" ", Theme.BODY_BOLD, Theme.DANGER);
+    private final RoundButton start = RoundButton.primary("Start game");
 
     public SetupPanel(Actions actions) {
         super(new GridBagLayout());
@@ -200,7 +201,6 @@ public final class SetupPanel extends JPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttons.setOpaque(false);
         RoundButton back = RoundButton.secondary("Back");
-        RoundButton start = RoundButton.primary("Start game");
         back.setIcon(Theme.assetIcon("back"));
         start.setIcon(Theme.assetIcon("pawn"));
         back.addActionListener(e -> actions.back());
@@ -221,6 +221,38 @@ public final class SetupPanel extends JPanel {
         card.setPreferredSize(new Dimension(680, 580));
         add(card);
         updateRows();
+        // SRS FR-1.7: Start stays disabled while a field is invalid, and the reason is shown at once.
+        javax.swing.event.DocumentListener check = new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                updateStart();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                updateStart();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                updateStart();
+            }
+        };
+        for (int i = 0; i < 4; i++) {
+            names[i].getDocument().addDocumentListener(check);
+            colors.get(i).addActionListener(e -> updateStart());
+            computer[i].addActionListener(e -> updateStart());
+        }
+        count.addActionListener(e -> updateStart());
+        updateStart();
+    }
+
+    /** Enables Start only for a valid setup and shows what is wrong otherwise. */
+    private void updateStart() {
+        String problem = validateInput();
+        start.setEnabled(problem == null);
+        start.setToolTipText(problem);
+        error.setText(problem == null ? " " : problem);
     }
 
     @Override

@@ -25,6 +25,15 @@ public interface HistoryRepository {
         return findAll();
     }
 
+    /**
+     * Keeps a result that could not be saved, to be written later (SRS FR-9.4).
+     *
+     * @return false if this repository cannot keep results for later
+     */
+    default boolean keepForLater(GameRecord record) {
+        return false;
+    }
+
     /** How many damaged rows the last {@link #findAll()} skipped (0 if none). */
     default int skippedRows() {
         return 0;

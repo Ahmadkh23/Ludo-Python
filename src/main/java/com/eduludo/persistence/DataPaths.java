@@ -40,6 +40,11 @@ public final class DataPaths {
         return base.resolve("history.csv");
     }
 
+    /** Results waiting to be written to the history (SRS FR-9.4). */
+    public Path pendingHistory() {
+        return base.resolve("history_pending.csv");
+    }
+
     public Path adminCredentials() {
         return base.resolve("admin.properties");
     }

@@ -249,15 +249,33 @@ public final class GameController implements GameListener, GamePanel.Actions {
         saved = true;
         view.setRollAllowed(false);
         GameRecord record = game.toRecord();
-        try {
-            history.save(record);
-        } catch (RuntimeException e) {
-            Dialogs.error(view, "The game could not be saved to the history:\n" + e.getMessage());
-        }
+        saveToHistory(record);
         discardResumedSave();
         boolean again = view.showGameOver(record);
         stop();
         exit.gameEnded(again);
+    }
+
+    /** SRS FR-9.4: on a write error the player can retry or keep the result for later; it is never lost silently. */
+    private void saveToHistory(GameRecord record) {
+        while (true) {
+            try {
+                history.save(record);
+                return;
+            } catch (RuntimeException e) {
+                if (Dialogs.retryHistory(view, e.getMessage())) {
+                    continue;
+                }
+                try {
+                    if (!history.keepForLater(record)) {
+                        Dialogs.error(view, "The game could not be saved to the history:\n" + e.getMessage());
+                    }
+                } catch (RuntimeException again) {
+                    Dialogs.error(view, "The result could not be kept for later either:\n" + again.getMessage());
+                }
+                return;
+            }
+        }
     }
 
     private void schedule(int delayMs, Runnable action) {

@@ -70,6 +70,8 @@ public final class Game {
     private List<Piece> opponentCandidates = List.of();
     private Surprise lastSurprise;
     private final List<Player> finishOrder = new ArrayList<>();
+    /** SRS FR-5.7: special squares each token has triggered during the current roll ("piece@row,col"). */
+    private final java.util.Set<String> triggeredThisRoll = new java.util.HashSet<>();
     /** When the game was first started (wall clock), for the history entry. */
     private long startedAt;
     /** Clock reading the timer counts from; moved forward when a saved game is resumed. */
@@ -397,6 +399,7 @@ public final class Game {
     /** Rolls the dice for the current player. */
     public DiceRoll roll() {
         requirePhase(Phase.WAITING_FOR_ROLL);
+        triggeredThisRoll.clear();
         Player player = currentPlayer();
         boolean bonus = bonusRollActive;
         int normal = normalDie.roll(rng);
@@ -546,6 +549,14 @@ public final class Game {
             Square square = squareOf(piece);
             if (!square.isProtected()) captureAt(piece, square.cell());
             if (piece.isFinished()) { onPieceFinished(piece); finishAction(); return; }
+            boolean special = square.type() == SquareType.QUESTION || square.type() == SquareType.SURPRISE;
+            if (squareEffects && special && !triggeredThisRoll.add(piece + "@" + square.cell().row() + ","
+                    + square.cell().col())) {
+                // FR-5.7: the same token triggers the same special square at most once per roll (no endless chains).
+                fire(GameEvent.Type.MOVED, piece + " is back on a square it already used this roll: no effect.");
+                finishAction();
+                return;
+            }
             if (squareEffects && square.type() == SquareType.QUESTION) {
                 if (questions == null) throw new IllegalStateException("No question provider configured");
                 pendingQuestion = questions.draw(square.questionLevel());
