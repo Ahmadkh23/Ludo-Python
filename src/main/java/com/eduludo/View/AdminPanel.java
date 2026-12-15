@@ -67,6 +67,9 @@ public final class AdminPanel extends JPanel {
     private final JLabel status = Theme.label(" ", Theme.BODY, Theme.MUTED);
     private final JTextField search = new JTextField(18);
     private final JComboBox<String> levelFilter = new JComboBox<>(new String[] {"All levels", "Easy", "Medium", "Hard"});
+    /** SRS FR-10.6: filter by topic. */
+    private final JComboBox<String> topicFilter = new JComboBox<>(new String[] {ALL_TOPICS});
+    private static final String ALL_TOPICS = "All topics";
     private final RoundButton undo = RoundButton.secondary("Undo");
     private final RoundButton redo = RoundButton.secondary("Redo");
     private transient Actions actions;
@@ -86,6 +89,7 @@ public final class AdminPanel extends JPanel {
         filters.add(Theme.label("Search:", Theme.BODY, Theme.MUTED));
         filters.add(search);
         filters.add(levelFilter);
+        filters.add(topicFilter);
         top.add(filters, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
@@ -141,6 +145,9 @@ public final class AdminPanel extends JPanel {
         };
         search.getDocument().addDocumentListener(dl);
         levelFilter.addActionListener(e -> applyFilter());
+        levelFilter.setName("levelFilter");
+        topicFilter.setName("topicFilter");
+        topicFilter.addActionListener(e -> applyFilter());
         search.setBackground(Theme.PANEL);
         search.setForeground(Theme.TEXT);
         search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),
@@ -252,6 +259,15 @@ public final class AdminPanel extends JPanel {
     public void setQuestions(List<Question> questions) {
         model.rows = new ArrayList<>(questions);
         model.fireTableDataChanged();
+        Object topic = topicFilter.getSelectedItem();
+        topicFilter.removeAllItems();
+        topicFilter.addItem(ALL_TOPICS);
+        questions.stream().map(Question::topic).filter(t -> !t.isEmpty()).distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER).forEach(topicFilter::addItem);
+        topicFilter.setSelectedItem(topic != null ? topic : ALL_TOPICS);
+        if (topicFilter.getSelectedIndex() < 0) {
+            topicFilter.setSelectedIndex(0);
+        }
         long easy = questions.stream().filter(q -> q.level() == QuestionLevel.EASY).count();
         long medium = questions.stream().filter(q -> q.level() == QuestionLevel.MEDIUM).count();
         long hard = questions.stream().filter(q -> q.level() == QuestionLevel.HARD).count();
@@ -278,6 +294,10 @@ public final class AdminPanel extends JPanel {
         if (lvl > 0) {
             String name = QuestionLevel.values()[lvl - 1].displayName();
             filters.add(RowFilter.regexFilter("^" + Pattern.quote(name) + "$", 1));
+        }
+        Object topic = topicFilter.getSelectedItem();
+        if (topic != null && !ALL_TOPICS.equals(topic)) {
+            filters.add(RowFilter.regexFilter("^" + Pattern.quote(topic.toString()) + "$", 2));
         }
         sorter.setRowFilter(filters.isEmpty() ? null : RowFilter.andFilter(filters));
     }

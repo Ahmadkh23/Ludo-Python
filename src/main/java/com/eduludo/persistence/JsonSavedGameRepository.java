@@ -95,6 +95,7 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
             seat.put("color", p.color().name());
             seat.put("computer", p.computer());
             seat.put("skipNextTurn", p.skipNextTurn());
+            seat.put("turnsToMiss", p.turnsToMiss());
             seat.put("positions", new ArrayList<Object>(p.positions()));
             players.add(seat);
         }
@@ -110,6 +111,7 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
             squares.add(m);
         }
         root.put("specialSquares", squares);
+        root.put("aiLevel", s.aiLevel().name());
         return root;
     }
 
@@ -124,7 +126,8 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
             }
             players.add(new GameSnapshot.PlayerState(string(seat.get("name")),
                     PlayerColor.valueOf(string(seat.get("color"))), bool(seat.get("computer")),
-                    bool(seat.get("skipNextTurn")), positions));
+                    bool(seat.get("skipNextTurn")), positions,
+                    seat.get("turnsToMiss") == null ? 0 : toInt(seat.get("turnsToMiss"))));
         }
         List<PlayerColor> finishOrder = new ArrayList<>();
         for (Object c : list(root.get("finishOrder"))) {
@@ -142,7 +145,8 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
                 toLong(root.get("startedAtMillis")), toLong(root.get("elapsedSeconds")),
                 toInt(root.get("currentPlayer")), toInt(root.get("consecutiveSixes")),
                 bool(root.get("extraTurnOwed")), bool(root.get("bonusRollPending")),
-                bool(root.get("bonusRollActive")), players, finishOrder, squares);
+                bool(root.get("bonusRollActive")), players, finishOrder, squares,
+                root.get("aiLevel") == null ? null : com.eduludo.Model.ai.AiLevel.valueOf(string(root.get("aiLevel"))));
     }
 
     private static Map<?, ?> map(Object o) {

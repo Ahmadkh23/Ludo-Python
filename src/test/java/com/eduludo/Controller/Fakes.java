@@ -52,7 +52,7 @@ final class Fakes {
         }
     }
 
-    /** The 42 questions shipped with the game. */
+    /** The questions shipped with the game. */
     static List<Question> defaultQuestions() {
         try (InputStream in = Fakes.class.getResourceAsStream("/com/eduludo/questions-default.json")) {
             return QuestionJson.fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8));

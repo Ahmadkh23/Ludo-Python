@@ -116,6 +116,18 @@ public class QuestionServiceTest {
     }
 
     @Test
+    void aLevelCannotGoBelowTenQuestions() throws IOException {
+        // SRS FR-10.5: 11 easy questions -> one may go, the 10th is kept.
+        QuestionService s = service(11, 15, 15);
+        s.delete(session, 1);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> s.delete(session, 2));
+        assertTrue(e.getMessage().contains("At least " + QuestionService.MIN_PER_LEVEL + " Easy"), e.getMessage());
+        assertThrows(IllegalStateException.class, () -> s.update(session, q(3, QuestionLevel.HARD)),
+                "moving an easy question to another level is refused too");
+        assertEquals(10, s.listAll(session).stream().filter(q -> q.level() == QuestionLevel.EASY).count());
+    }
+
+    @Test
     void invalidQuestionsAreRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Question(1, QuestionLevel.EASY, "t", " ", List.of("a", "b", "c", "d"), 0), "empty text");

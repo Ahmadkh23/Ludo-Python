@@ -75,7 +75,8 @@ class Iteration1CasesTest {
                     public void back() { back = true; }
                 });
                 names = find(panel, JTextField.class);
-                boxes = find(panel, JComboBox.class);
+                boxes = new ArrayList<>(find(panel, JComboBox.class));
+                boxes.removeIf(b -> "aiLevel".equals(b.getName())); // only players and colours
                 start = button(panel, "Start game");
             });
         }

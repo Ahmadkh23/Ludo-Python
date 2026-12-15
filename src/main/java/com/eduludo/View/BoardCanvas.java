@@ -549,10 +549,14 @@ public final class BoardCanvas extends JComponent {
             }
             case START -> {
                 glyph(g, "#", cx, cy, Theme.ownerSymbol(sq.owner()));
+                cornerLetter(g, sq.owner().displayName().substring(0, 1), sx, sy, Theme.dark(sq.owner()));
             }
             case ARROW -> drawArrow(g, board, sq, cx, cy);
             case QUESTION -> {
                 glyph(g, "?", cx, cy, Theme.PANEL);
+                if (sq.questionLevel() != null) {
+                    cornerLetter(g, sq.questionLevel().displayName().substring(0, 1), sx, sy, Theme.PANEL);
+                }
             }
             case SURPRISE -> {
                 // A single neutral diamond is the documented Surprise marker.
@@ -606,6 +610,23 @@ public final class BoardCanvas extends JComponent {
         double scale = cs * Theme.SYMBOL_SIZE_SCALE / Math.max(1, bounds.getHeight());
         AffineTransform transform = new AffineTransform();
         transform.translate(cx, cy);
+        transform.scale(scale, scale);
+        transform.translate(-bounds.getCenterX(), -bounds.getCenterY());
+        g.setColor(color);
+        g.fill(transform.createTransformedShape(outline));
+    }
+
+    /**
+     * NFR-08: a small letter in the lower-right corner of a square (R/G/Y/B on start squares, E/M/H on question
+     * squares), so the board can be read without telling the colours apart.
+     */
+    private void cornerLetter(Graphics2D g, String letter, double sx, double sy, Color color) {
+        Font font = Theme.BOARD_SYMBOL.deriveFont((float) (cs * 0.9));
+        Shape outline = font.createGlyphVector(g.getFontRenderContext(), letter).getOutline();
+        java.awt.geom.Rectangle2D bounds = outline.getBounds2D();
+        double scale = cs * 0.26 / Math.max(1, bounds.getHeight());
+        AffineTransform transform = new AffineTransform();
+        transform.translate(sx + cs * 0.80, sy + cs * 0.78);
         transform.scale(scale, scale);
         transform.translate(-bounds.getCenterX(), -bounds.getCenterY());
         g.setColor(color);

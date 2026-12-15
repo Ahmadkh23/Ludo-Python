@@ -31,16 +31,30 @@ import java.util.Objects;
  * @param players        every seat in turn order, with the position of each piece
  * @param finishOrder    colours of the players that already finished, in order
  * @param specialSquares the randomly placed SAFE, QUESTION and SURPRISE squares of this board
+ * @param aiLevel        strength of the computer players (Iteration 3); saves without it resume at Medium
  */
 public record GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
                            int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
                            boolean bonusRollActive, List<PlayerState> players, List<PlayerColor> finishOrder,
-                           List<SpecialSquare> specialSquares) {
+                           List<SpecialSquare> specialSquares, com.eduludo.Model.ai.AiLevel aiLevel) {
 
     public static final int CURRENT_VERSION = 1;
 
+    /** A snapshot with Medium computer players (the level of games saved before Iteration 3). */
+    public GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
+                        int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
+                        boolean bonusRollActive, List<PlayerState> players, List<PlayerColor> finishOrder,
+                        List<SpecialSquare> specialSquares) {
+        this(version, difficulty, startedAtMillis, elapsedSeconds, currentPlayer, consecutiveSixes, extraTurnOwed,
+                bonusRollPending, bonusRollActive, players, finishOrder, specialSquares,
+                com.eduludo.Model.ai.AiLevel.MEDIUM);
+    }
+
     public GameSnapshot {
         Objects.requireNonNull(difficulty, "difficulty");
+        if (aiLevel == null) {
+            aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;
+        }
         players = List.copyOf(players);
         finishOrder = List.copyOf(finishOrder);
         specialSquares = List.copyOf(specialSquares);
@@ -59,11 +73,25 @@ public record GameSnapshot(int version, Difficulty difficulty, long startedAtMil
      * One seat: who plays it and where its four pieces stand ({@link Piece#IN_CASTLE} = -1).
      *
      * @param skipNextTurn a surprise made this player lose their next turn
+     * @param turnsToMiss  how many turns the player still misses (Iteration 3: misses add up)
      */
     public record PlayerState(String name, PlayerColor color, boolean computer, boolean skipNextTurn,
-                              List<Integer> positions) {
+                              List<Integer> positions, int turnsToMiss) {
+
+        /** A seat that misses one turn when {@code skipNextTurn} is set (saves made before Iteration 3). */
+        public PlayerState(String name, PlayerColor color, boolean computer, boolean skipNextTurn,
+                           List<Integer> positions) {
+            this(name, color, computer, skipNextTurn, positions, skipNextTurn ? 1 : 0);
+        }
 
         public PlayerState {
+            if (turnsToMiss < 0) {
+                throw new IllegalArgumentException("Turns to miss cannot be negative");
+            }
+            if (skipNextTurn && turnsToMiss == 0) {
+                turnsToMiss = 1;
+            }
+            skipNextTurn = turnsToMiss > 0;
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(color, "color");
             positions = List.copyOf(positions);

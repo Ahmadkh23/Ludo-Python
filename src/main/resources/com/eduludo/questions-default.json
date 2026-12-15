@@ -544,5 +544,447 @@
       "The whole pipeline runs on a single thread; this makes ordering predictable but prevents stages from being reused."
     ],
     "correct": 1
+  },
+  {
+    "id": 43,
+    "level": "EASY",
+    "topic": "Waterfall model",
+    "text": "What is the main characteristic of the waterfall process model?",
+    "options": [
+      "Requirements, design, implementation and testing are done in iterations of two to four weeks.",
+      "Each phase is finished and signed off before the next one starts, so a late change of requirements is expensive.",
+      "Development starts with code, and the documentation is written only after the system is delivered.",
+      "The customer works next to the developers every day and decides the order of the work."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 44,
+    "level": "EASY",
+    "topic": "Agile Manifesto",
+    "text": "Which of the following is one of the four values of the Agile Manifesto?",
+    "options": [
+      "Processes and tools over individuals and interactions",
+      "Following a plan over responding to change",
+      "Working software over comprehensive documentation",
+      "Contract negotiation over customer collaboration"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 45,
+    "level": "MEDIUM",
+    "topic": "Scrum",
+    "text": "In Scrum, who is accountable for ordering the Product Backlog?",
+    "options": [
+      "The Product Owner",
+      "The Scrum Master",
+      "The Developers, by voting at the Sprint Planning",
+      "The stakeholders who pay for the product"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 46,
+    "level": "MEDIUM",
+    "topic": "Spiral model",
+    "text": "What distinguishes Boehm's spiral model from the other classic process models?",
+    "options": [
+      "It removes the need for a requirements phase.",
+      "It delivers the whole system in one release at the end of the project.",
+      "It uses only automated tests and no reviews.",
+      "Every loop of the spiral starts by identifying and resolving the main risks before the next part is built."
+    ],
+    "correct": 3
+  },
+  {
+    "id": 47,
+    "level": "MEDIUM",
+    "topic": "Kanban",
+    "text": "A Kanban team limits its \"In testing\" column to 3 items. What is the main purpose of this work-in-progress (WIP) limit?",
+    "options": [
+      "To make the testers work faster by giving them a target.",
+      "To show the bottleneck: when the column is full, people stop starting new work and help finish the items already there.",
+      "To fix the length of every iteration to three days.",
+      "To make sure that exactly three items are released every week."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 48,
+    "level": "HARD",
+    "topic": "Choosing a process",
+    "text": "A team builds the control software of a medical device. The requirements are stable and well understood, and a regulator must approve the documents of every phase. Which process fits best?",
+    "options": [
+      "Pure Scrum with no written documents, because working software is all that the regulator needs.",
+      "Code-and-fix, because the requirements are already known.",
+      "A plan-driven process (for example the V-model), because each phase produces documents that can be reviewed, verified and approved.",
+      "Kanban without phases, because a WIP limit replaces the approval of the regulator."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 49,
+    "level": "HARD",
+    "topic": "Definition of Done",
+    "text": "At the end of a Sprint one Product Backlog item does not meet the Definition of Done. What does the Scrum Guide say should happen to it?",
+    "options": [
+      "It is shown at the Sprint Review as done and finished in the next Sprint.",
+      "The Scrum Master marks it as done so that the Sprint goal is met.",
+      "The Sprint is extended by a few days until the item is done.",
+      "It is not released or presented as done; it returns to the Product Backlog for future consideration."
+    ],
+    "correct": 3
+  },
+  {
+    "id": 50,
+    "level": "EASY",
+    "topic": "Non-functional requirements",
+    "text": "\"The main menu shall appear within 5 seconds after the game is started.\" What kind of requirement is this?",
+    "options": [
+      "A non-functional (performance) requirement",
+      "A functional requirement",
+      "A domain requirement about the rules of Ludo",
+      "A design constraint about the programming language"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 51,
+    "level": "EASY",
+    "topic": "User stories",
+    "text": "Which sentence follows the usual user-story template?",
+    "options": [
+      "The system shall store each game in history.csv.",
+      "As a player, I want to resume a saved game so that I can finish it later.",
+      "The GameController calls GameSnapshot.restore().",
+      "History must be fast and easy to use."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 52,
+    "level": "MEDIUM",
+    "topic": "Requirements validation",
+    "text": "Which activity checks that the documented requirements describe what the customer really needs?",
+    "options": [
+      "Unit testing of the finished classes",
+      "Measuring the code coverage of the test suite",
+      "Requirements validation, for example a review of the SRS with the customer or a prototype",
+      "Refactoring the code before the release"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 53,
+    "level": "MEDIUM",
+    "topic": "Verifiable requirements",
+    "text": "A requirement says: \"The game should be fast.\" What is the main problem, and how should it be fixed?",
+    "options": [
+      "It is too technical; the word \"fast\" should be replaced by the name of a Java class.",
+      "It is not verifiable; it should state a measurable value, for example \"the board appears within 2 seconds on the reference computer\".",
+      "It is a functional requirement and should be moved to the design document.",
+      "It has no problem; testers can decide what \"fast\" means."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 54,
+    "level": "MEDIUM",
+    "topic": "Requirements elicitation",
+    "text": "Teachers find it hard to explain how they choose quiz questions during a lesson. Which elicitation technique helps most to discover this hidden (tacit) knowledge?",
+    "options": [
+      "Sending a long questionnaire by e-mail",
+      "Reading the code of an older quiz program",
+      "Asking the developers to guess",
+      "Observing teachers in real lessons (ethnography/observation)"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 55,
+    "level": "HARD",
+    "topic": "MoSCoW prioritisation",
+    "text": "In MoSCoW prioritisation a requirement is marked \"W\". What does that mean for the current release?",
+    "options": [
+      "It will be done first because it is the most wanted.",
+      "It is a wish of the developers that the customer has not seen.",
+      "The team agrees it is out of scope for this release (\"Won't have this time\"), though it may come later.",
+      "It must be done, or the release fails."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 56,
+    "level": "HARD",
+    "topic": "Requirements traceability",
+    "text": "Why does a team keep a traceability matrix that links each requirement to its design elements and tests?",
+    "options": [
+      "So that when a requirement changes the team can find every design part and test that must change too (impact analysis).",
+      "So that the code compiles faster.",
+      "Because it replaces the need to write tests.",
+      "So that requirements can be written after the code."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 57,
+    "level": "EASY",
+    "topic": "Software reviews",
+    "text": "What is the main purpose of a code review?",
+    "options": [
+      "To grade the author's performance",
+      "To find defects and improvement points early, before they reach testing or the users",
+      "To replace all testing",
+      "To decide the salary of the team members"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 58,
+    "level": "EASY",
+    "topic": "Walkthrough",
+    "text": "In which type of review does the author lead the participants through the document or code and explain it?",
+    "options": [
+      "A walkthrough",
+      "A formal audit by an external body",
+      "A load test",
+      "A regression test run"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 59,
+    "level": "MEDIUM",
+    "topic": "Inspection roles",
+    "text": "In a formal (Fagan) inspection, who plans the inspection, leads the meeting and makes sure the process is followed?",
+    "options": [
+      "The author of the code",
+      "The project's customer",
+      "The newest member of the team",
+      "The moderator"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 60,
+    "level": "MEDIUM",
+    "topic": "Reviews and testing",
+    "text": "Why can inspections find some defects that testing finds late or not at all?",
+    "options": [
+      "Because inspections run the program faster than tests do.",
+      "Because inspections need no people.",
+      "Because inspections can check requirements and designs before any code runs, and one defect does not hide another as can happen in a test run.",
+      "Because inspections prove that the program has no defects."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 61,
+    "level": "HARD",
+    "topic": "Inspection process",
+    "text": "What happens in the individual preparation stage of a formal inspection?",
+    "options": [
+      "The author fixes all the defects found in the meeting.",
+      "Each inspector studies the material alone before the meeting, usually with a checklist, and notes possible defects.",
+      "The team runs the unit tests and records the coverage.",
+      "The moderator sends the code to the customer for approval."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 62,
+    "level": "HARD",
+    "topic": "Review rate",
+    "text": "A team reviewed 2,000 lines of code in one hour and found no defects. What is the most reasonable conclusion?",
+    "options": [
+      "The code is very likely defect-free.",
+      "The reviewers were experts, so the result can be trusted.",
+      "The team should skip testing for this code.",
+      "The review rate was far too fast to be effective, so the result says little about the quality of the code."
+    ],
+    "correct": 3
+  },
+  {
+    "id": 63,
+    "level": "EASY",
+    "topic": "Black-box testing",
+    "text": "What is black-box testing based on?",
+    "options": [
+      "The specification of the behaviour, without looking at the code",
+      "The internal structure of the code, such as its branches",
+      "The number of developers in the team",
+      "The speed of the build server"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 64,
+    "level": "EASY",
+    "topic": "Unit testing",
+    "text": "What does a unit test check?",
+    "options": [
+      "The whole system installed on the customer's computer",
+      "One small unit, such as a single class or method, in isolation from the rest of the system",
+      "Whether the users like the colours of the screens",
+      "The performance of the network"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 65,
+    "level": "MEDIUM",
+    "topic": "Equivalence partitioning",
+    "text": "A player name must have 1 to 20 characters. Which set of name lengths covers each equivalence class exactly once?",
+    "options": [
+      "1 and 20",
+      "10, 11 and 12",
+      "0, 10 and 25",
+      "0 and 21"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 66,
+    "level": "MEDIUM",
+    "topic": "Boundary value analysis",
+    "text": "For the same rule (1 to 20 characters), which name lengths does two-value boundary value analysis test?",
+    "options": [
+      "1, 10 and 20",
+      "0, 1, 20 and 21",
+      "5 and 15",
+      "-1 and 100"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 67,
+    "level": "MEDIUM",
+    "topic": "Statement and branch coverage",
+    "text": "The code is: if (x > 0) { y = 1; }  One test runs it with x = 5. Which coverage does this single test give?",
+    "options": [
+      "100% statement coverage and 50% branch coverage",
+      "50% statement coverage and 100% branch coverage",
+      "100% statement coverage and 100% branch coverage",
+      "0% statement coverage"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 68,
+    "level": "HARD",
+    "topic": "Integration testing",
+    "text": "In top-down integration testing, the high-level modules are tested first. What replaces the lower-level modules that are not ready yet?",
+    "options": [
+      "Drivers",
+      "The final users",
+      "Stubs that return fixed answers in place of the missing modules",
+      "Nothing; the tests wait until all modules are ready"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 69,
+    "level": "HARD",
+    "topic": "Cyclomatic complexity",
+    "text": "A method contains exactly two separate if statements without else, one after the other, and no loops. What is its cyclomatic complexity V(G)?",
+    "options": [
+      "1",
+      "2",
+      "4",
+      "3"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 70,
+    "level": "EASY",
+    "topic": "Corrective maintenance",
+    "text": "Players report that the game crashes when a saved game is resumed. Fixing this is which type of maintenance?",
+    "options": [
+      "Corrective maintenance",
+      "Adaptive maintenance",
+      "Perfective maintenance",
+      "Preventive maintenance"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 71,
+    "level": "EASY",
+    "topic": "Refactoring",
+    "text": "What is refactoring?",
+    "options": [
+      "Adding a new feature that the users asked for",
+      "Changing the internal structure of the code to make it easier to understand and change, without changing its external behaviour",
+      "Rewriting the program in another language",
+      "Deleting all the tests"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 72,
+    "level": "MEDIUM",
+    "topic": "Adaptive maintenance",
+    "text": "The game must keep working on a new Java version and a new Windows release, with no new features. Which type of maintenance is this?",
+    "options": [
+      "Corrective",
+      "Perfective",
+      "Adaptive",
+      "Emergency"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 73,
+    "level": "MEDIUM",
+    "topic": "Perfective maintenance",
+    "text": "After the release, users ask for a statistics screen and faster loading of the history. Doing this is mainly which type of maintenance?",
+    "options": [
+      "Perfective",
+      "Corrective",
+      "Adaptive",
+      "Preventive"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 74,
+    "level": "MEDIUM",
+    "topic": "Technical debt",
+    "text": "What does \"technical debt\" describe?",
+    "options": [
+      "The money a company still owes for its software licences",
+      "The number of open bug reports",
+      "The time testers spend on regression tests",
+      "The extra future work caused by choosing a quick solution now instead of a better one"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 75,
+    "level": "HARD",
+    "topic": "Laws of software evolution",
+    "text": "According to Lehman's laws, what happens to the structure of a system that is used in the real world and keeps being changed?",
+    "options": [
+      "Its complexity increases, unless work is done to maintain or reduce it.",
+      "It becomes simpler with every release.",
+      "It stops needing changes after the first year.",
+      "Its size always stays the same."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 76,
+    "level": "HARD",
+    "topic": "Changing legacy code",
+    "text": "You must change an old class that has no tests. What is the safest first step?",
+    "options": [
+      "Rewrite the whole class from scratch in one step.",
+      "Change the code directly and ask the users to report problems.",
+      "Delete the parts of the class you do not understand.",
+      "Write tests that capture what the class does now (characterization tests), then change it in small steps."
+    ],
+    "correct": 3
   }
 ]

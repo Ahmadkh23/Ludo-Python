@@ -21,12 +21,15 @@ import java.util.Random;
  *       don't repeat until every question of that level has been used.</li>
  *   <li>Viewing the full bank (with the answers) and adding, editing or deleting questions need a valid
  *       {@link AdminSession}. The check is done here in the service layer, so the UI can't skip it.</li>
- *   <li>The bank must keep at least {@value #MIN_TOTAL} questions and at least one question per level.</li>
+ *   <li>The bank must keep at least {@value #MIN_TOTAL} questions and at least {@value #MIN_PER_LEVEL} questions
+ *       of each level (a change that would go below is refused).</li>
  * </ul>
  */
 public final class QuestionService implements QuestionProvider, com.eduludo.security.BankOwner {
 
     public static final int MIN_TOTAL = 30;
+    /** SRS FR-10.5: an admin change may not leave fewer than 10 questions of a level. */
+    public static final int MIN_PER_LEVEL = 10;
 
     private final QuestionRepository repository;
     private final AuthService auth;
@@ -166,8 +169,10 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
 
     private void checkLevelsStillCovered(List<Question> list) {
         for (QuestionLevel l : QuestionLevel.values()) {
-            if (list.stream().noneMatch(q -> q.level() == l)) {
-                throw new IllegalStateException("At least one " + l.displayName() + " question must remain.");
+            long left = list.stream().filter(q -> q.level() == l).count();
+            if (left < MIN_PER_LEVEL && left < questions.stream().filter(q -> q.level() == l).count()) {
+                throw new IllegalStateException("At least " + MIN_PER_LEVEL + " " + l.displayName()
+                        + " questions must remain (there would be " + left + ").");
             }
         }
     }

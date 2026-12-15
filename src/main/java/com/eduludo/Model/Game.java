@@ -54,6 +54,7 @@ public final class Game {
     private final QuestionProvider questions;
     private final Random rng;
     private final LongSupplier clock;
+    private final com.eduludo.Model.ai.AiLevel aiLevel;
     private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
 
     private int currentIndex;
@@ -84,11 +85,15 @@ public final class Game {
         this.questions = b.questions;
         this.rng = b.rng;
         this.clock = b.clock;
+        this.aiLevel = b.aiLevel;
         List<Player> list = new ArrayList<>();
         for (PlayerSpec spec : b.specs) {
             list.add(new Player(spec.name(), spec.color(), spec.computer(), board.finishIndex()));
         }
         this.players = Collections.unmodifiableList(list);
+        if (b.randomFirstPlayer && !list.isEmpty()) {
+            this.currentIndex = rng.nextInt(list.size()); // SRS FR-1.6: the first player is drawn at random
+        }
         this.startedAt = clock.getAsLong();
         this.timeOrigin = startedAt;
     }
@@ -97,6 +102,11 @@ public final class Game {
 
     public Board board() {
         return board;
+    }
+
+    /** Strength of the computer players of this game (SRS FR-1.5). */
+    public com.eduludo.Model.ai.AiLevel aiLevel() {
+        return aiLevel;
     }
 
     public Difficulty difficulty() {
@@ -281,7 +291,8 @@ public final class Game {
             for (Piece piece : p.pieces()) {
                 positions.add(piece.position());
             }
-            seats.add(new GameSnapshot.PlayerState(p.name(), p.color(), p.isComputer(), p.isSkipNextTurn(), positions));
+            seats.add(new GameSnapshot.PlayerState(p.name(), p.color(), p.isComputer(), p.isSkipNextTurn(), positions,
+                    p.turnsToMiss()));
         }
         List<GameSnapshot.SpecialSquare> special = new ArrayList<>();
         for (Square s : board.squares()) {
@@ -291,7 +302,7 @@ public final class Game {
         }
         return new GameSnapshot(GameSnapshot.CURRENT_VERSION, difficulty(), startedAt, elapsedSeconds(), currentIndex,
                 consecutiveSixes, extraTurnOwed, bonusRollPending, bonusRollActive, seats,
-                finishOrder.stream().map(Player::color).toList(), special);
+                finishOrder.stream().map(Player::color).toList(), special, aiLevel);
     }
 
     /**
@@ -308,6 +319,7 @@ public final class Game {
                 .board(BoardFactory.restore(snapshot.difficulty(), snapshot.specialSquares()))
                 .questions(questions)
                 .random(rng)
+                .aiLevel(snapshot.aiLevel())
                 .clock(clock);
         for (GameSnapshot.PlayerState seat : snapshot.players()) {
             builder.addPlayer(seat.name(), seat.color(), seat.computer());
@@ -319,7 +331,7 @@ public final class Game {
             if (player.color() != seat.color()) {
                 throw new IllegalArgumentException("The saved players are not in seating order");
             }
-            player.setSkipNextTurn(seat.skipNextTurn());
+            player.setTurnsToMiss(seat.turnsToMiss());
             for (int n = 0; n < Player.PIECES_PER_PLAYER; n++) {
                 player.pieces().get(n).setPosition(seat.positions().get(n));
             }
@@ -671,15 +683,17 @@ public final class Game {
         options = List.of();
         int n = players.size();
         int idx = currentIndex;
-        for (int i = 0; i < 2 * n; i++) {
+        int bound = n * (2 + players.stream().mapToInt(Player::turnsToMiss).sum());
+        for (int i = 0; i < bound; i++) {
             idx = (idx + 1) % n;
             Player candidate = players.get(idx);
             if (candidate.hasFinished()) {
                 continue;
             }
             if (candidate.isSkipNextTurn()) {
-                candidate.setSkipNextTurn(false);
-                fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn.");
+                candidate.missTurn();
+                fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn"
+                        + (candidate.isSkipNextTurn() ? " (" + candidate.turnsToMiss() + " more to miss)." : "."));
                 continue;
             }
             currentIndex = idx;
@@ -711,7 +725,7 @@ public final class Game {
     }
 
     void surpriseLoseNextTurn(Player player) {
-        player.setSkipNextTurn(true);
+        player.addTurnToMiss();
     }
 
     void surpriseGrantBonusRoll() {
@@ -780,10 +794,24 @@ public final class Game {
         private DiceStrategy normalDie;
         private DiceStrategy multiplierDie;
         private boolean multiplierDieSet;
+        private com.eduludo.Model.ai.AiLevel aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;
+        private boolean randomFirstPlayer;
         private DiceStrategy bonusDie;
 
         public Builder difficulty(Difficulty difficulty) {
             this.difficulty = Objects.requireNonNull(difficulty);
+            return this;
+        }
+
+        /** Draws the first player at random (SRS FR-1.6); without it the first seat starts, as in the tests. */
+        public Builder randomFirstPlayer() {
+            this.randomFirstPlayer = true;
+            return this;
+        }
+
+        /** Strength of the computer players; Medium when not set. */
+        public Builder aiLevel(com.eduludo.Model.ai.AiLevel aiLevel) {
+            this.aiLevel = Objects.requireNonNull(aiLevel);
             return this;
         }
 

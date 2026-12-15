@@ -78,6 +78,9 @@ class AdminControllerTest {
                 ? new char[][] {PASSWORD.clone(), PASSWORD.clone()} : new char[][] {PASSWORD.clone()}) == null;
     }
 
+    /** The number of questions shipped with the game. */
+    private static final int BUILT_IN = Fakes.defaultQuestions().size();
+
     private int total() {
         return questions.countByLevel().values().stream().mapToInt(Integer::intValue).sum();
     }
@@ -114,19 +117,19 @@ class AdminControllerTest {
         Question q12 = question(12);
         prompts.confirmAnswers.add(true);
         onEdt(() -> admin.delete(q12));
-        assertEquals(41, total(), "deleted");
+        assertEquals(BUILT_IN - 1, total(), "deleted");
 
         onEdt(admin::undo);
-        assertEquals(42, total(), "undo puts it back");
+        assertEquals(BUILT_IN, total(), "undo puts it back");
         assertEquals(q12, question(12), "with its own number and text");
 
         onEdt(admin::redo);
-        assertEquals(41, total(), "redo deletes it again");
+        assertEquals(BUILT_IN - 1, total(), "redo deletes it again");
 
         onEdt(admin::logout);
         assertEquals(1, backToStart, "back to the main menu");
         onEdt(admin::undo);
-        assertEquals(41, total(), "the history is cleared at logout");
+        assertEquals(BUILT_IN - 1, total(), "the history is cleared at logout");
         assertTrue(prompts.shown.stream().noneMatch(s -> s.startsWith("error")), prompts.shown.toString());
     }
 
@@ -135,7 +138,7 @@ class AdminControllerTest {
         onEdt(admin::open);
         prompts.confirmAnswers.add(false);
         onEdt(() -> admin.delete(question(3)));
-        assertEquals(42, total());
+        assertEquals(BUILT_IN, total());
     }
 
     @Test
@@ -144,7 +147,7 @@ class AdminControllerTest {
         prompts.editorAnswers.add(new Question(0, QuestionLevel.HARD, "Scrum", "Who owns the backlog?",
                 List.of("PO", "SM", "Team", "Customer"), 0));
         onEdt(admin::add);
-        assertEquals(43, total(), "added");
+        assertEquals(BUILT_IN + 1, total(), "added");
 
         Question old = question(5);
         Question changed = new Question(5, old.level(), old.topic(), "Changed text?", old.options(), old.correctIndex());
@@ -155,14 +158,14 @@ class AdminControllerTest {
         onEdt(admin::undo);
         assertEquals(old.text(), question(5).text(), "edit undone");
         onEdt(admin::undo);
-        assertEquals(42, total(), "add undone");
+        assertEquals(BUILT_IN, total(), "add undone");
     }
 
     @Test
     void aCancelledEditorChangesNothing() {
         onEdt(admin::open);
         onEdt(admin::add); // the editor returns null: cancelled
-        assertEquals(42, total());
+        assertEquals(BUILT_IN, total());
     }
 
     @Test
@@ -193,7 +196,7 @@ class AdminControllerTest {
         onEdt(() -> admin.delete(question(7)));
         assertTrue(prompts.shown.stream().anyMatch(s -> s.contains("Please log in again")), prompts.shown.toString());
         assertEquals(1, backToStart);
-        assertEquals(42, total(), "nothing changed without a valid session");
+        assertEquals(BUILT_IN, total(), "nothing changed without a valid session");
     }
 
     @Test
@@ -226,12 +229,12 @@ class AdminControllerTest {
         prompts.confirmAnswers.add(false);
         onEdt(admin::open);
         assertTrue(prompts.last().startsWith("confirm: The admin password file was deleted"), prompts.last());
-        assertEquals(43, total(), "nothing changed when the reset is refused");
+        assertEquals(BUILT_IN + 1, total(), "nothing changed when the reset is refused");
         assertFalse(auth.isConfigured());
 
         prompts.confirmAnswers.add(true);
         onEdt(admin::open);
-        assertEquals(42, total(), "only the original questions are available to the new admin");
+        assertEquals(BUILT_IN, total(), "only the original questions are available to the new admin");
         assertTrue(bank.stored.stream().noneMatch(q -> q.text().equals("Secret question?")));
         assertTrue(auth.isConfigured(), "new password set");
         assertNotEquals(firstOwner, bank.owner, "the bank belongs to the new admin");

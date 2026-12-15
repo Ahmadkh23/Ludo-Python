@@ -47,17 +47,20 @@ public class ComputerPlayerTest {
 
     @Test
     void computerAnswersMatchTheConfiguredAccuracy() {
-        ComputerPlayer ai = new ComputerPlayer(new Random(9));
-        Question easy = new Question(1, QuestionLevel.EASY, "t", "q", List.of("a", "b", "c", "d"), 2);
-        int correct = 0;
-        for (int i = 0; i < 10_000; i++) {
-            int a = ai.chooseAnswer(easy);
-            assertTrue(a >= 0 && a < 4, "valid answer index");
-            if (a == 2) {
-                correct++;
+        Question q = new Question(1, QuestionLevel.HARD, "t", "q", List.of("a", "b", "c", "d"), 2);
+        for (AiLevel level : AiLevel.values()) {
+            ComputerPlayer ai = new ComputerPlayer(new Random(9), level);
+            int correct = 0;
+            for (int i = 0; i < 10_000; i++) {
+                int a = ai.chooseAnswer(q);
+                assertTrue(a >= 0 && a < 4, "valid answer index");
+                if (a == 2) {
+                    correct++;
+                }
             }
+            assertEquals(level.answerAccuracy() * 100, correct / 100.0, 2.0,
+                    level + " answers about " + level.answerAccuracy() * 100 + "% correctly (SRS FR-5.8)");
         }
-        assertTrue(Math.abs(correct / 100.0 - 80) < 2, "about 80% correct on easy questions");
     }
 }
 

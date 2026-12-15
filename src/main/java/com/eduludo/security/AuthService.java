@@ -33,8 +33,14 @@ public final class AuthService {
 
     public static final int MAX_ATTEMPTS = 5;
     public static final Duration LOCKOUT = Duration.ofSeconds(60);
+    /** SRS FR-10.3: an admin session ends after 5 minutes without any admin action. */
+    public static final Duration IDLE_TIMEOUT = Duration.ofMinutes(5);
+    /** A session never lasts longer than this, even while it is in use. */
     public static final Duration SESSION_TTL = Duration.ofMinutes(15);
     public static final int MIN_PASSWORD_LENGTH = 8;
+    /** SRS FR-10.2: at most 64 characters. */
+    public static final int MAX_PASSWORD_LENGTH = 64;
+    private final Map<String, Instant> lastUse = new HashMap<>();
 
     private final Path credentialsFile;
     private final Clock clock;
@@ -76,6 +82,9 @@ public final class AuthService {
     public static String validateNewPassword(char[] password) {
         if (password == null || password.length < MIN_PASSWORD_LENGTH) {
             return "The password must have at least " + MIN_PASSWORD_LENGTH + " characters.";
+        }
+        if (password.length > MAX_PASSWORD_LENGTH) {
+            return "The password can have at most " + MAX_PASSWORD_LENGTH + " characters.";
         }
         boolean letter = false;
         boolean digit = false;
@@ -156,6 +165,7 @@ public final class AuthService {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
         Instant expires = now.plus(SESSION_TTL);
         sessions.put(token, expires);
+        lastUse.put(token, now);
         return new AdminSession(token, expires);
     }
 
@@ -167,10 +177,14 @@ public final class AuthService {
         if (expires == null) {
             return false;
         }
-        if (!clock.instant().isBefore(expires)) {
+        Instant now = clock.instant();
+        Instant used = lastUse.getOrDefault(session.token(), now);
+        if (!now.isBefore(expires) || !now.isBefore(used.plus(IDLE_TIMEOUT))) {
             sessions.remove(session.token());
+            lastUse.remove(session.token());
             return false;
         }
+        lastUse.put(session.token(), now); // every admin action keeps the session alive
         return true;
     }
 
@@ -184,6 +198,7 @@ public final class AuthService {
     public synchronized void logout(AdminSession session) {
         if (session != null) {
             sessions.remove(session.token());
+            lastUse.remove(session.token());
         }
     }
 

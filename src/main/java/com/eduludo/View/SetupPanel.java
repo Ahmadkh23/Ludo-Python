@@ -3,6 +3,7 @@ package com.eduludo.View;
 import com.eduludo.Model.Difficulty;
 import com.eduludo.Model.Game;
 import com.eduludo.Model.PlayerColor;
+import com.eduludo.Model.ai.AiLevel;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -46,11 +47,17 @@ public final class SetupPanel extends JPanel {
     public interface Actions {
         void startGame(Difficulty difficulty, List<Game.PlayerSpec> players);
 
+        /** Starts a game whose computer players play at the given strength (SRS FR-1.5). */
+        default void startGame(Difficulty difficulty, AiLevel aiLevel, List<Game.PlayerSpec> players) {
+            startGame(difficulty, players);
+        }
+
         void back();
     }
 
     private final JComboBox<Integer> count = new JComboBox<>(new Integer[] {2, 3, 4});
     private final JRadioButton[] levels = new JRadioButton[Difficulty.values().length];
+    private final JComboBox<AiLevel> aiLevel = new JComboBox<>(AiLevel.values());
     private final JTextField[] names = new JTextField[4];
     private final transient List<JComboBox<PlayerColor>> colors = new ArrayList<>();
     private final JCheckBox[] computer = new JCheckBox[4];
@@ -134,6 +141,19 @@ public final class SetupPanel extends JPanel {
 
         gc.gridx = 0;
         gc.gridy++;
+        gc.anchor = GridBagConstraints.WEST;
+        form.add(Theme.label("Computer level", Theme.BODY_BOLD, Theme.TEXT), gc);
+        gc.gridx = 1;
+        aiLevel.setSelectedItem(AiLevel.MEDIUM);
+        aiLevel.setName("aiLevel");
+        aiLevel.setBackground(Theme.PANEL);
+        aiLevel.setForeground(Theme.TEXT);
+        aiLevel.setToolTipText("Easy: random moves, 50% correct answers. Medium: simple priorities, 70%. "
+                + "Hard: scores every move, 90%.");
+        form.add(aiLevel, gc);
+
+        gc.gridx = 0;
+        gc.gridy++;
         gc.gridwidth = 2;
         gc.fill = GridBagConstraints.HORIZONTAL;
         JPanel table = new JPanel(new GridLayout(0, 1, 0, 7));
@@ -160,6 +180,9 @@ public final class SetupPanel extends JPanel {
             computer[i].setForeground(Theme.TEXT);
             computer[i].setFont(Theme.SMALL);
             computer[i].setOpaque(false);
+            int seat = i;
+            computer[i].addActionListener(e -> nameComputerSeat(seat));
+            cb.addActionListener(e -> nameComputerSeat(seat));
             rows[i] = row(names[i], cb, computer[i]);
             rows[i].setBackground(i % 2 == 0 ? Theme.PANEL : Theme.SETUP_ALTERNATE);
             rows[i].setBorder(BorderFactory.createCompoundBorder(
@@ -188,14 +211,14 @@ public final class SetupPanel extends JPanel {
                 return;
             }
             error.setText(" ");
-            actions.startGame(selectedDifficulty(), players());
+            actions.startGame(selectedDifficulty(), (AiLevel) aiLevel.getSelectedItem(), players());
         });
         buttons.add(back);
         buttons.add(start);
         south.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         south.add(buttons, BorderLayout.EAST);
         card.add(south, BorderLayout.SOUTH);
-        card.setPreferredSize(new Dimension(680, 540));
+        card.setPreferredSize(new Dimension(680, 580));
         add(card);
         updateRows();
     }
@@ -232,6 +255,23 @@ public final class SetupPanel extends JPanel {
             colors.get(i).setEnabled(on);
             computer[i].setEnabled(on);
         }
+    }
+
+    /** SRS FR-1.2: a computer seat is called "Computer-&lt;Colour&gt;"; unticking gives back an editable name. */
+    private void nameComputerSeat(int seat) {
+        boolean ai = computer[seat].isSelected();
+        String current = names[seat].getText().strip();
+        if (ai) {
+            names[seat].setText(computerName((PlayerColor) colors.get(seat).getSelectedItem()));
+        } else if (current.startsWith("Computer-")) {
+            names[seat].setText("Player " + (seat + 1));
+        }
+        names[seat].setEditable(!ai);
+    }
+
+    /** The name of a computer seat, for example "Computer-Red". */
+    public static String computerName(PlayerColor color) {
+        return "Computer-" + color.displayName();
     }
 
     private Difficulty selectedDifficulty() {
@@ -276,13 +316,15 @@ public final class SetupPanel extends JPanel {
     }
 
     /** Restores the previous setup (used by "Play again"). */
-    public void prefill(Difficulty difficulty, List<Game.PlayerSpec> players) {
+    public void prefill(Difficulty difficulty, AiLevel computerLevel, List<Game.PlayerSpec> players) {
         levels[difficulty.ordinal()].setSelected(true);
+        aiLevel.setSelectedItem(computerLevel);
         count.setSelectedItem(players.size());
         for (int i = 0; i < players.size(); i++) {
             names[i].setText(players.get(i).name());
             colors.get(i).setSelectedItem(players.get(i).color());
             computer[i].setSelected(players.get(i).computer());
+            names[i].setEditable(!players.get(i).computer());
         }
         updateRows();
     }

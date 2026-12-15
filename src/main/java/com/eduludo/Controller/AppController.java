@@ -5,6 +5,7 @@ import com.eduludo.Model.Game;
 import com.eduludo.Model.GameRecord;
 import com.eduludo.Model.GameSnapshot;
 import com.eduludo.Model.QuestionLevel;
+import com.eduludo.Model.ai.AiLevel;
 import com.eduludo.Model.ai.ComputerPlayer;
 import com.eduludo.persistence.HistoryRepository;
 import com.eduludo.persistence.SavedGameRepository;
@@ -55,6 +56,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     private final Random random = new SecureRandom();
     private GameController current;
     private Difficulty lastDifficulty;
+    private AiLevel lastAiLevel = AiLevel.MEDIUM;
     private List<Game.PlayerSpec> lastPlayers;
     /** The statistics tables per level filter (null = all levels). */
     private final Map<Difficulty, List<ReportTableAdapter<?>>> adapters = new java.util.HashMap<>();
@@ -152,6 +154,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         // The save is kept while the resumed game is played (a crash does not lose it); GameController removes it
         // when the game ends or the player leaves it without saving again.
         lastDifficulty = snapshot.difficulty();
+        lastAiLevel = snapshot.aiLevel();
         lastPlayers = snapshot.players().stream()
                 .map(p -> new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();
         play(game);
@@ -233,9 +236,15 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     @Override
     public void startGame(Difficulty difficulty, List<Game.PlayerSpec> players) {
+        startGame(difficulty, lastAiLevel, players);
+    }
+
+    @Override
+    public void startGame(Difficulty difficulty, AiLevel aiLevel, List<Game.PlayerSpec> players) {
         Game game;
         try {
-            Game.Builder builder = Game.builder().difficulty(difficulty).questions(questions).random(random);
+            Game.Builder builder = Game.builder().difficulty(difficulty).aiLevel(aiLevel).questions(questions)
+                    .random(random).randomFirstPlayer();
             for (Game.PlayerSpec p : players) {
                 builder.addPlayer(p.name(), p.color(), p.computer());
             }
@@ -245,12 +254,13 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
             return;
         }
         lastDifficulty = difficulty;
+        lastAiLevel = aiLevel;
         lastPlayers = List.copyOf(players);
         play(game);
     }
 
     private void play(Game game) {
-        current = new GameController(game, gamePanel, new ComputerPlayer(random), history, savedGames, this);
+        current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this);
         frame.show(MainFrame.GAME);
         current.start();
     }
@@ -266,8 +276,8 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     public void gameEnded(boolean playAgain) {
         current = null;
         if (playAgain) {
-            setupPanel.prefill(lastDifficulty, lastPlayers);
-            startGame(lastDifficulty, lastPlayers);
+            setupPanel.prefill(lastDifficulty, lastAiLevel, lastPlayers);
+            startGame(lastDifficulty, lastAiLevel, lastPlayers);
         } else {
             showStart();
         }

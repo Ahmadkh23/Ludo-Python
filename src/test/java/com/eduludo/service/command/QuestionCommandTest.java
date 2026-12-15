@@ -120,19 +120,19 @@ class QuestionCommandTest {
 
     @Test
     void aRefusedChangeIsNotRecordedAndAFailedUndoKeepsTheStacks() {
-        // The bank keeps at least 30 questions: deleting 3 of 33 works, the 4th is refused.
-        for (int id = 1; id <= 3; id++) {
+        // The bank keeps at least 30 questions: deleting one of each level (33 -> 30) works, a 4th is refused.
+        for (int id : new int[] {1, 12, 23}) {
             history.execute(new DeleteQuestionCommand(bank, login, bank.find(session, id)));
         }
-        Question fourth = bank.find(session, 4);
+        Question fourth = bank.find(session, 2);
         assertThrows(IllegalStateException.class,
                 () -> history.execute(new DeleteQuestionCommand(bank, login, fourth)), "bank rule still applies");
-        assertEquals("delete question #3", history.undoDescription(), "the refused delete was not recorded");
+        assertEquals("delete question #23", history.undoDescription(), "the refused delete was not recorded");
 
-        // Someone re-created #3 meanwhile: undoing the delete must fail without losing the history.
-        bank.restore(session, q(3, QuestionLevel.EASY, "again"));
+        // Someone re-created #23 meanwhile: undoing the delete must fail without losing the history.
+        bank.restore(session, q(23, QuestionLevel.HARD, "again"));
         assertThrows(IllegalStateException.class, history::undo, "cannot restore over an existing question");
-        assertEquals("delete question #3", history.undoDescription(), "still on the undo stack");
+        assertEquals("delete question #23", history.undoDescription(), "still on the undo stack");
         assertFalse(history.canRedo(), "nothing moved to redo");
     }
 
