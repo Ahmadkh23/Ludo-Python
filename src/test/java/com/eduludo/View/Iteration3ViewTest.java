@@ -130,6 +130,8 @@ class Iteration3ViewTest {
             names.get(0).setText(" ");
             assertFalse(start.isEnabled(), "blank name");
             assertEquals("Every player needs a name.", start.getToolTipText());
+            names.get(0).setText("ABCDEFGHIJKLMNOPQRSTU"); // 21 characters
+            assertEquals(20, names.get(0).getText().length(), "FR-1.2 the name field takes at most 20 characters");
             names.get(0).setText("player 2");
             assertFalse(start.isEnabled(), "same name as player 2, ignoring case");
             names.get(0).setText("Dana,Levi");
@@ -187,7 +189,7 @@ class Iteration3ViewTest {
         SetupPanel[] panel = new SetupPanel[1];
         onEdt(() -> {
             panel[0] = new SetupPanel(actions);
-            // 4 seats use Red, Green, Yellow and Blue: Blue is taken by seat 4, so Dana keeps Red
+            // 4 seats use Red, Green, Yellow and Blue: Blue is taken by seat 4, so seat 1 gets the first free colour (Red)
             find(panel[0], JTextField.class).get(0).setText("dana");
             panel[0].applyProfileColour(actions, 0);
             assertEquals(PlayerColor.RED, colourOfSeat1(panel[0]), "the preferred colour is used by another seat");
@@ -198,6 +200,112 @@ class Iteration3ViewTest {
         onEdt(() -> {
             assertEquals(PlayerColor.BLUE, colourOfSeat1(panel[0]), "seat 1 now uses Dana's colour");
         });
+    }
+
+    @Test
+    @DisplayName("FR-1.3 on a colour conflict the profile's seat gets the first free colour")
+    void aColourConflictGivesTheFirstFreeColour() throws Exception {
+        List<com.eduludo.Model.Profile> saved = List.of(new com.eduludo.Model.Profile("Dana", PlayerColor.GREEN));
+        SetupPanel.Actions actions = new SetupPanel.Actions() {
+            @Override
+            public void startGame(Difficulty d, List<Game.PlayerSpec> players) {
+            }
+
+            @Override
+            public void back() {
+            }
+
+            @Override
+            public List<com.eduludo.Model.Profile> profiles() {
+                return saved;
+            }
+        };
+        onEdt(() -> {
+            SetupPanel panel = new SetupPanel(actions);
+            find(panel, JComboBox.class).stream().filter(c -> c.getItemAt(0) instanceof Integer).findFirst()
+                    .orElseThrow().setSelectedItem(3); // seats: 1 Red, 2 Green, 3 Yellow
+            seatColours(panel).get(0).setSelectedItem(PlayerColor.BLUE); // seat 1 Blue; Red is free now
+            find(panel, JTextField.class).get(0).setText("Dana");
+            panel.applyProfileColour(actions, 0);
+            assertEquals(PlayerColor.RED, colourOfSeat1(panel), "Green is used by seat 2; Red is the first free colour");
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<JComboBox<Object>> seatColours(SetupPanel panel) {
+        List<JComboBox<Object>> out = new ArrayList<>();
+        for (JComboBox<?> c : find(panel, JComboBox.class)) {
+            if (c.getItemCount() == PlayerColor.values().length && c.getItemAt(0) instanceof PlayerColor) {
+                out.add((JComboBox<Object>) c);
+            }
+        }
+        return out;
+    }
+
+    @Test
+    @DisplayName("FR-12.2 Statistics tables can be sorted and an empty history says \"No games played yet\"")
+    void statisticsAreSortableAndSayWhenEmpty() throws Exception {
+        onEdt(() -> {
+            com.eduludo.service.stats.StatisticsService service =
+                    new com.eduludo.service.stats.StatisticsService(null);
+            StatisticsPanel panel = new StatisticsPanel(new StatisticsPanel.Actions() {
+                @Override
+                public void levelChanged(Difficulty level) {
+                }
+
+                @Override
+                public void back() {
+                }
+            });
+            List<GameRecord> none = List.of();
+            List<ReportTableAdapter<?>> tables = new ArrayList<>();
+            for (com.eduludo.service.stats.StatisticsReport<?> r : service.reports(null)) {
+                tables.add(ReportTableAdapter.of(r, none));
+            }
+            panel.show(null, service.overview(none, null), tables,
+                    new com.eduludo.service.stats.PlayerStandingsReport(null).build(none));
+            assertEquals("No games played yet", named(panel, javax.swing.JLabel.class, "noGames").getText());
+            for (JTable t : find(panel, JTable.class)) {
+                assertTrue(t.getAutoCreateRowSorter() && t.getRowSorter() != null, "sortable: " + t.getName());
+            }
+            List<GameRecord> games = List.of(record(Difficulty.EASY, "Dana", "Omar"),
+                    record(Difficulty.EASY, "Omar", "Dana"), record(Difficulty.EASY, "Omar", "Kasem"));
+            tables.clear();
+            for (com.eduludo.service.stats.StatisticsReport<?> r : service.reports(null)) {
+                tables.add(ReportTableAdapter.of(r, games));
+            }
+            panel.show(null, service.overview(games, null), tables,
+                    new com.eduludo.service.stats.PlayerStandingsReport(null).build(games));
+            assertTrue(find(panel, javax.swing.JLabel.class).stream().noneMatch(l -> "noGames".equals(l.getName())));
+            JTable players = find(panel, JTable.class).get(0);
+            int name = players.getColumnModel().getColumnIndex(players.getColumnName(0));
+            players.getRowSorter().toggleSortOrder(name); // sort by name, A to Z
+            assertEquals("Dana", players.getValueAt(0, 0));
+            players.getRowSorter().toggleSortOrder(name); // Z to A
+            assertEquals("Omar", players.getValueAt(0, 0));
+        });
+    }
+
+    @Test
+    @DisplayName("FR-4.6 pieces walk at 4 to 8 squares per second")
+    void piecesWalkAtFourToEightSquaresPerSecond() {
+        assertTrue(BoardCanvas.SQUARES_PER_SECOND >= 4 && BoardCanvas.SQUARES_PER_SECOND <= 8,
+                "speed " + BoardCanvas.SQUARES_PER_SECOND);
+    }
+
+    @Test
+    @DisplayName("NFR-08 every token has a badge with its colour letter and number")
+    void everyTokenHasALetterBadge() {
+        Game game = Game.builder().difficulty(Difficulty.EASY).random(new java.util.Random(1))
+                .questions(level -> new Question(1, level, "t", "q", List.of("a", "b", "c", "d"), 0))
+                .addPlayer("Dana", PlayerColor.RED, false).addPlayer("Omar", PlayerColor.BLUE, false).build();
+        List<String> badges = new ArrayList<>();
+        for (com.eduludo.Model.Player p : game.players()) {
+            for (com.eduludo.Model.Piece piece : p.pieces()) {
+                badges.add(BoardCanvas.badgeText(piece));
+            }
+        }
+        assertEquals(List.of("R1", "R2", "R3", "R4", "B1", "B2", "B3", "B4"), badges);
     }
 
     private static Object colourOfSeat1(SetupPanel panel) {

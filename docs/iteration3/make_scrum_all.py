@@ -84,7 +84,14 @@ for r in sorted(it2):
         note = ("Every finished game is written to history.csv in the course format; that file is the export "
                 "(it opens in Excel). Completed in Iteration 3 with safe writes and pending results (T3.5).")
     role = c.get("E", "")
-    notes = f"{role}. {tidy(note)} Evidence: {c.get('H', '')}. {c.get('I', '')}".replace("..", ".").strip()
+    extra = c.get("I", "")
+    # Open items of the Iteration 2 file, closed with what really happened (no second-computer run was recorded).
+    extra = re.sub(r"Before the deadline: run the ZIP on a second computer.*$",
+                   "The second-computer run was not recorded; the Product Owner accepted the submitted increment.", extra)
+    extra = extra.replace("Product Owner to confirm whether this file meets the course meaning of “export”.",
+                          "The Product Owner accepted history.csv as the export.")
+    extra = re.sub(r"Product Owner to accept\.?$", "Accepted by the Product Owner.", extra.strip())
+    notes = f"{role}. {tidy(note)} Evidence: {c.get('H', '')}. {extra}".replace("..", ".").strip()
     rows2.append(("Iteration02", f"{c['A']} - {short(c.get('B', ''))}", PRIORITY.get(c.get("C", ""), "P2"),
                   "Developer", c.get("D", ""), status, notes))
 rows2.append(("Iteration02", "Prepare and verify the Iteration 2 Scrum report", "P2", "Scrum master", "Omar Ahmad",
@@ -105,11 +112,22 @@ rows3.append(("Iteration03", "Prepare and verify the Iteration 3 Scrum report (t
               "Scrum master", "Mohamad Amara", "Completed",
               "Scrum Master / Lead Developer. One Scrum file for the whole project: Iteration 1 rows as submitted, "
               "then Iteration 2 and Iteration 3. Statuses checked against the repository and the final build."))
+rows3.append(("Iteration03", "Sprint review: check the increment against the SRS and Exercise 6 before submission", "P1",
+              "Scrum master", "Mohamad Amara", "Completed",
+              "Scrum Master with the whole team, 19 Dec 2026. The code, the test results and the four documents were "
+              "checked requirement by requirement; every finding (FR-1.3, 1.7, 3.6, 4.4, 4.6, 5.3, 6.3, 8.3, 8.4, 8.5, "
+              "10.3, 10.4, 11.3, 12.2, NFR-08 and the documents) was fixed with a test (T3.15). Open items for the "
+              "release: NFR-07 user test (T3.13) and the run on a second computer (NFR-11)."))
+rows3.append(("Iteration03", "Record changes to the SDP plan", "P3", "Scrum master", "Mohamad Amara", "Completed",
+              "Dates: the SDP (5.1) planned Iteration 3 for 14 Dec 2026 – 10 Jan 2027; the sprint followed the "
+              "Exercise 6 dates (7–20 Dec). Strategy, Observer and Factory are documented in docs/ARCHITECTURE.md "
+              "(section 2). The user manual, release notes and tagged release (SDP 5.2) move to the final release; "
+              "README.md and the in-game How to play are the user documentation of this iteration."))
 rows3.append(("Iteration03", "Review priorities and accept the Iteration 3 increment", "P2", "Product owner",
               "Omar Ahmad", "Completed",
               "Product Owner. Priorities: questions in a database, tests document and computer levels first (P1); "
               "FR-12.1 profiles (Low) last. Acceptance checked against the SRS check list "
-              "(docs/SRS_ITERATION_CHECK.md) and the system report cases 1-42."))
+              "(docs/SRS_ITERATION_CHECK.md) and the system report cases 1-50."))
 
 # ------------------------------------------------------------------ write the workbook
 with zipfile.ZipFile(SRC1) as z:

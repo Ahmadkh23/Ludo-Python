@@ -40,6 +40,9 @@ public final class GameController implements GameListener, GamePanel.Actions {
     private static final int COMPUTER_MOVE_DELAY = 550;
     private static final int COMPUTER_ANSWER_DELAY = 1100;
     private static final int AFTER_ROLL_DELAY = 480;
+    /** SRS FR-3.6: "No legal move" stays on the screen at least this long before the next roll is possible. */
+    static final int NO_MOVE_DELAY = 1500;
+    private boolean noMoveShown;
     private static final int SINGLE_OPTION_DELAY = 450;
 
     private final Game game;
@@ -75,6 +78,9 @@ public final class GameController implements GameListener, GamePanel.Actions {
     @Override
     public void onGameEvent(Game g, GameEvent event) {
         view.log(event);
+        if (event.type() == GameEvent.Type.NO_MOVES) {
+            noMoveShown = true;
+        }
         if (event.type() == GameEvent.Type.ROLLED) {
             view.showRoll(g.lastRoll());
         }
@@ -111,6 +117,15 @@ public final class GameController implements GameListener, GamePanel.Actions {
      * @return true if the game may be left now, false if the player cancelled or saving failed
      */
     public boolean confirmLeave(String title) {
+        game.pauseClock(); // SRS FR-8.4: the time the dialog is open is not play time
+        try {
+            return leave(title);
+        } finally {
+            game.resumeClock();
+        }
+    }
+
+    private boolean leave(String title) {
         switch (Dialogs.leaveGame(view, title, game.canSave())) {
             case SAVE_AND_QUIT -> {
                 try {
@@ -150,7 +165,12 @@ public final class GameController implements GameListener, GamePanel.Actions {
 
     @Override
     public void showRules() {
-        Dialogs.rules(view);
+        game.pauseClock(); // SRS FR-8.4
+        try {
+            Dialogs.rules(view);
+        } finally {
+            game.resumeClock();
+        }
     }
 
     private boolean canHumanAct(Phase phase) {
@@ -162,8 +182,9 @@ public final class GameController implements GameListener, GamePanel.Actions {
     private void doRoll() {
         view.setRollAllowed(false);
         busy = true;
+        noMoveShown = false;
         game.roll();
-        schedule(AFTER_ROLL_DELAY, () -> {
+        schedule(noMoveShown ? NO_MOVE_DELAY : AFTER_ROLL_DELAY, () -> {
             busy = false;
             next();
         });
@@ -275,21 +296,34 @@ public final class GameController implements GameListener, GamePanel.Actions {
 
     /** SRS FR-9.4: on a write error the player can retry or keep the result for later; it is never lost silently. */
     private HistoryOutcome saveToHistory(GameRecord record) {
+        return saveToHistory(history, record, message -> Dialogs.retryHistory(view, message),
+                message -> Dialogs.error(view, message));
+    }
+
+    /**
+     * The decision behind {@link #saveToHistory(GameRecord)}, with the two dialogs passed in so it can be tested.
+     *
+     * @param retry asked with the error message; true = try again
+     * @param error shows a message that the result was not kept
+     */
+    static HistoryOutcome saveToHistory(HistoryRepository history, GameRecord record,
+                                        java.util.function.Predicate<String> retry,
+                                        java.util.function.Consumer<String> error) {
         while (true) {
             try {
                 history.save(record);
                 return HistoryOutcome.SAVED;
             } catch (RuntimeException e) {
-                if (Dialogs.retryHistory(view, e.getMessage())) {
+                if (retry.test(e.getMessage())) {
                     continue;
                 }
                 try {
                     if (history.keepForLater(record)) {
                         return HistoryOutcome.KEPT_FOR_LATER;
                     }
-                    Dialogs.error(view, "The game could not be saved to the history:\n" + e.getMessage());
+                    error.accept("The game could not be saved to the history:\n" + e.getMessage());
                 } catch (RuntimeException again) {
-                    Dialogs.error(view, "The result could not be kept for later either:\n" + again.getMessage());
+                    error.accept("The result could not be kept for later either:\n" + again.getMessage());
                 }
                 return HistoryOutcome.LOST;
             }

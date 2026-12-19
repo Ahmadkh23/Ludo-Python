@@ -26,132 +26,180 @@ import java.awt.Window;
 public final class QuestionDialog extends JDialog {
 
     private static final long serialVersionUID = 1L;
-<span class="nc" id="L29">    private static final String[] LETTERS = {&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;};</span>
+<span class="fc" id="L29">    private static final String[] LETTERS = {&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;};</span>
 
 <span class="nc" id="L31">    private int chosen = -1;</span>
+    /** The answer the player has selected but not submitted yet, or -1. */
+<span class="nc" id="L33">    private int selected = -1;</span>
 
-    private QuestionDialog(Window owner, Question q, String playerName, PlayerColor playerColor) {
-<span class="nc" id="L34">        super(owner, &quot;Question for &quot; + playerName, ModalityType.APPLICATION_MODAL);</span>
-<span class="nc" id="L35">        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);</span>
+    QuestionDialog(Window owner, Question q, String playerName, PlayerColor playerColor,
+                   java.util.function.Function&lt;Boolean, Integer&gt; squaresMoved) {
+<span class="nc" id="L37">        super(owner, &quot;Question for &quot; + playerName, ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L38">        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);</span>
 
-<span class="nc" id="L37">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
-<span class="nc" id="L38">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));</span>
+<span class="nc" id="L40">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
+<span class="nc" id="L41">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));</span>
 
-<span class="nc" id="L40">        JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));</span>
-<span class="nc" id="L41">        header.setOpaque(false);</span>
-<span class="nc" id="L42">        JLabel level = Theme.label(&quot;  &quot; + q.level().displayName() + &quot; question  &quot;, Theme.BODY_BOLD, Theme.QUESTION_TAG_TEXT);</span>
-<span class="nc" id="L43">        level.setOpaque(true);</span>
-<span class="nc" id="L44">        level.setBackground(Theme.color(q.level()));</span>
-<span class="nc" id="L45">        header.add(level);</span>
-<span class="nc bnc" id="L46" title="All 2 branches missed.">        if (!q.topic().isEmpty()) {</span>
-<span class="nc" id="L47">            header.add(Theme.label(q.topic(), Theme.BODY, Theme.MUTED));</span>
+<span class="nc" id="L43">        JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));</span>
+<span class="nc" id="L44">        header.setOpaque(false);</span>
+<span class="nc" id="L45">        JLabel level = Theme.label(&quot;  &quot; + q.level().displayName() + &quot; question  &quot;, Theme.BODY_BOLD, Theme.QUESTION_TAG_TEXT);</span>
+<span class="nc" id="L46">        level.setOpaque(true);</span>
+<span class="nc" id="L47">        level.setBackground(Theme.color(q.level()));</span>
+<span class="nc" id="L48">        header.add(level);</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if (!q.topic().isEmpty()) {</span>
+<span class="nc" id="L50">            header.add(Theme.label(q.topic(), Theme.BODY, Theme.MUTED));</span>
         }
-<span class="nc" id="L49">        header.add(Box.createHorizontalStrut(10));</span>
-<span class="nc" id="L50">        JLabel stakes = Theme.label(&quot;Right: +&quot; + q.level().steps() + &quot;   Wrong: -&quot; + q.level().steps(), Theme.SMALL, Theme.MUTED);</span>
-<span class="nc" id="L51">        header.add(stakes);</span>
-<span class="nc" id="L52">        JLabel who = Theme.label(playerName, Theme.BODY_BOLD, Theme.playerAccent(playerColor));</span>
-<span class="nc" id="L53">        who.putClientProperty(&quot;eduLudo.playerAccent&quot;, playerColor);</span>
-<span class="nc" id="L54">        JPanel top = new JPanel(new BorderLayout());</span>
-<span class="nc" id="L55">        top.setOpaque(false);</span>
-<span class="nc" id="L56">        top.add(header, BorderLayout.WEST);</span>
-<span class="nc" id="L57">        top.add(who, BorderLayout.EAST);</span>
-<span class="nc" id="L58">        root.add(top, BorderLayout.NORTH);</span>
+<span class="nc" id="L52">        header.add(Box.createHorizontalStrut(10));</span>
+<span class="nc" id="L53">        JLabel stakes = Theme.label(&quot;Right: +&quot; + q.level().steps() + &quot;   Wrong: -&quot; + q.level().steps(), Theme.SMALL, Theme.MUTED);</span>
+<span class="nc" id="L54">        header.add(stakes);</span>
+<span class="nc" id="L55">        JLabel who = Theme.label(playerName, Theme.BODY_BOLD, Theme.playerAccent(playerColor));</span>
+<span class="nc" id="L56">        who.putClientProperty(&quot;eduLudo.playerAccent&quot;, playerColor);</span>
+<span class="nc" id="L57">        JPanel top = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L58">        top.setOpaque(false);</span>
+<span class="nc" id="L59">        top.add(header, BorderLayout.WEST);</span>
+<span class="nc" id="L60">        top.add(who, BorderLayout.EAST);</span>
+<span class="nc" id="L61">        root.add(top, BorderLayout.NORTH);</span>
 
-<span class="nc" id="L60">        JTextArea text = new JTextArea(q.text());</span>
-<span class="nc" id="L61">        text.setFont(Theme.SUBHEADING);</span>
-<span class="nc" id="L62">        text.setLineWrap(true);</span>
-<span class="nc" id="L63">        text.setWrapStyleWord(true);</span>
-<span class="nc" id="L64">        text.setEditable(false);</span>
-<span class="nc" id="L65">        text.setFocusable(false);</span>
-<span class="nc" id="L66">        text.setOpaque(false);</span>
-<span class="nc" id="L67">        text.setForeground(Theme.TEXT);</span>
+<span class="nc" id="L63">        JTextArea text = new JTextArea(q.text());</span>
+<span class="nc" id="L64">        text.setFont(Theme.SUBHEADING);</span>
+<span class="nc" id="L65">        text.setLineWrap(true);</span>
+<span class="nc" id="L66">        text.setWrapStyleWord(true);</span>
+<span class="nc" id="L67">        text.setEditable(false);</span>
+<span class="nc" id="L68">        text.setFocusable(false);</span>
+<span class="nc" id="L69">        text.setOpaque(false);</span>
+<span class="nc" id="L70">        text.setForeground(Theme.TEXT);</span>
 
-<span class="nc" id="L69">        JPanel answers = new JPanel(new GridLayout(Question.OPTION_COUNT, 1, 0, 8));</span>
-<span class="nc" id="L70">        answers.setOpaque(false);</span>
-<span class="nc" id="L71">        RoundButton[] buttons = new RoundButton[Question.OPTION_COUNT];</span>
-<span class="nc" id="L72">        JLabel feedback = Theme.label(&quot; &quot;, Theme.SUBHEADING, Theme.TEXT);</span>
-<span class="nc" id="L73">        RoundButton cont = RoundButton.primary(&quot;Continue&quot;);</span>
-<span class="nc" id="L74">        cont.setVisible(false);</span>
-<span class="nc" id="L75">        cont.addActionListener(e -&gt; dispose());</span>
+<span class="nc" id="L72">        JPanel answers = new JPanel(new GridLayout(Question.OPTION_COUNT, 1, 0, 8));</span>
+<span class="nc" id="L73">        answers.setOpaque(false);</span>
+<span class="nc" id="L74">        RoundButton[] buttons = new RoundButton[Question.OPTION_COUNT];</span>
+<span class="nc" id="L75">        JLabel feedback = Theme.label(&quot; &quot;, Theme.SUBHEADING, Theme.TEXT);</span>
+<span class="nc" id="L76">        RoundButton cont = RoundButton.primary(&quot;Continue&quot;);</span>
+<span class="nc" id="L77">        cont.setName(&quot;continue&quot;);</span>
+<span class="nc" id="L78">        cont.setVisible(false);</span>
+<span class="nc" id="L79">        cont.addActionListener(e -&gt; dispose());</span>
+        // SRS FR-5.3: an answer is first selected; Submit is enabled only then, and only one answer is accepted.
+<span class="nc" id="L81">        RoundButton submit = RoundButton.primary(&quot;Submit&quot;);</span>
+<span class="nc" id="L82">        submit.setName(&quot;submit&quot;);</span>
+<span class="nc" id="L83">        submit.setEnabled(false);</span>
 
-<span class="nc bnc" id="L77" title="All 2 branches missed.">        for (int i = 0; i &lt; Question.OPTION_COUNT; i++) {</span>
-<span class="nc" id="L78">            int idx = i;</span>
-<span class="nc" id="L79">            RoundButton b = new RoundButton(LETTERS[i] + &quot;.  &quot; + q.options().get(i), Theme.SECONDARY_BUTTON, Theme.TEXT);</span>
-<span class="nc" id="L80">            b.setFont(Theme.BODY);</span>
-<span class="nc" id="L81">            b.setHorizontalAlignment(JLabel.LEFT);</span>
-<span class="nc" id="L82">            buttons[i] = b;</span>
-<span class="nc" id="L83">            b.addActionListener(e -&gt; {</span>
-<span class="nc bnc" id="L84" title="All 2 branches missed.">                if (chosen &gt;= 0) {</span>
-<span class="nc" id="L85">                    return;</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        for (int i = 0; i &lt; Question.OPTION_COUNT; i++) {</span>
+<span class="nc" id="L86">            int idx = i;</span>
+<span class="nc" id="L87">            RoundButton b = new RoundButton(LETTERS[i] + &quot;.  &quot; + q.options().get(i), Theme.SECONDARY_BUTTON, Theme.TEXT);</span>
+<span class="nc" id="L88">            b.setFont(Theme.BODY);</span>
+<span class="nc" id="L89">            b.setHorizontalAlignment(JLabel.LEFT);</span>
+<span class="nc" id="L90">            buttons[i] = b;</span>
+<span class="nc" id="L91">            b.setName(&quot;answer&quot; + LETTERS[i]);</span>
+<span class="nc" id="L92">            b.addActionListener(e -&gt; {</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">                if (chosen &gt;= 0) {</span>
+<span class="nc" id="L94">                    return;</span>
                 }
-<span class="nc" id="L87">                chosen = idx;</span>
-<span class="nc bnc" id="L88" title="All 2 branches missed.">                for (int j = 0; j &lt; buttons.length; j++) {</span>
-<span class="nc bnc" id="L89" title="All 2 branches missed.">                    if (j == q.correctIndex()) {</span>
-<span class="nc" id="L90">                        buttons[j].setBase(Theme.SUCCESS);</span>
-<span class="nc" id="L91">                        buttons[j].setTextColor(Theme.WHITE);</span>
-<span class="nc bnc" id="L92" title="All 2 branches missed.">                    } else if (j == idx) {</span>
-<span class="nc" id="L93">                        buttons[j].setBase(Theme.DANGER);</span>
-<span class="nc" id="L94">                        buttons[j].setTextColor(Theme.WHITE);</span>
+<span class="nc" id="L96">                selected = idx;</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">                for (int j = 0; j &lt; buttons.length; j++) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                    buttons[j].setBase(j == idx ? Theme.PRIMARY : Theme.SECONDARY_BUTTON);</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">                    buttons[j].setTextColor(j == idx ? Theme.WHITE : Theme.TEXT);</span>
+                }
+<span class="nc" id="L101">                submit.setEnabled(true);</span>
+<span class="nc" id="L102">                getRootPane().setDefaultButton(submit);</span>
+<span class="nc" id="L103">            });</span>
+<span class="nc" id="L104">            answers.add(b);</span>
+        }
+<span class="nc" id="L106">        submit.addActionListener(e -&gt; {</span>
+<span class="nc bnc" id="L107" title="All 4 branches missed.">                if (chosen &gt;= 0 || selected &lt; 0) {</span>
+<span class="nc" id="L108">                    return;</span>
+                }
+<span class="nc" id="L110">                int idx = selected;</span>
+<span class="nc" id="L111">                chosen = idx;</span>
+<span class="nc" id="L112">                submit.setVisible(false);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">                for (int j = 0; j &lt; buttons.length; j++) {</span>
+<span class="nc" id="L114">                    buttons[j].setBase(Theme.SECONDARY_BUTTON);</span>
+<span class="nc" id="L115">                    buttons[j].setTextColor(Theme.TEXT);</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">                    if (j == q.correctIndex()) {</span>
+<span class="nc" id="L117">                        buttons[j].setBase(Theme.SUCCESS);</span>
+<span class="nc" id="L118">                        buttons[j].setTextColor(Theme.WHITE);</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">                    } else if (j == idx) {</span>
+<span class="nc" id="L120">                        buttons[j].setBase(Theme.DANGER);</span>
+<span class="nc" id="L121">                        buttons[j].setTextColor(Theme.WHITE);</span>
                     }
                 }
-<span class="nc" id="L97">                boolean right = q.isCorrect(idx);</span>
-<span class="nc bnc" id="L98" title="All 2 branches missed.">                feedback.setText(right ? &quot;Correct!  The piece moves &quot; + q.level().steps() + &quot; forward.&quot;</span>
-<span class="nc" id="L99">                        : &quot;Wrong.  The piece moves &quot; + q.level().steps() + &quot; back.&quot;);</span>
-<span class="nc bnc" id="L100" title="All 2 branches missed.">                feedback.setForeground(right ? Theme.SUCCESS : Theme.DANGER);</span>
-<span class="nc" id="L101">                cont.setVisible(true);</span>
-<span class="nc" id="L102">                cont.requestFocusInWindow();</span>
-<span class="nc" id="L103">                getRootPane().setDefaultButton(cont);</span>
-<span class="nc" id="L104">            });</span>
-<span class="nc" id="L105">            answers.add(b);</span>
-        }
+<span class="nc" id="L124">                boolean right = q.isCorrect(idx);</span>
+<span class="nc" id="L125">                feedback.setText(feedbackText(right, squaresMoved.apply(right), q.options().get(q.correctIndex())));</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">                feedback.setForeground(right ? Theme.SUCCESS : Theme.DANGER);</span>
+<span class="nc" id="L127">                cont.setVisible(true);</span>
+<span class="nc" id="L128">                cont.requestFocusInWindow();</span>
+<span class="nc" id="L129">                getRootPane().setDefaultButton(cont);</span>
+<span class="nc" id="L130">        });</span>
 
-<span class="nc" id="L108">        JPanel center = new JPanel();</span>
-<span class="nc" id="L109">        center.setOpaque(false);</span>
-<span class="nc" id="L110">        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));</span>
-<span class="nc" id="L111">        text.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
-<span class="nc" id="L112">        answers.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
-<span class="nc" id="L113">        center.add(text);</span>
-<span class="nc" id="L114">        center.add(Box.createVerticalStrut(14));</span>
-<span class="nc" id="L115">        center.add(answers);</span>
-<span class="nc" id="L116">        root.add(center, BorderLayout.CENTER);</span>
+<span class="nc" id="L132">        JPanel center = new JPanel();</span>
+<span class="nc" id="L133">        center.setOpaque(false);</span>
+<span class="nc" id="L134">        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));</span>
+<span class="nc" id="L135">        text.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
+<span class="nc" id="L136">        answers.setAlignmentX(Component.LEFT_ALIGNMENT);</span>
+<span class="nc" id="L137">        center.add(text);</span>
+<span class="nc" id="L138">        center.add(Box.createVerticalStrut(14));</span>
+<span class="nc" id="L139">        center.add(answers);</span>
+<span class="nc" id="L140">        root.add(center, BorderLayout.CENTER);</span>
 
-<span class="nc" id="L118">        JPanel bottom = new JPanel(new BorderLayout());</span>
-<span class="nc" id="L119">        bottom.setOpaque(false);</span>
-<span class="nc" id="L120">        bottom.add(feedback, BorderLayout.CENTER);</span>
-<span class="nc" id="L121">        bottom.add(cont, BorderLayout.EAST);</span>
-<span class="nc" id="L122">        root.add(bottom, BorderLayout.SOUTH);</span>
+<span class="nc" id="L142">        JPanel bottom = new JPanel(new BorderLayout());</span>
+<span class="nc" id="L143">        bottom.setOpaque(false);</span>
+<span class="nc" id="L144">        bottom.add(feedback, BorderLayout.CENTER);</span>
+<span class="nc" id="L145">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));</span>
+<span class="nc" id="L146">        actions.setOpaque(false);</span>
+<span class="nc" id="L147">        actions.add(submit);</span>
+<span class="nc" id="L148">        actions.add(cont);</span>
+<span class="nc" id="L149">        bottom.add(actions, BorderLayout.EAST);</span>
+<span class="nc" id="L150">        root.add(bottom, BorderLayout.SOUTH);</span>
 
-<span class="nc" id="L124">        setContentPane(root);</span>
+<span class="nc" id="L152">        setContentPane(root);</span>
         // Answer buttons draw their text on one line, so widen the dialog to fit the longest answer
         // (but never wider than the screen).
-<span class="nc" id="L127">        int widest = 0;</span>
-<span class="nc bnc" id="L128" title="All 2 branches missed.">        for (RoundButton b : buttons) {</span>
-<span class="nc" id="L129">            widest = Math.max(widest, b.getPreferredSize().width);</span>
+<span class="nc" id="L155">        int widest = 0;</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        for (RoundButton b : buttons) {</span>
+<span class="nc" id="L157">            widest = Math.max(widest, b.getPreferredSize().width);</span>
         }
-<span class="nc bnc" id="L131" title="All 2 branches missed.">        int screenWidth = getGraphicsConfiguration() != null ? getGraphicsConfiguration().getBounds().width : 1280;</span>
-<span class="nc" id="L132">        setSize(new Dimension(Math.min(Math.max(640, widest + 60), screenWidth - 80), 470));</span>
-<span class="nc" id="L133">        setMinimumSize(new Dimension(520, 420));</span>
-<span class="nc" id="L134">        setLocationRelativeTo(owner);</span>
-<span class="nc" id="L135">    }</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        int screenWidth = getGraphicsConfiguration() != null ? getGraphicsConfiguration().getBounds().width : 1280;</span>
+<span class="nc" id="L160">        setSize(new Dimension(Math.min(Math.max(640, widest + 60), screenWidth - 80), 470));</span>
+<span class="nc" id="L161">        setMinimumSize(new Dimension(520, 420));</span>
+<span class="nc" id="L162">        setLocationRelativeTo(owner);</span>
+<span class="nc" id="L163">    }</span>
 
-    /** Shows the question and returns the chosen answer index (0-3). */
+    /**
+     * The result line (SRS FR-5.3): correct or not, the correct answer and the move that really follows
+     * ({@code moved} can be less than the question's value, for example in front of a block or at the start square).
+     */
+    static String feedbackText(boolean right, int moved, String correctAnswer) {
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">        String move = moved == 0 ? &quot;The piece cannot move.&quot; : &quot;The piece moves &quot; + moved + (moved == 1 ? &quot; square&quot; : &quot; squares&quot;)</span>
+<span class="pc bpc" id="L171" title="1 of 2 branches missed.">                + (right ? &quot; forward.&quot; : &quot; back.&quot;);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        return right ? &quot;Correct!  &quot; + move : &quot;Wrong (answer: &quot; + correctAnswer + &quot;).  &quot; + move;</span>
+    }
+
+    /** Shows the question and returns the chosen answer index (0-3); the move shown is the question's value. */
     public static int ask(Component parent, Question question, String playerName, PlayerColor playerColor) {
-<span class="nc" id="L139">        Window owner = Theme.windowOf(parent);</span>
-<span class="nc" id="L140">        QuestionDialog d = new QuestionDialog(owner, question, playerName, playerColor);</span>
-<span class="nc" id="L141">        Theme.showDimmed(owner, d);</span>
-<span class="nc" id="L142">        return d.chosen;</span>
+<span class="nc" id="L177">        return ask(parent, question, playerName, playerColor, right -&gt; question.level().steps());</span>
+    }
+
+    /**
+     * Shows the question and returns the chosen answer index (0-3).
+     *
+     * @param squaresMoved how far the piece really moves for a right (true) or wrong (false) answer
+     */
+    public static int ask(Component parent, Question question, String playerName, PlayerColor playerColor,
+                          java.util.function.Function&lt;Boolean, Integer&gt; squaresMoved) {
+<span class="nc" id="L187">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L188">        QuestionDialog d = new QuestionDialog(owner, question, playerName, playerColor, squaresMoved);</span>
+<span class="nc" id="L189">        Theme.showDimmed(owner, d);</span>
+<span class="nc" id="L190">        return d.chosen;</span>
     }
 
     /** Compatibility overload retained for existing visual previews and callers. */
     public static int ask(Component parent, Question question, String playerName, Color playerColor) {
-<span class="nc" id="L147">        PlayerColor owner = PlayerColor.RED;</span>
-<span class="nc bnc" id="L148" title="All 2 branches missed.">        for (PlayerColor candidate : PlayerColor.values()) {</span>
-<span class="nc bnc" id="L149" title="All 4 branches missed.">            if (Theme.playerAccent(candidate).equals(playerColor) || Theme.color(candidate).equals(playerColor)) {</span>
-<span class="nc" id="L150">                owner = candidate;</span>
-<span class="nc" id="L151">                break;</span>
+<span class="nc" id="L195">        PlayerColor owner = PlayerColor.RED;</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">        for (PlayerColor candidate : PlayerColor.values()) {</span>
+<span class="nc bnc" id="L197" title="All 4 branches missed.">            if (Theme.playerAccent(candidate).equals(playerColor) || Theme.color(candidate).equals(playerColor)) {</span>
+<span class="nc" id="L198">                owner = candidate;</span>
+<span class="nc" id="L199">                break;</span>
             }
         }
-<span class="nc" id="L154">        return ask(parent, question, playerName, owner);</span>
+<span class="nc" id="L202">        return ask(parent, question, playerName, owner);</span>
     }
 }
 

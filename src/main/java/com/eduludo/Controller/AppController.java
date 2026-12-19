@@ -234,11 +234,12 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     @Override
     public void resumeGame() {
         List<SaveSlots.Entry> all = saves.list();
-        if (all.size() <= 1) {
-            resume(all.isEmpty() ? saves.newSlot() : saves.slot(all.get(0).id()));
+        if (all.isEmpty()) {
+            resume(saves.newSlot());
             return;
         }
-        while (all.size() > 1) {
+        // SRS FR-11.3: the list (Resume / Delete with confirmation) is shown for one save too.
+        while (!all.isEmpty()) {
             Prompter.SaveChoice choice = prompts.chooseSave(frame.component(),
                     all.stream().map(AppController::row).toList(),
                     all.stream().map(SaveSlots.Entry::loadable).toList());
@@ -262,9 +263,6 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
             all = saves.list();
         }
         refreshSavedGame();
-        if (all.size() == 1) {
-            resume(saves.slot(all.get(0).id()));
-        }
     }
 
     private void resume(SavedGameRepository savedGames) {
@@ -300,6 +298,22 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     public void statistics() {
         levelChanged(null);
         frame.show(MainFrame.STATISTICS);
+        reportSkippedRows("Statistics");
+    }
+
+    /** SRS FR-12.2 / FR-8.5: rows of the history that cannot be read are skipped and their number is shown. */
+    private void reportSkippedRows(String screen) {
+        int skipped;
+        try {
+            skipped = history.skippedRows();
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (skipped > 0) {
+            prompts.info(frame.component(), screen, skipped + (skipped == 1 ? " row" : " rows")
+                    + " of the history file could not be read and " + (skipped == 1 ? "is" : "are")
+                    + " not counted. The file was left unchanged.");
+        }
     }
 
     @Override

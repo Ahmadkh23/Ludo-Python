@@ -562,12 +562,12 @@
     "id": 44,
     "level": "EASY",
     "topic": "Agile Manifesto",
-    "text": "Which of the following is one of the four values of the Agile Manifesto?",
+    "text": "Two days before the sprint ends, a team can either finish the save-game screen so it runs, or write a 30-page design document for it. Which choice follows a value of the Agile Manifesto?",
     "options": [
-      "Processes and tools over individuals and interactions",
-      "Following a plan over responding to change",
-      "Working software over comprehensive documentation",
-      "Contract negotiation over customer collaboration"
+      "Write the document, because processes and tools come before individuals",
+      "Keep to the original plan, because the plan matters more than a change",
+      "Finish the working screen: working software over comprehensive documentation",
+      "Ask the customer to sign a contract change before any more work is done"
     ],
     "correct": 2
   },
@@ -809,12 +809,12 @@
     "id": 63,
     "level": "EASY",
     "topic": "Black-box testing",
-    "text": "What is black-box testing based on?",
+    "text": "A tester gets only the SRS rule \"a roll of 6 lets a token leave its castle\" and no access to the source code. She writes tests with rolls 1 to 6. What kind of testing is this?",
     "options": [
-      "The specification of the behaviour, without looking at the code",
-      "The internal structure of the code, such as its branches",
-      "The statements and decisions that the tests execute",
-      "The faults found in earlier versions of the same code"
+      "Black-box testing: the tests come from the specification of the behaviour",
+      "White-box testing: the tests come from the branches of the code",
+      "Statement coverage testing: the tests execute every statement",
+      "Regression testing of faults found in earlier versions of the code"
     ],
     "correct": 0
   },
@@ -822,12 +822,12 @@
     "id": 64,
     "level": "EASY",
     "topic": "Unit testing",
-    "text": "What does a unit test check?",
+    "text": "A JUnit test creates one NormalDice object with a fixed seed and checks that every roll is between 1 and 6. The board, the window and the database are not used. Which test level is this?",
     "options": [
-      "The whole system installed on the customer's computer",
-      "One small unit, such as a single class or method, in isolation from the rest of the system",
-      "That several modules work correctly together through their interfaces",
-      "That the system meets the users' acceptance criteria before release"
+      "A system test of the whole installed game",
+      "A unit test: one small unit is checked in isolation from the rest of the system",
+      "An integration test of several modules through their interfaces",
+      "An acceptance test against the users' criteria before release"
     ],
     "correct": 1
   },
@@ -913,12 +913,12 @@
     "id": 71,
     "level": "EASY",
     "topic": "Refactoring",
-    "text": "What is refactoring?",
+    "text": "A developer splits a 200-line method of the game engine into five small methods with clear names. All JUnit tests still pass and the game plays exactly as before. What did the developer do?",
     "options": [
-      "Adding a new feature that the users asked for",
-      "Changing the internal structure of the code to make it easier to understand and change, without changing its external behaviour",
-      "Rewriting the program in another language",
-      "Fixing a fault that the users reported after delivery"
+      "Added a new feature that the users asked for",
+      "Refactoring: the internal structure changed, the external behaviour did not",
+      "Ported the program to another language",
+      "Corrective maintenance of a fault reported after delivery"
     ],
     "correct": 1
   },

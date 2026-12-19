@@ -73,8 +73,11 @@ public final class DialogDisplayCheck {
         SwingUtilities.invokeAndWait(() -> app[0] = new AppController(questions, auth, brokenHistory, saves));
 
         check("How to play on the main menu", "How to play", "Close", () -> app[0].rules());
-        check("Resume a damaged saved game", "Resume saved game", "Yes", () -> app[0].resumeGame());
-        require(!Files.exists(paths.savedGame()), "the damaged save was deleted after \"Yes\"");
+        byte[] damaged = Files.readAllBytes(paths.savedGame());
+        check("Resume a damaged saved game (listed as \"Cannot be loaded\")", "Resume saved game", "Cancel",
+                () -> app[0].resumeGame());
+        require(java.util.Arrays.equals(damaged, Files.readAllBytes(paths.savedGame())),
+                "the damaged save is kept unchanged (FR-11.3)");
         check("Game history that cannot be read", "EduLudo", "OK", () -> app[0].history());
         check("Statistics when the history cannot be read", "EduLudo", "OK", () -> app[0].statistics());
         check("Crash message without a window", "EduLudo", "OK",

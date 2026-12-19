@@ -181,7 +181,7 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
     private void checkLevelsStillCovered(List&lt;Question&gt; list) {
 <span class="fc bfc" id="L182" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
 <span class="fc bfc" id="L183" title="All 2 branches covered.">            long left = list.stream().filter(q -&gt; q.level() == l).count();</span>
-<span class="pc bpc" id="L184" title="1 of 6 branches missed.">            if (left &lt; MIN_PER_LEVEL &amp;&amp; left &lt; questions.stream().filter(q -&gt; q.level() == l).count()) {</span>
+<span class="fc bfc" id="L184" title="All 6 branches covered.">            if (left &lt; MIN_PER_LEVEL &amp;&amp; left &lt; questions.stream().filter(q -&gt; q.level() == l).count()) {</span>
 <span class="fc" id="L185">                throw new IllegalStateException(&quot;At least &quot; + MIN_PER_LEVEL + &quot; &quot; + l.displayName()</span>
                         + &quot; questions must remain (there would be &quot; + left + &quot;).&quot;);
             }

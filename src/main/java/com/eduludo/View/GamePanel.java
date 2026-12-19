@@ -441,7 +441,9 @@ public final class GamePanel extends JPanel {
     }
 
     public int askQuestion(Question q, Player player) {
-        return QuestionDialog.ask(this, q, player.name(), player.color());
+        Game shown = game;
+        return QuestionDialog.ask(this, q, player.name(), player.color(),
+                right -> shown != null && shown.pendingQuestion() == q ? shown.squaresForAnswer(right) : q.level().steps());
     }
 
     public int chooseOpponentPiece(List<Piece> candidates) {

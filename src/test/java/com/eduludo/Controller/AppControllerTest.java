@@ -115,7 +115,7 @@ class AppControllerTest {
 
         assertEquals(MainFrame.GAME, window.shown, "the game screen is shown");
         assertEquals(0, saves.deletes, "the save is kept until the resumed game ends or is left");
-        assertTrue(prompts.shown.isEmpty(), "no dialog: " + prompts.shown);
+        assertEquals(List.of("saves: 1"), prompts.shown, "only the list of saves (FR-11.3), no error");
         onEdt(app::gameQuit);
         assertEquals(MainFrame.START, window.shown);
     }
@@ -133,6 +133,16 @@ class AppControllerTest {
         history.skipped = 2;
         onEdt(app::history);
         assertTrue(prompts.last().contains("2 rows of the history file could not be read"), prompts.last());
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("FR-12.2 Statistics skips unreadable history rows and says how many")
+    void statisticsCountSkippedRows() {
+        history.skipped = 1;
+        onEdt(app::statistics);
+        assertTrue(prompts.last().contains("1 row of the history file could not be read and is not counted"),
+                prompts.last());
+        assertEquals(MainFrame.STATISTICS, window.shown);
     }
 
     @Test

@@ -9,7 +9,7 @@ Owner: Product Owner Omar Ahmad (Scrum T3.13).
 
 ## Procedure
 
-1. Use a computer with the submitted `iteration3_python.zip` extracted and a new data folder
+1. Use a computer with the submitted `python_3iteration.zip` extracted and a new data folder
    (`java -Deduludo.data=<new folder> -jar dist/EduLudo.jar`).
 2. The student has not seen EduLudo before. Task, read aloud once: "Start a game for two players on the easy board."
 3. Start the timer when the main menu is visible; stop it when the game board of a 2-player Easy game is shown.

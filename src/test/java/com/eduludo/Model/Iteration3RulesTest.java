@@ -117,4 +117,23 @@ class Iteration3RulesTest {
         assertEquals(AiLevel.MEDIUM, twoPlayers(Game.builder()).aiLevel());
         assertTrue(twoPlayers(Game.builder().aiLevel(AiLevel.EASY)).aiLevel() == AiLevel.EASY);
     }
+
+    @Test
+    @DisplayName("FR-8.4 time while the game is paused (Quit or Rules dialog open) is not play time")
+    void pausedTimeIsNotPlayTime() {
+        long[] now = {0};
+        Game game = Game.builder().difficulty(Difficulty.EASY).random(new Random(3)).clock(() -> now[0])
+                .questions(level -> new Question(1, level, "t", "q", List.of("a", "b", "c", "d"), 0))
+                .addPlayer("Dana", PlayerColor.RED, false).addPlayer("Omar", PlayerColor.BLUE, false).build();
+        now[0] = 60_000;
+        assertEquals(60, game.elapsedSeconds());
+        game.pauseClock();
+        now[0] = 600_000;                                   // 9 minutes in the dialog
+        assertEquals(60, game.elapsedSeconds(), "the clock stands still while paused");
+        assertTrue(game.isClockPaused());
+        game.resumeClock();
+        now[0] = 630_000;
+        assertEquals(90, game.elapsedSeconds(), "60 s before + 30 s after the pause");
+        assertEquals(90, game.createSnapshot().elapsedSeconds(), "a save stores only the play time");
+    }
 }

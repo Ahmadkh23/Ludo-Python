@@ -87,49 +87,49 @@ public final class Dialogs {
      * &quot;Cannot be loaded&quot; and can only be deleted.
      */
     public static Prompter.SaveChoice chooseSave(Component parent, List&lt;String&gt; rows, List&lt;Boolean&gt; loadable) {
-<span class="nc" id="L90">        Window owner = Theme.windowOf(parent);</span>
-<span class="nc" id="L91">        JDialog dialog = new JDialog(owner, &quot;Resume saved game&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
-<span class="nc" id="L92">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
-<span class="nc" id="L93">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
-<span class="nc" id="L94">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));</span>
-<span class="nc" id="L95">        root.add(Theme.label(&quot;Saved games, newest first&quot;, Theme.BODY_BOLD, Theme.TEXT), BorderLayout.NORTH);</span>
-<span class="nc" id="L96">        javax.swing.JList&lt;String&gt; list = new javax.swing.JList&lt;&gt;(rows.toArray(new String[0]));</span>
-<span class="nc" id="L97">        list.setName(&quot;saves&quot;);</span>
-<span class="nc" id="L98">        list.setFont(Theme.BODY);</span>
-<span class="nc" id="L99">        list.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);</span>
-<span class="nc" id="L100">        list.setSelectedIndex(0);</span>
-<span class="nc" id="L101">        root.add(new javax.swing.JScrollPane(list), BorderLayout.CENTER);</span>
-<span class="nc" id="L102">        Prompter.SaveChoice[] choice = {null};</span>
-<span class="nc" id="L103">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
-<span class="nc" id="L104">        actions.setOpaque(false);</span>
-<span class="nc" id="L105">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
-<span class="nc" id="L106">        cancel.addActionListener(e -&gt; dialog.dispose());</span>
-<span class="nc" id="L107">        RoundButton delete = RoundButton.danger(&quot;Delete&quot;);</span>
-<span class="nc" id="L108">        delete.addActionListener(e -&gt; {</span>
+<span class="fc" id="L90">        Window owner = Theme.windowOf(parent);</span>
+<span class="fc" id="L91">        JDialog dialog = new JDialog(owner, &quot;Resume saved game&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L92">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
+<span class="fc" id="L93">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
+<span class="fc" id="L94">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));</span>
+<span class="fc" id="L95">        root.add(Theme.label(&quot;Saved games, newest first&quot;, Theme.BODY_BOLD, Theme.TEXT), BorderLayout.NORTH);</span>
+<span class="fc" id="L96">        javax.swing.JList&lt;String&gt; list = new javax.swing.JList&lt;&gt;(rows.toArray(new String[0]));</span>
+<span class="fc" id="L97">        list.setName(&quot;saves&quot;);</span>
+<span class="fc" id="L98">        list.setFont(Theme.BODY);</span>
+<span class="fc" id="L99">        list.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L100">        list.setSelectedIndex(0);</span>
+<span class="fc" id="L101">        root.add(new javax.swing.JScrollPane(list), BorderLayout.CENTER);</span>
+<span class="fc" id="L102">        Prompter.SaveChoice[] choice = {null};</span>
+<span class="fc" id="L103">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
+<span class="fc" id="L104">        actions.setOpaque(false);</span>
+<span class="fc" id="L105">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
+<span class="fc" id="L106">        cancel.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="fc" id="L107">        RoundButton delete = RoundButton.danger(&quot;Delete&quot;);</span>
+<span class="fc" id="L108">        delete.addActionListener(e -&gt; {</span>
 <span class="nc" id="L109">            choice[0] = new Prompter.SaveChoice(list.getSelectedIndex(), true);</span>
 <span class="nc" id="L110">            dialog.dispose();</span>
 <span class="nc" id="L111">        });</span>
-<span class="nc" id="L112">        RoundButton resume = RoundButton.primary(&quot;Resume&quot;);</span>
-<span class="nc" id="L113">        resume.addActionListener(e -&gt; {</span>
+<span class="fc" id="L112">        RoundButton resume = RoundButton.primary(&quot;Resume&quot;);</span>
+<span class="fc" id="L113">        resume.addActionListener(e -&gt; {</span>
 <span class="nc" id="L114">            choice[0] = new Prompter.SaveChoice(list.getSelectedIndex(), false);</span>
 <span class="nc" id="L115">            dialog.dispose();</span>
 <span class="nc" id="L116">        });</span>
-<span class="nc" id="L117">        list.addListSelectionListener(e -&gt; {</span>
+<span class="fc" id="L117">        list.addListSelectionListener(e -&gt; {</span>
 <span class="nc" id="L118">            int i = list.getSelectedIndex();</span>
 <span class="nc bnc" id="L119" title="All 4 branches missed.">            resume.setEnabled(i &gt;= 0 &amp;&amp; loadable.get(i));</span>
 <span class="nc bnc" id="L120" title="All 2 branches missed.">            delete.setEnabled(i &gt;= 0);</span>
 <span class="nc" id="L121">        });</span>
-<span class="nc bnc" id="L122" title="All 4 branches missed.">        resume.setEnabled(!rows.isEmpty() &amp;&amp; loadable.get(0));</span>
-<span class="nc" id="L123">        actions.add(cancel);</span>
-<span class="nc" id="L124">        actions.add(delete);</span>
-<span class="nc" id="L125">        actions.add(resume);</span>
-<span class="nc" id="L126">        dialog.getRootPane().setDefaultButton(resume);</span>
-<span class="nc" id="L127">        root.add(actions, BorderLayout.SOUTH);</span>
-<span class="nc" id="L128">        dialog.setContentPane(root);</span>
-<span class="nc" id="L129">        dialog.setSize(640, 400);</span>
-<span class="nc" id="L130">        dialog.setLocationRelativeTo(owner);</span>
-<span class="nc" id="L131">        Theme.showDimmed(owner, dialog);</span>
-<span class="nc" id="L132">        return choice[0];</span>
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">        resume.setEnabled(!rows.isEmpty() &amp;&amp; loadable.get(0));</span>
+<span class="fc" id="L123">        actions.add(cancel);</span>
+<span class="fc" id="L124">        actions.add(delete);</span>
+<span class="fc" id="L125">        actions.add(resume);</span>
+<span class="fc" id="L126">        dialog.getRootPane().setDefaultButton(resume);</span>
+<span class="fc" id="L127">        root.add(actions, BorderLayout.SOUTH);</span>
+<span class="fc" id="L128">        dialog.setContentPane(root);</span>
+<span class="fc" id="L129">        dialog.setSize(640, 400);</span>
+<span class="fc" id="L130">        dialog.setLocationRelativeTo(owner);</span>
+<span class="fc" id="L131">        Theme.showDimmed(owner, dialog);</span>
+<span class="fc" id="L132">        return choice[0];</span>
     }
 
     /** What the player chose when leaving a game that is still running. */

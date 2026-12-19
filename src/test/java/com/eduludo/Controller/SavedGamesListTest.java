@@ -96,6 +96,18 @@ class SavedGamesListTest {
     }
 
     @Test
+    @DisplayName("FR-11.3 a single save is listed too and can be deleted after a confirmation")
+    void aSingleSaveCanBeDeleted() {
+        saveNewGame("Only");
+        prompts.saveAnswers.add(new Prompter.SaveChoice(0, true));
+        prompts.confirmAnswers.add(true);
+        onEdt(app::resumeGame);
+        assertEquals(1, prompts.saveRows.get(0).size(), "the list is shown for one save");
+        assertTrue(folder.list().isEmpty(), "deleted after Yes");
+        assertEquals(MainFrame.START, window.shown);
+    }
+
+    @Test
     @DisplayName("FR-11.3 a save is deleted only after the player confirms")
     void deletingNeedsAConfirmation() {
         saveNewGame("A");

@@ -138,6 +138,16 @@ public final class StatisticsPanel extends JPanel {
         for (int i = 0; i < tables.size(); i++) {
             ReportTableAdapter<?> adapter = tables.get(i);
             JComponent content = scroll(table(adapter));
+            if (overview.games() == 0) {
+                // SRS FR-12.2: with no data the screen says so instead of showing empty tables.
+                JPanel empty = new JPanel(new BorderLayout(0, 8));
+                empty.setOpaque(false);
+                JLabel note = Theme.label("No games played yet", Theme.BODY_BOLD, Theme.MUTED);
+                note.setName("noGames");
+                empty.add(note, BorderLayout.NORTH);
+                empty.add(content, BorderLayout.CENTER);
+                content = empty;
+            }
             if (i == 0) {
                 JPanel withChart = new JPanel(new BorderLayout(12, 0));
                 withChart.setOpaque(false);
@@ -193,6 +203,9 @@ public final class StatisticsPanel extends JPanel {
 
     private static JTable table(ReportTableAdapter<?> adapter) {
         JTable table = new JTable(adapter);
+        table.setName("reportTable");
+        // SRS FR-12.2: every column can be sorted by clicking its header (numbers sort as numbers).
+        table.setAutoCreateRowSorter(true);
         table.setRowHeight(28);
         table.setFont(Theme.BODY);
         table.setForeground(Theme.TEXT);

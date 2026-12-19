@@ -90,8 +90,15 @@ public final class BoardCanvas extends JComponent {
     private record Hit(Ellipse2D shape, Piece piece) {
     }
 
-    /** One step of the game animation: pieces move one square, speech and knockouts advance one frame. */
+    /** One step of the game animation: speech and knockouts advance one frame. */
     private static final int TICK_MS = 50;
+    /**
+     * A walking piece moves one square every {@value} ticks: 150 ms per square, about 6.7 squares per second
+     * (SRS FR-4.6: 4 to 8 squares per second).
+     */
+    static final int STEP_TICKS = 3;
+    /** Squares per second of a walking piece. */
+    static final double SQUARES_PER_SECOND = 1000.0 / (TICK_MS * STEP_TICKS);
     /**
      * Frames drawn per tick. The screen is redrawn about 60 times a second and the pieces are drawn between two
      * squares, so they glide instead of jumping; the game itself still moves at the same speed.
@@ -285,7 +292,7 @@ public final class BoardCanvas extends JComponent {
                     pendingSpeeches.add(new Speech(e.getKey(), line, ticks, ticks + SPEECH_TICKS, true));
                 }
                 e.setValue(actual); // entering or being captured: jump
-            } else {
+            } else if (ticks % STEP_TICKS == 0) {
                 e.setValue(s + Integer.signum(actual - s));
             }
             if (e.getKey().isFinished() && e.getValue() == actual && cheered.add(e.getKey())) {
@@ -624,8 +631,13 @@ public final class BoardCanvas extends JComponent {
      * SRS NFR-08: colour is never the only cue, so every token carries its colour letter and number
      * (for example "R2") on a small badge.
      */
+    /** The text on a token's badge: its colour letter and number, for example "R2" (NFR-08). */
+    static String badgeText(com.eduludo.Model.Piece piece) {
+        return piece.owner().color().displayName().substring(0, 1) + piece.number();
+    }
+
     private void tokenBadge(Graphics2D g, com.eduludo.Model.Piece piece, double cx, double cy, double radius) {
-        String label = piece.owner().color().displayName().substring(0, 1) + piece.number();
+        String label = badgeText(piece);
         Ellipse2D badge = new Ellipse2D.Double(cx - radius * 1.25, cy - radius, radius * 2.5, radius * 2);
         g.setColor(Theme.dark(piece.owner().color()));
         g.fill(badge);
@@ -697,7 +709,7 @@ public final class BoardCanvas extends JComponent {
                     // Walking: drawn part of the way to the next square, so it glides between the ticks.
                     Cell here = path.get(idx);
                     Cell next = path.get(idx + Integer.signum(actual - idx));
-                    double f = between();
+                    double f = ((ticks % STEP_TICKS) + between()) / STEP_TICKS;
                     positions.put(piece, new Point2D.Double(here.col() + 0.5 + (next.col() - here.col()) * f,
                             here.row() + 0.5 + (next.row() - here.row()) * f));
                     radius.put(piece, 0.36);

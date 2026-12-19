@@ -172,8 +172,33 @@ public final class Game {
     }
 
     public long elapsedSeconds() {
-        long end = endedAt >= 0 ? endedAt : clock.getAsLong();
+        long end = endedAt >= 0 ? endedAt : pausedAt >= 0 ? pausedAt : clock.getAsLong();
         return Math.max(0, (end - timeOrigin) / 1000);
+    }
+
+    /** When the clock was paused, or -1 while it runs. */
+    private long pausedAt = -1;
+
+    /**
+     * Stops the play-time clock, for example while the Quit or Rules dialog is open (SRS FR-8.4: only active play
+     * time counts). Does nothing if it is already paused or the game is over.
+     */
+    public void pauseClock() {
+        if (pausedAt < 0 && endedAt < 0) {
+            pausedAt = clock.getAsLong();
+        }
+    }
+
+    /** Starts the play-time clock again; the paused time is not counted. */
+    public void resumeClock() {
+        if (pausedAt >= 0) {
+            timeOrigin += clock.getAsLong() - pausedAt;
+            pausedAt = -1;
+        }
+    }
+
+    public boolean isClockPaused() {
+        return pausedAt >= 0;
     }
 
     public boolean isOver() {
@@ -464,6 +489,21 @@ public final class Game {
             }
         }
         return false;
+    }
+
+    /**
+     * How many squares the questioned piece would really move for a right or wrong answer (SRS FR-5.3: the dialog
+     * shows the resulting move). Less than the question's value in front of a block, at the start square or near
+     * the finish. Changes nothing.
+     */
+    public int squaresForAnswer(boolean correct) {
+        requirePhase(Phase.ANSWERING_QUESTION);
+        Piece piece = pendingPiece;
+        int before = piece.position();
+        int k = pendingQuestion.level().steps();
+        int moved = correct ? advanceFreely(piece, k) : moveBack(piece, k);
+        piece.setPosition(before);
+        return moved;
     }
 
     /** Answers the pending question with answer index 0 to 3. Returns true if correct. */

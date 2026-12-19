@@ -47,6 +47,7 @@
 │  │  ├─ aDoubleBlockCannotBePassed() ✔
 │  │  ├─ aWrongAnswerMovesBackByTheQuestionLevel() ✔
 │  │  ├─ aDoubleBlockIsBrokenWhenOnePieceMoves() ✔
+│  │  ├─ FR-5.3 the question dialog is told the move that really follows, before answerin... ✔
 │  │  ├─ aSixWithBoostZeroStillEntersAPiece() ✔
 │  │  ├─ surpriseMoveOpponentNeverOffersATokenInItsHomeLane() ✔
 │  │  ├─ setupRulesAreEnforced() ✔
@@ -77,6 +78,7 @@
 │  │  ├─ aDamagedSaveIsExplainedAndDeletedWhenThePlayerAgrees() ✔
 │  │  ├─ skippedHistoryRowsAreReported() ✔
 │  │  ├─ anUnreadableHistoryIsReportedAndTheScreenStillOpens() ✔
+│  │  ├─ FR-12.2 Statistics skips unreadable history rows and says how many ✔
 │  │  ├─ invalidPlayersAreRefusedWithTheReason() ✔
 │  │  ├─ resumingWithoutASavedGameSaysSo() ✔
 │  │  ├─ aDamagedSaveIsKeptWhenThePlayerSaysNo() ✔
@@ -111,9 +113,13 @@
 │  ├─ Iteration3ViewTest ✔
 │  │  ├─ FR-10.6 the question list can be filtered by topic ✔
 │  │  ├─ FR-12.1 the profile screen creates, recolours and deletes profiles ✔
+│  │  ├─ FR-4.6 pieces walk at 4 to 8 squares per second ✔
 │  │  ├─ FR-8.5 the history can be filtered by player name together with the level ✔
+│  │  ├─ FR-12.2 Statistics tables can be sorted and an empty history says "No games play... ✔
+│  │  ├─ NFR-08 every token has a badge with its colour letter and number ✔
 │  │  ├─ FR-1.7 Start is disabled while the setup is invalid and says why ✔
 │  │  ├─ FR-8.5 the history table shows gameID, date and time, level, duration and places ✔
+│  │  ├─ FR-1.3 on a colour conflict the profile's seat gets the first free colour ✔
 │  │  ├─ FR-1.2 / FR-1.5 a computer seat is named Computer-<Colour> and the chosen level ... ✔
 │  │  └─ FR-12.1 typing a profile name gives that seat the profile's preferred colour ✔
 │  ├─ Iteration1RegressionTest ✔
@@ -137,6 +143,11 @@
 │  │  ├─ JU-K-05 a question text edited with SQL is detected ✔
 │  │  ├─ JU-K-13 the encrypted questions.dat of Iteration 2 is taken over with its owner ✔
 │  │  └─ JU-K-14 a file that is not an EduLudo database is refused ✔
+│  ├─ HistoryOutcomeTest ✔
+│  │  ├─ written at once -> "Saved to the game history" ✔
+│  │  ├─ write fails and the result cannot be kept -> "NOT saved" and an error is shown ✔
+│  │  ├─ write fails, Keep for later -> "Not saved yet: kept for later" ✔
+│  │  └─ write fails, Retry, then works -> saved once ✔
 │  ├─ SecurityTest ✔
 │  │  ├─ encryptedDataRoundTripsAndTamperingIsDetected() ✔
 │  │  ├─ weakPasswordsAreRejectedAndSetupHappensOnce() ✔
@@ -158,6 +169,7 @@
 │  │  ├─ aNewChangeClearsTheRedoStack() ✔
 │  │  └─ editCanBeUndone() ✔
 │  ├─ QuestionServiceTest ✔
+│  │  ├─ aLevelAlreadyBelowTenCanStillBeEditedAndGrow() ✔
 │  │  ├─ drawReturnsTheRequestedLevelWithoutRepeatsUntilAllAreUsed() ✔
 │  │  ├─ adminOperationsNeedAValidSession() ✔
 │  │  ├─ aLevelCannotGoBelowTenQuestions() ✔
@@ -250,6 +262,7 @@
 │  │  └─ namesThatDifferOnlyInCapitalLettersAreOnePlayer() ✔
 │  ├─ SavedGamesListTest ✔
 │  │  ├─ FR-11.3 a damaged save is shown as "Cannot be loaded" and the file is kept uncha... ✔
+│  │  ├─ FR-11.3 a single save is listed too and can be deleted after a confirmation ✔
 │  │  ├─ FR-11.3 the save of the previous version is moved into the list ✔
 │  │  ├─ FR-11.3 the player picks a save from the list and it is resumed ✔
 │  │  ├─ FR-11.3 saving a slot again replaces it instead of adding a save ✔
@@ -276,6 +289,7 @@
 │  ├─ Iteration3RulesTest ✔
 │  │  ├─ FR-1.6 a new game starts with a random player; every seat can start ✔
 │  │  ├─ FR-6.5 two 'lose a turn' surprises make the player miss two turns ✔
+│  │  ├─ FR-8.4 time while the game is paused (Quit or Rules dialog open) is not play tim... ✔
 │  │  ├─ FR-6.5 the missed turns still owed are kept in a saved game ✔
 │  │  ├─ FR-6.5 a save of Iteration 2 (only a yes/no flag) resumes with one missed turn ✔
 │  │  ├─ FR-5.7 a token triggers the same question square only once per roll ✔
@@ -365,16 +379,16 @@
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 21433 ms
-[        46 containers found      ]
+Test run finished after 15725 ms
+[        47 containers found      ]
 [         0 containers skipped    ]
-[        46 containers started    ]
+[        47 containers started    ]
 [         0 containers aborted    ]
-[        46 containers successful ]
+[        47 containers successful ]
 [         0 containers failed     ]
-[       319 tests found           ]
+[       332 tests found           ]
 [         0 tests skipped         ]
-[       319 tests started         ]
+[       332 tests started         ]
 [         0 tests aborted         ]
-[       319 tests successful      ]
+[       332 tests successful      ]
 [         0 tests failed          ]

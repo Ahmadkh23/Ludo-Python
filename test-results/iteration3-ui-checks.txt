@@ -15,8 +15,8 @@ PASS T2.2/T2.3 statistics screen shows every report through the adapter
 PASS T2.4 undo and redo buttons in the question manager
 Iteration 2 checks: 4 passed, 0 failed
 PASS  How to play on the main menu
-PASS  Resume a damaged saved game
-PASS  the damaged save was deleted after "Yes"
+PASS  Resume a damaged saved game (listed as "Cannot be loaded")
+PASS  the damaged save is kept unchanged (FR-11.3)
 PASS  Game history that cannot be read
 PASS  Statistics when the history cannot be read
 PASS  Crash message without a window

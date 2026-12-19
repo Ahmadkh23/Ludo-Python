@@ -43,8 +43,8 @@ flowchart LR
 | **Controller** (`Controller`) | Receives user actions, calls the model, plays the computer seats, switches screens, saves history. | model, view, services |
 | **Service / security / persistence** | Question access rules, admin login, encryption, the SQLite databases (questions, profiles), the history CSV and the save files. | model records |
 
-The model is fully tested without a UI (Iteration 3: 319 JUnit 5 tests, 13 Swing interaction checks and 8
-real-dialog checks; 93.9% line coverage of the model, services, persistence and security, 78.8% of all code). The views never change the
+The model is fully tested without a UI (Iteration 3: 332 JUnit 5 tests, 13 Swing interaction checks and 8
+real-dialog checks; 93.9% line coverage of the model, services, persistence and security, 79.5% of all code). The views never change the
 model directly. The controllers receive the window (`View/AppWindow`, implemented by `MainFrame`) and the dialogs
 (`View/Prompter`, `Prompter.SWING` in the game) from outside, so tests drive them with a window that needs no display
 and dialogs that answer automatically.

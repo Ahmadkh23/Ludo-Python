@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The test cases of the Iteration 3 tests document (iteration3_tests_python): 8 white-box tests (WB-…) and
+ * The test cases of the Iteration 3 tests document (python_tests_3iteration): 8 white-box tests (WB-…) and
  * 8 black-box tests (BB-…), two per team member. Each test runs exactly the input of the document and checks its
  * expected output.
  */

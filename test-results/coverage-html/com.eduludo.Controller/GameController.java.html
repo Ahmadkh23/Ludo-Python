@@ -40,6 +40,9 @@ public final class GameController implements GameListener, GamePanel.Actions {
     private static final int COMPUTER_MOVE_DELAY = 550;
     private static final int COMPUTER_ANSWER_DELAY = 1100;
     private static final int AFTER_ROLL_DELAY = 480;
+    /** SRS FR-3.6: &quot;No legal move&quot; stays on the screen at least this long before the next roll is possible. */
+    static final int NO_MOVE_DELAY = 1500;
+    private boolean noMoveShown;
     private static final int SINGLE_OPTION_DELAY = 450;
 
     private final Game game;
@@ -48,62 +51,65 @@ public final class GameController implements GameListener, GamePanel.Actions {
     private final HistoryRepository history;
     private final SavedGameRepository savedGames;
     private final Exit exit;
-<span class="fc" id="L51">    private final List&lt;Timer&gt; timers = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L54">    private final List&lt;Timer&gt; timers = new ArrayList&lt;&gt;();</span>
     private boolean busy;
     private boolean stopped;
     private boolean saved;
 
     public GameController(Game game, GamePanel view, ComputerPlayer computer, HistoryRepository history,
-<span class="fc" id="L57">                          SavedGameRepository savedGames, Exit exit) {</span>
-<span class="fc" id="L58">        this.game = game;</span>
-<span class="fc" id="L59">        this.view = view;</span>
-<span class="fc" id="L60">        this.computer = computer;</span>
-<span class="fc" id="L61">        this.history = history;</span>
-<span class="fc" id="L62">        this.savedGames = savedGames;</span>
-<span class="fc" id="L63">        this.exit = exit;</span>
-<span class="fc" id="L64">    }</span>
+<span class="fc" id="L60">                          SavedGameRepository savedGames, Exit exit) {</span>
+<span class="fc" id="L61">        this.game = game;</span>
+<span class="fc" id="L62">        this.view = view;</span>
+<span class="fc" id="L63">        this.computer = computer;</span>
+<span class="fc" id="L64">        this.history = history;</span>
+<span class="fc" id="L65">        this.savedGames = savedGames;</span>
+<span class="fc" id="L66">        this.exit = exit;</span>
+<span class="fc" id="L67">    }</span>
 
     public void start() {
-<span class="fc" id="L67">        game.addListener(this);</span>
-<span class="fc" id="L68">        view.bind(game, this);</span>
-<span class="fc" id="L69">        game.start();</span>
-<span class="fc" id="L70">        next();</span>
-<span class="fc" id="L71">    }</span>
+<span class="fc" id="L70">        game.addListener(this);</span>
+<span class="fc" id="L71">        view.bind(game, this);</span>
+<span class="fc" id="L72">        game.start();</span>
+<span class="fc" id="L73">        next();</span>
+<span class="fc" id="L74">    }</span>
 
     // ------------------------------------------------------------------ model events (Observer)
 
     @Override
     public void onGameEvent(Game g, GameEvent event) {
-<span class="fc" id="L77">        view.log(event);</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (event.type() == GameEvent.Type.ROLLED) {</span>
-<span class="fc" id="L79">            view.showRoll(g.lastRoll());</span>
+<span class="fc" id="L80">        view.log(event);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (event.type() == GameEvent.Type.NO_MOVES) {</span>
+<span class="fc" id="L82">            noMoveShown = true;</span>
         }
-<span class="fc" id="L81">        view.refresh();</span>
-<span class="fc" id="L82">    }</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (event.type() == GameEvent.Type.ROLLED) {</span>
+<span class="fc" id="L85">            view.showRoll(g.lastRoll());</span>
+        }
+<span class="fc" id="L87">        view.refresh();</span>
+<span class="fc" id="L88">    }</span>
 
     // ------------------------------------------------------------------ user actions
 
     @Override
     public void roll() {
-<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (canHumanAct(Phase.WAITING_FOR_ROLL)) {</span>
-<span class="fc" id="L89">            doRoll();</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (canHumanAct(Phase.WAITING_FOR_ROLL)) {</span>
+<span class="fc" id="L95">            doRoll();</span>
         }
-<span class="fc" id="L91">    }</span>
+<span class="fc" id="L97">    }</span>
 
     @Override
     public void pieceClicked(Piece piece) {
-<span class="pc bpc" id="L95" title="2 of 6 branches missed.">        if (canHumanAct(Phase.CHOOSING_MOVE) &amp;&amp; piece.owner() == game.currentPlayer() &amp;&amp; game.chooseMoveFor(piece)) {</span>
-<span class="fc" id="L96">            next();</span>
+<span class="pc bpc" id="L101" title="2 of 6 branches missed.">        if (canHumanAct(Phase.CHOOSING_MOVE) &amp;&amp; piece.owner() == game.currentPlayer() &amp;&amp; game.chooseMoveFor(piece)) {</span>
+<span class="fc" id="L102">            next();</span>
         }
-<span class="fc" id="L98">    }</span>
+<span class="fc" id="L104">    }</span>
 
     @Override
     public void quit() {
-<span class="nc bnc" id="L102" title="All 2 branches missed.">        if (confirmLeave(&quot;Quit game&quot;)) {</span>
-<span class="nc" id="L103">            stop();</span>
-<span class="nc" id="L104">            exit.gameQuit();</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (confirmLeave(&quot;Quit game&quot;)) {</span>
+<span class="nc" id="L109">            stop();</span>
+<span class="nc" id="L110">            exit.gameQuit();</span>
         }
-<span class="nc" id="L106">    }</span>
+<span class="nc" id="L112">    }</span>
 
     /**
      * Asks whether to save the running game before leaving it, and saves it if asked.
@@ -111,24 +117,33 @@ public final class GameController implements GameListener, GamePanel.Actions {
      * @return true if the game may be left now, false if the player cancelled or saving failed
      */
     public boolean confirmLeave(String title) {
-<span class="nc bnc" id="L114" title="All 3 branches missed.">        switch (Dialogs.leaveGame(view, title, game.canSave())) {</span>
+<span class="nc" id="L120">        game.pauseClock(); // SRS FR-8.4: the time the dialog is open is not play time</span>
+        try {
+<span class="nc" id="L122">            return leave(title);</span>
+        } finally {
+<span class="nc" id="L124">            game.resumeClock();</span>
+        }
+    }
+
+    private boolean leave(String title) {
+<span class="nc bnc" id="L129" title="All 3 branches missed.">        switch (Dialogs.leaveGame(view, title, game.canSave())) {</span>
             case SAVE_AND_QUIT -&gt; {
                 try {
-<span class="nc" id="L117">                    savedGames.save(game.createSnapshot());</span>
-<span class="nc" id="L118">                } catch (RuntimeException e) {</span>
-<span class="nc" id="L119">                    Dialogs.error(view, e.getMessage());</span>
-<span class="nc" id="L120">                    return false;</span>
-<span class="nc" id="L121">                }</span>
-<span class="nc" id="L122">                Dialogs.info(view, &quot;Game saved&quot;, &quot;The game was saved. Choose \&quot;Resume saved game\&quot; on the main menu &quot;</span>
+<span class="nc" id="L132">                    savedGames.save(game.createSnapshot());</span>
+<span class="nc" id="L133">                } catch (RuntimeException e) {</span>
+<span class="nc" id="L134">                    Dialogs.error(view, e.getMessage());</span>
+<span class="nc" id="L135">                    return false;</span>
+<span class="nc" id="L136">                }</span>
+<span class="nc" id="L137">                Dialogs.info(view, &quot;Game saved&quot;, &quot;The game was saved. Choose \&quot;Resume saved game\&quot; on the main menu &quot;</span>
                         + &quot;to continue it.&quot;);
-<span class="nc" id="L124">                return true;</span>
+<span class="nc" id="L139">                return true;</span>
             }
             case QUIT_WITHOUT_SAVING -&gt; {
-<span class="nc" id="L127">                discardResumedSave();</span>
-<span class="nc" id="L128">                return true;</span>
+<span class="nc" id="L142">                discardResumedSave();</span>
+<span class="nc" id="L143">                return true;</span>
             }
             default -&gt; {
-<span class="nc" id="L131">                return false;</span>
+<span class="nc" id="L146">                return false;</span>
             }
         }
     }
@@ -138,193 +153,212 @@ public final class GameController implements GameListener, GamePanel.Actions {
      * only when the resumed game ends or the player leaves it without saving again.
      */
     private void discardResumedSave() {
-<span class="nc bnc" id="L141" title="All 2 branches missed.">        if (!game.isResumed()) {</span>
-<span class="nc" id="L142">            return; // a new game must not remove an older saved game</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        if (!game.isResumed()) {</span>
+<span class="nc" id="L157">            return; // a new game must not remove an older saved game</span>
         }
         try {
-<span class="nc" id="L145">            savedGames.delete();</span>
-<span class="nc" id="L146">        } catch (RuntimeException ignored) {</span>
+<span class="nc" id="L160">            savedGames.delete();</span>
+<span class="nc" id="L161">        } catch (RuntimeException ignored) {</span>
             // the file stays; it can still be deleted from the main menu
-<span class="nc" id="L148">        }</span>
-<span class="nc" id="L149">    }</span>
+<span class="nc" id="L163">        }</span>
+<span class="nc" id="L164">    }</span>
 
     @Override
     public void showRules() {
-<span class="nc" id="L153">        Dialogs.rules(view);</span>
-<span class="nc" id="L154">    }</span>
+<span class="nc" id="L168">        game.pauseClock(); // SRS FR-8.4</span>
+        try {
+<span class="nc" id="L170">            Dialogs.rules(view);</span>
+        } finally {
+<span class="nc" id="L172">            game.resumeClock();</span>
+        }
+<span class="nc" id="L174">    }</span>
 
     private boolean canHumanAct(Phase phase) {
-<span class="pc bpc" id="L157" title="4 of 8 branches missed.">        return !stopped &amp;&amp; !busy &amp;&amp; game.phase() == phase &amp;&amp; !game.currentPlayer().isComputer();</span>
+<span class="pc bpc" id="L177" title="4 of 8 branches missed.">        return !stopped &amp;&amp; !busy &amp;&amp; game.phase() == phase &amp;&amp; !game.currentPlayer().isComputer();</span>
     }
 
     // ------------------------------------------------------------------ turn flow
 
     private void doRoll() {
-<span class="fc" id="L163">        view.setRollAllowed(false);</span>
-<span class="fc" id="L164">        busy = true;</span>
-<span class="fc" id="L165">        game.roll();</span>
-<span class="fc" id="L166">        schedule(AFTER_ROLL_DELAY, () -&gt; {</span>
-<span class="fc" id="L167">            busy = false;</span>
-<span class="fc" id="L168">            next();</span>
-<span class="fc" id="L169">        });</span>
-<span class="fc" id="L170">    }</span>
+<span class="fc" id="L183">        view.setRollAllowed(false);</span>
+<span class="fc" id="L184">        busy = true;</span>
+<span class="fc" id="L185">        noMoveShown = false;</span>
+<span class="fc" id="L186">        game.roll();</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        schedule(noMoveShown ? NO_MOVE_DELAY : AFTER_ROLL_DELAY, () -&gt; {</span>
+<span class="fc" id="L188">            busy = false;</span>
+<span class="fc" id="L189">            next();</span>
+<span class="fc" id="L190">        });</span>
+<span class="fc" id="L191">    }</span>
 
     /** Decides what happens next from the current phase. */
     private void next() {
-<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (stopped) {</span>
-<span class="nc" id="L175">            return;</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">        if (stopped) {</span>
+<span class="nc" id="L196">            return;</span>
         }
-<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (view.isAnimating()) {</span>
-<span class="fc" id="L178">            schedule(60, this::next); // let the pieces finish moving first</span>
-<span class="fc" id="L179">            return;</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (view.isAnimating()) {</span>
+<span class="fc" id="L199">            schedule(60, this::next); // let the pieces finish moving first</span>
+<span class="fc" id="L200">            return;</span>
         }
-<span class="fc" id="L181">        Player player = game.currentPlayer();</span>
-<span class="fc" id="L182">        boolean cpu = player.isComputer();</span>
-<span class="fc" id="L183">        view.refresh();</span>
-<span class="pc bpc" id="L184" title="4 of 6 branches missed.">        switch (game.phase()) {</span>
+<span class="fc" id="L202">        Player player = game.currentPlayer();</span>
+<span class="fc" id="L203">        boolean cpu = player.isComputer();</span>
+<span class="fc" id="L204">        view.refresh();</span>
+<span class="pc bpc" id="L205" title="4 of 6 branches missed.">        switch (game.phase()) {</span>
             case WAITING_FOR_ROLL -&gt; {
-<span class="fc bfc" id="L186" title="All 2 branches covered.">                view.setRollAllowed(!cpu);</span>
-<span class="fc bfc" id="L187" title="All 2 branches covered.">                if (cpu) {</span>
-<span class="fc" id="L188">                    schedule(COMPUTER_ROLL_DELAY, this::doRoll);</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">                view.setRollAllowed(!cpu);</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">                if (cpu) {</span>
+<span class="fc" id="L209">                    schedule(COMPUTER_ROLL_DELAY, this::doRoll);</span>
                 }
             }
             case CHOOSING_MOVE -&gt; {
-<span class="fc" id="L192">                view.setRollAllowed(false);</span>
-<span class="pc bpc" id="L193" title="1 of 2 branches missed.">                if (cpu) {</span>
-<span class="nc" id="L194">                    schedule(COMPUTER_MOVE_DELAY, () -&gt; {</span>
-<span class="nc" id="L195">                        game.choose(computer.chooseMove(game));</span>
-<span class="nc" id="L196">                        next();</span>
-<span class="nc" id="L197">                    });</span>
-<span class="fc bfc" id="L198" title="All 2 branches covered.">                } else if (game.options().size() == 1) {</span>
+<span class="fc" id="L213">                view.setRollAllowed(false);</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">                if (cpu) {</span>
+<span class="nc" id="L215">                    schedule(COMPUTER_MOVE_DELAY, () -&gt; {</span>
+<span class="nc" id="L216">                        game.choose(computer.chooseMove(game));</span>
+<span class="nc" id="L217">                        next();</span>
+<span class="nc" id="L218">                    });</span>
+<span class="fc bfc" id="L219" title="All 2 branches covered.">                } else if (game.options().size() == 1) {</span>
                     // Only one legal move: play it for the player (they can still click it first).
-<span class="fc" id="L200">                    MoveOption only = game.options().get(0);</span>
-<span class="fc" id="L201">                    schedule(SINGLE_OPTION_DELAY, () -&gt; {</span>
-<span class="pc bpc" id="L202" title="2 of 4 branches missed.">                        if (game.phase() == Phase.CHOOSING_MOVE &amp;&amp; game.options().contains(only)) {</span>
-<span class="fc" id="L203">                            game.choose(only);</span>
-<span class="fc" id="L204">                            next();</span>
+<span class="fc" id="L221">                    MoveOption only = game.options().get(0);</span>
+<span class="fc" id="L222">                    schedule(SINGLE_OPTION_DELAY, () -&gt; {</span>
+<span class="pc bpc" id="L223" title="2 of 4 branches missed.">                        if (game.phase() == Phase.CHOOSING_MOVE &amp;&amp; game.options().contains(only)) {</span>
+<span class="fc" id="L224">                            game.choose(only);</span>
+<span class="fc" id="L225">                            next();</span>
                         }
-<span class="fc" id="L206">                    });</span>
-<span class="fc" id="L207">                }</span>
+<span class="fc" id="L227">                    });</span>
+<span class="fc" id="L228">                }</span>
             }
             case ANSWERING_QUESTION -&gt; {
-<span class="nc" id="L210">                view.setRollAllowed(false);</span>
-<span class="nc" id="L211">                Question q = game.pendingQuestion();</span>
-<span class="nc bnc" id="L212" title="All 2 branches missed.">                if (cpu) {</span>
-<span class="nc" id="L213">                    schedule(COMPUTER_ANSWER_DELAY, () -&gt; {</span>
-<span class="nc" id="L214">                        game.answer(computer.chooseAnswer(q));</span>
-<span class="nc" id="L215">                        next();</span>
-<span class="nc" id="L216">                    });</span>
+<span class="nc" id="L231">                view.setRollAllowed(false);</span>
+<span class="nc" id="L232">                Question q = game.pendingQuestion();</span>
+<span class="nc bnc" id="L233" title="All 2 branches missed.">                if (cpu) {</span>
+<span class="nc" id="L234">                    schedule(COMPUTER_ANSWER_DELAY, () -&gt; {</span>
+<span class="nc" id="L235">                        game.answer(computer.chooseAnswer(q));</span>
+<span class="nc" id="L236">                        next();</span>
+<span class="nc" id="L237">                    });</span>
                 } else {
-<span class="nc" id="L218">                    int answer = view.askQuestion(q, player);</span>
-<span class="nc bnc" id="L219" title="All 2 branches missed.">                    if (!stopped) {</span>
-<span class="nc" id="L220">                        game.answer(answer);</span>
-<span class="nc" id="L221">                        next();</span>
+<span class="nc" id="L239">                    int answer = view.askQuestion(q, player);</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">                    if (!stopped) {</span>
+<span class="nc" id="L241">                        game.answer(answer);</span>
+<span class="nc" id="L242">                        next();</span>
                     }
                 }
-<span class="nc" id="L224">            }</span>
+<span class="nc" id="L245">            }</span>
             case CHOOSING_OPPONENT -&gt; {
-<span class="nc" id="L226">                view.setRollAllowed(false);</span>
-<span class="nc" id="L227">                List&lt;Piece&gt; candidates = game.opponentCandidates();</span>
-<span class="nc bnc" id="L228" title="All 2 branches missed.">                if (cpu) {</span>
-<span class="nc" id="L229">                    schedule(COMPUTER_MOVE_DELAY, () -&gt; {</span>
-<span class="nc" id="L230">                        game.chooseOpponentPiece(computer.chooseOpponentPiece(game));</span>
-<span class="nc" id="L231">                        next();</span>
-<span class="nc" id="L232">                    });</span>
+<span class="nc" id="L247">                view.setRollAllowed(false);</span>
+<span class="nc" id="L248">                List&lt;Piece&gt; candidates = game.opponentCandidates();</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">                if (cpu) {</span>
+<span class="nc" id="L250">                    schedule(COMPUTER_MOVE_DELAY, () -&gt; {</span>
+<span class="nc" id="L251">                        game.chooseOpponentPiece(computer.chooseOpponentPiece(game));</span>
+<span class="nc" id="L252">                        next();</span>
+<span class="nc" id="L253">                    });</span>
                 } else {
-<span class="nc" id="L234">                    int idx = view.chooseOpponentPiece(candidates);</span>
-<span class="nc bnc" id="L235" title="All 2 branches missed.">                    if (!stopped) {</span>
-<span class="nc" id="L236">                        game.chooseOpponentPiece(candidates.get(idx));</span>
-<span class="nc" id="L237">                        next();</span>
+<span class="nc" id="L255">                    int idx = view.chooseOpponentPiece(candidates);</span>
+<span class="nc bnc" id="L256" title="All 2 branches missed.">                    if (!stopped) {</span>
+<span class="nc" id="L257">                        game.chooseOpponentPiece(candidates.get(idx));</span>
+<span class="nc" id="L258">                        next();</span>
                     }
                 }
-<span class="nc" id="L240">            }</span>
-<span class="nc" id="L241">            case GAME_OVER -&gt; finish();</span>
+<span class="nc" id="L261">            }</span>
+<span class="nc" id="L262">            case GAME_OVER -&gt; finish();</span>
         }
-<span class="fc" id="L243">    }</span>
+<span class="fc" id="L264">    }</span>
 
     private void finish() {
-<span class="nc bnc" id="L246" title="All 2 branches missed.">        if (saved) {</span>
-<span class="nc" id="L247">            return;</span>
+<span class="nc bnc" id="L267" title="All 2 branches missed.">        if (saved) {</span>
+<span class="nc" id="L268">            return;</span>
         }
-<span class="nc" id="L249">        saved = true;</span>
-<span class="nc" id="L250">        view.setRollAllowed(false);</span>
-<span class="nc" id="L251">        GameRecord record = game.toRecord();</span>
-<span class="nc" id="L252">        HistoryOutcome outcome = saveToHistory(record);</span>
-<span class="nc bnc" id="L253" title="All 2 branches missed.">        if (outcome != HistoryOutcome.LOST) {</span>
+<span class="nc" id="L270">        saved = true;</span>
+<span class="nc" id="L271">        view.setRollAllowed(false);</span>
+<span class="nc" id="L272">        GameRecord record = game.toRecord();</span>
+<span class="nc" id="L273">        HistoryOutcome outcome = saveToHistory(record);</span>
+<span class="nc bnc" id="L274" title="All 2 branches missed.">        if (outcome != HistoryOutcome.LOST) {</span>
             // FR-11.4: the save of a resumed game is removed only once its record is written (or kept for later);
             // if the result could not be kept anywhere, the save stays so the game is not lost (FR-9.4).
-<span class="nc" id="L256">            discardResumedSave();</span>
+<span class="nc" id="L277">            discardResumedSave();</span>
         }
-<span class="nc" id="L258">        boolean again = view.showGameOver(record, outcome.note);</span>
-<span class="nc" id="L259">        stop();</span>
-<span class="nc" id="L260">        exit.gameEnded(again);</span>
-<span class="nc" id="L261">    }</span>
+<span class="nc" id="L279">        boolean again = view.showGameOver(record, outcome.note);</span>
+<span class="nc" id="L280">        stop();</span>
+<span class="nc" id="L281">        exit.gameEnded(again);</span>
+<span class="nc" id="L282">    }</span>
 
     /** What happened to the result of a finished game (shown on the results screen, SRS FR-8.3). */
-<span class="nc" id="L264">    enum HistoryOutcome {</span>
-<span class="nc" id="L265">        SAVED(&quot;Saved to the game history&quot;),</span>
-<span class="nc" id="L266">        KEPT_FOR_LATER(&quot;Not saved yet: kept for later (history_pending.csv)&quot;),</span>
-<span class="nc" id="L267">        LOST(&quot;NOT saved to the game history&quot;);</span>
+<span class="fc" id="L285">    enum HistoryOutcome {</span>
+<span class="fc" id="L286">        SAVED(&quot;Saved to the game history&quot;),</span>
+<span class="fc" id="L287">        KEPT_FOR_LATER(&quot;Not saved yet: kept for later (history_pending.csv)&quot;),</span>
+<span class="fc" id="L288">        LOST(&quot;NOT saved to the game history&quot;);</span>
 
         final String note;
 
-<span class="nc" id="L271">        HistoryOutcome(String note) {</span>
-<span class="nc" id="L272">            this.note = note;</span>
-<span class="nc" id="L273">        }</span>
+<span class="fc" id="L292">        HistoryOutcome(String note) {</span>
+<span class="fc" id="L293">            this.note = note;</span>
+<span class="fc" id="L294">        }</span>
     }
 
     /** SRS FR-9.4: on a write error the player can retry or keep the result for later; it is never lost silently. */
     private HistoryOutcome saveToHistory(GameRecord record) {
+<span class="nc" id="L299">        return saveToHistory(history, record, message -&gt; Dialogs.retryHistory(view, message),</span>
+<span class="nc" id="L300">                message -&gt; Dialogs.error(view, message));</span>
+    }
+
+    /**
+     * The decision behind {@link #saveToHistory(GameRecord)}, with the two dialogs passed in so it can be tested.
+     *
+     * @param retry asked with the error message; true = try again
+     * @param error shows a message that the result was not kept
+     */
+    static HistoryOutcome saveToHistory(HistoryRepository history, GameRecord record,
+                                        java.util.function.Predicate&lt;String&gt; retry,
+                                        java.util.function.Consumer&lt;String&gt; error) {
         while (true) {
             try {
-<span class="nc" id="L280">                history.save(record);</span>
-<span class="nc" id="L281">                return HistoryOutcome.SAVED;</span>
-<span class="nc" id="L282">            } catch (RuntimeException e) {</span>
-<span class="nc bnc" id="L283" title="All 2 branches missed.">                if (Dialogs.retryHistory(view, e.getMessage())) {</span>
-<span class="nc" id="L284">                    continue;</span>
+<span class="fc" id="L314">                history.save(record);</span>
+<span class="fc" id="L315">                return HistoryOutcome.SAVED;</span>
+<span class="fc" id="L316">            } catch (RuntimeException e) {</span>
+<span class="fc bfc" id="L317" title="All 2 branches covered.">                if (retry.test(e.getMessage())) {</span>
+<span class="fc" id="L318">                    continue;</span>
                 }
                 try {
-<span class="nc bnc" id="L287" title="All 2 branches missed.">                    if (history.keepForLater(record)) {</span>
-<span class="nc" id="L288">                        return HistoryOutcome.KEPT_FOR_LATER;</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">                    if (history.keepForLater(record)) {</span>
+<span class="fc" id="L322">                        return HistoryOutcome.KEPT_FOR_LATER;</span>
                     }
-<span class="nc" id="L290">                    Dialogs.error(view, &quot;The game could not be saved to the history:\n&quot; + e.getMessage());</span>
-<span class="nc" id="L291">                } catch (RuntimeException again) {</span>
-<span class="nc" id="L292">                    Dialogs.error(view, &quot;The result could not be kept for later either:\n&quot; + again.getMessage());</span>
-<span class="nc" id="L293">                }</span>
-<span class="nc" id="L294">                return HistoryOutcome.LOST;</span>
+<span class="fc" id="L324">                    error.accept(&quot;The game could not be saved to the history:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L325">                } catch (RuntimeException again) {</span>
+<span class="fc" id="L326">                    error.accept(&quot;The result could not be kept for later either:\n&quot; + again.getMessage());</span>
+<span class="fc" id="L327">                }</span>
+<span class="fc" id="L328">                return HistoryOutcome.LOST;</span>
             }
         }
     }
 
     private void schedule(int delayMs, Runnable action) {
-<span class="fc" id="L300">        Timer t = new Timer(delayMs, null);</span>
-<span class="fc" id="L301">        t.setRepeats(false);</span>
-<span class="fc" id="L302">        t.addActionListener(e -&gt; {</span>
-<span class="fc" id="L303">            timers.remove(t);</span>
-<span class="pc bpc" id="L304" title="1 of 2 branches missed.">            if (!stopped) {</span>
-<span class="fc" id="L305">                action.run();</span>
+<span class="fc" id="L334">        Timer t = new Timer(delayMs, null);</span>
+<span class="fc" id="L335">        t.setRepeats(false);</span>
+<span class="fc" id="L336">        t.addActionListener(e -&gt; {</span>
+<span class="fc" id="L337">            timers.remove(t);</span>
+<span class="pc bpc" id="L338" title="1 of 2 branches missed.">            if (!stopped) {</span>
+<span class="fc" id="L339">                action.run();</span>
             }
-<span class="fc" id="L307">        });</span>
-<span class="fc" id="L308">        timers.add(t);</span>
-<span class="fc" id="L309">        t.start();</span>
-<span class="fc" id="L310">    }</span>
+<span class="fc" id="L341">        });</span>
+<span class="fc" id="L342">        timers.add(t);</span>
+<span class="fc" id="L343">        t.start();</span>
+<span class="fc" id="L344">    }</span>
 
     /** Stops all timers and detaches from the model and the view. */
     public void stop() {
-<span class="pc bpc" id="L314" title="1 of 2 branches missed.">        if (stopped) {</span>
-<span class="nc" id="L315">            return;</span>
+<span class="pc bpc" id="L348" title="1 of 2 branches missed.">        if (stopped) {</span>
+<span class="nc" id="L349">            return;</span>
         }
-<span class="fc" id="L317">        stopped = true;</span>
-<span class="pc bpc" id="L318" title="1 of 2 branches missed.">        for (Timer t : new ArrayList&lt;&gt;(timers)) {</span>
-<span class="nc" id="L319">            t.stop();</span>
-<span class="nc" id="L320">        }</span>
-<span class="fc" id="L321">        timers.clear();</span>
-<span class="fc" id="L322">        game.removeListener(this);</span>
-<span class="fc" id="L323">        view.unbind();</span>
-<span class="fc" id="L324">    }</span>
+<span class="fc" id="L351">        stopped = true;</span>
+<span class="fc bfc" id="L352" title="All 2 branches covered.">        for (Timer t : new ArrayList&lt;&gt;(timers)) {</span>
+<span class="fc" id="L353">            t.stop();</span>
+<span class="fc" id="L354">        }</span>
+<span class="fc" id="L355">        timers.clear();</span>
+<span class="fc" id="L356">        game.removeListener(this);</span>
+<span class="fc" id="L357">        view.unbind();</span>
+<span class="fc" id="L358">    }</span>
 
     public boolean isRunning() {
-<span class="pc bpc" id="L327" title="1 of 2 branches missed.">        return !stopped;</span>
+<span class="pc bpc" id="L361" title="1 of 2 branches missed.">        return !stopped;</span>
     }
 }
 

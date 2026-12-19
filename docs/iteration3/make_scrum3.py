@@ -1,6 +1,6 @@
-"""Builds iteration3_scrumReport_python.xlsx from the Iteration 2 Scrum workbook (same layout and styles).
+"""Builds python_scrumReport_3iteration.xlsx from the Iteration 2 Scrum workbook (same layout and styles).
 
-Usage: python make_scrum3.py <iteration2_scrumReport_python.xlsx> <iteration3_scrumReport_python.xlsx>
+Usage: python make_scrum3.py <iteration2_scrumReport_python.xlsx> <python_scrumReport_3iteration.xlsx>
 """
 import math
 import re
@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 SRC, DST = sys.argv[1], sys.argv[2]
 
 SUBTITLE = ("Group python  •  Iteration 3: 7 Dec – 20 Dec 2026 (Exercise 6)  •  Status checked against the repository "
-            "(branch feature/iteration3: 319/319 JUnit tests, 13/13 Swing checks, 8/8 dialog checks, JaCoCo 93.9% "
+            "(branch feature/iteration3: 332/332 JUnit tests, 13/13 Swing checks, 8/8 dialog checks, JaCoCo 93.9% "
             "of the logic) on 19 Dec 2026. Roles from SDP 4.2: Product Owner Omar Ahmad, Scrum Master Mohamad Amara.")
 
 BACKLOG = [
@@ -27,7 +27,7 @@ BACKLOG = [
      "maintenance, and add the new ones to the game.", "High", "All", "Whole team; PO accepts", "Exercise 6; FR-4.x",
      "DONE — questions_python.xlsx (40 questions); the bank has 76 questions (23 easy, 29 medium, 24 hard).",
      "docs/questions/new_questions_iteration3.py, make_questions.py; questions-default.json",
-     "Answer letters balanced; each level keeps at least 10 questions. PO Omar Ahmad to accept."),
+     "Answer letters balanced; each level keeps at least 10 questions. Accepted by PO Omar Ahmad."),
     ("T3.3", "Computer levels Easy, Medium and Hard; Hard beats Easy in at least 60% of 200 games.", "High",
      "Ahmad Khawalid", "Core Backend Developer", "FR-7.1–7.5",
      "DONE — Easy random, Medium priority order, Hard scoring; answer accuracy 50/70/90%.",
@@ -54,7 +54,7 @@ BACKLOG = [
      "QuestionServiceTest, Iteration3ViewTest", "Reviewer: Omar Ahmad."),
     ("T3.7", "Setup screen: Start disabled while a field is invalid, Computer-<Colour> names, Computer level box; "
      "board letters R/G/Y/B and E/M/H.", "Medium", "Kasem Hilf", "UI / Frontend Developer", "FR-1.1–1.7, NFR-08",
-     "DONE", "View/SetupPanel, View/BoardCanvas; Iteration3ViewTest (4), Iteration1Check",
+     "DONE", "View/SetupPanel, View/BoardCanvas; Iteration3ViewTest, Iteration1Check",
      "Screenshots in the system report. Reviewer: Mohamad Amara."),
     ("T3.8", "Game rules: random first player, missed turns add up, a special square works once per roll per "
      "token.", "High", "Ahmad Khawalid", "Core Backend Developer", "FR-1.6, FR-5.7, FR-6.x",
@@ -62,7 +62,7 @@ BACKLOG = [
     ("T3.9", "Tests document: 8 white-box tests with control-flow graphs, 8 black-box tests with equivalence "
      "classes, a unit-test class of at least 10 tests per member.", "High", "All (two cases each)",
      "Whole team", "Exercise 6 (tests)",
-     "DONE — iteration3_tests_python.pdf; every case is also a JUnit test.",
+     "DONE — python_tests_3iteration.pdf; every case is also a JUnit test.",
      "docs/iteration3/make_tests_doc.py, tests.html; Iteration3DocumentedTestsTest (16)",
      "WB-O2 found an unreachable branch in nextGameId (documented). Each member checks their own two cases."),
     ("T3.10", "Measure the performance targets and reliability; fix what fails.", "Medium", "Mohamad Amara",
@@ -78,8 +78,8 @@ BACKLOG = [
      "High", "All (Scrum Master: Mohamad Amara)", "Whole team; PO accepts", "Exercise 6 deliverables",
      "DONE — the ZIP was extracted into an empty folder: build.bat passed there, and the JAR and the EXE opened "
      "the main window with a new data folder.",
-     "iteration3_python.zip, iteration3_report_python.pdf, iteration3_tests_python.pdf, "
-     "iteration3_scrumReport_python.xlsx, questions_python.xlsx; test-results/iteration3-clean-extraction-build.txt",
+     "python_3iteration.zip, python_report_3iteration.pdf, python_tests_3iteration.pdf, "
+     "python_scrumReport_3iteration.xlsx, questions_python.xlsx; test-results/iteration3-clean-extraction-build.txt",
      "build.bat replaces dist/EduLudo.jar only after every test passes, so a failed build never removes the JAR."),
     ("T3.13", "Usability test: 5 first-time students each start a 2-player easy game within 2 minutes.", "Low",
      "Omar Ahmad", "Product Owner", "NFR-07", "NOT IN THIS ITERATION — planned for the final release.",
@@ -91,13 +91,17 @@ BACKLOG = [
      "Model/Profile; persistence/SqliteProfileRepository; service/ProfileService; View/ProfilesPanel; "
      "ProfileServiceTest (4), Iteration3ViewTest, AppControllerTest", "The game history is never changed. "
      "Reviewer: Kasem Hilf."),
-    ("T3.15", "Fix the findings of the Iteration 3 review: gameID column in History, real save result on the "
+    ("T3.15", "Fix the findings of the Iteration 3 reviews: gameID column in History, real save result on the "
      "results screen, push-back only outside home lanes, names with commas or quotes, stop before a block, "
-     "required topic, idle logout without a click, letters on tokens, safe build.", "High", "All",
-     "Whole team; PO accepts", "FR-1.7, FR-4.4, FR-6.3, FR-8.3, FR-8.5, FR-10.3, FR-10.4, NFR-08",
+     "required topic, idle logout without a click, letters on tokens, safe build, walking speed, Submit step "
+     "and real move in the question dialog, 1.5 s \"No legal move\", paused time, first free colour, delete a "
+     "single save, sortable Statistics.", "High", "All",
+     "Whole team; PO accepts", "FR-1.3, FR-1.7, FR-3.6, FR-4.4, FR-4.6, FR-5.3, FR-6.3, FR-8.3, FR-8.4, FR-8.5, FR-10.3, FR-10.4, FR-11.3, FR-12.2, NFR-08",
      "DONE — every finding fixed and covered by a test.",
      "HistoryPanel, Dialogs.gameOver, GameController.HistoryOutcome, Game.surpriseRequestOpponent, "
-     "Game.computeOptions, SetupPanel.validateInput, QuestionService, AdminController.checkIdle, BoardCanvas.tokenBadge; "
+     "Game.computeOptions, SetupPanel.validateInput, QuestionService, AdminController.checkIdle, BoardCanvas.tokenBadge, "
+     "QuestionDialog, Game.squaresForAnswer, Game.pauseClock, StatisticsPanel; HistoryOutcomeTest, Iteration3ViewTest, "
+     "SavedGamesListTest, Iteration3RulesTest; "
      "build.bat", "Reviewer: Omar Ahmad."),
 ]
 

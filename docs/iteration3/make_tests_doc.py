@@ -136,8 +136,8 @@ WB.append(dict(
             ("5", "if (candidate.isSkipNextTurn())"), ("6", "candidate.missTurn(); fire(TURN_SKIPPED, text ? \"(N more to miss)\" : \".\"); continue;"),
             ("7", "currentIndex = idx; phase = WAITING_FOR_ROLL; fire(TURN_CHANGED…); return;"),
             ("8", "throw new IllegalStateException(\"No player can take a turn\")"), ("E", "exit")],
-    coverage="Branch coverage of the decisions: node 2 (loop), node 4 and node 5 (4 logical operations with the "
-             "<code>?:</code> inside node 6 that only chooses the log text). The test case covers both branches "
+    coverage="Branch coverage of the decisions: node 2 (loop), node 4 and node 5 (3 logical operations; the "
+             "<code>?:</code> inside node 6 only chooses the text of the log line and is not drawn as a decision). The test case covers both branches "
              "of node 5 (e7, e9) and the true branch of the loop (e2) in one run; e3, e5 and e11 need a finished "
              "player or no playable player (covered by <code>GameRulesTest</code>).",
     case=("Easy board; players Red (RED, person) and Green (GREEN, person); the normal die gives 2, 2; every "
@@ -197,7 +197,7 @@ WB.append(dict(
 
 e = [("1", "2", "", True, 0), ("2", "3", "T", False, 0), ("2", "4", "F", True, 0), ("4", "5", "", True, 0),
      ("5", "6", "T", True, 0), ("5", "7", "F", False, 0), ("3", "E", "", False, 70), ("6", "E", "", True, 40),
-     ("7", "E", "", False, 0)]
+     ("7", "E", "", False, 0), ("4", "E", "not a number", False, -70)]
 WB.append(dict(
     id="WB-O1", dev=OMAR, title="Reading a game duration from the history file",
     desc="<code>CsvHistoryRepository.parseDuration()</code> reads the HH:MM:SS duration of a history row. A wrong "
@@ -207,13 +207,15 @@ WB.append(dict(
            "7": (160, 310), "E": (160, 380)},
     edges=e,
     legend=[("1", "parts = text.split(\":\", -1)"), ("2", "if (parts.length != 3)"),
-            ("3", "throw … \"must use HH:MM:SS\""), ("4", "hours = …; minutes = …; seconds = …"),
+            ("3", "throw … \"must use HH:MM:SS\""), ("4", "hours = …; minutes = …; seconds = … (a part that is not a number throws)"),
             ("5", "if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59)"),
             ("6", "throw … \"Invalid HH:MM:SS\""), ("7", "return hours·3600 + minutes·60 + seconds"),
             ("E", "exit (value or exception)")],
-    coverage="Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6). Logical operations: 1 at node 2 and 5 "
-             "conditions joined by 4 <code>||</code> at node 5 (6 in all, one above the recommended 5; the range check "
-             "is one line and is tested as one decision).",
+    coverage="Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6), plus the exception edge e10 of node 4 "
+             "(a part that is not a number). Logical operations: 1 at node 2 and 5 conditions joined by 4 "
+             "<code>||</code> at node 5 (6 in all, one above the recommended 5; the range check is one line and is "
+             "drawn as one decision). Each of its 5 conditions, and e10, is made true by its own damaged row in "
+             "<code>CsvHistoryBranchTest</code> (JU-O-02).",
     case=("history row <code>1,easy,01/12/2026;10:00:00,Ann,Bob,,,<b>00:61:00</b></code> read by findAll()",
           "IllegalArgumentException inside the reader → 0 games read, 1 row skipped", "1 → 2 → 4 → 5 → 6 → E"),
     junit="Iteration3DocumentedTestsTest.wbO1"))
@@ -245,7 +247,8 @@ WB.append(dict(
     junit="Iteration3DocumentedTestsTest.wbO2 (and CsvHistoryBranchTest JU-O-04)"))
 
 e = [("1", "2", "next level", True, 0), ("2", "3", "", True, 0), ("3", "4", "T", True, 0), ("3", "1", "F", True, 60),
-     ("4", "5", "T", True, 0), ("4", "1", "F", False, 110), ("1", "E", "all levels checked", False, 0)]
+     ("4", "5", "T", True, 0), ("4", "1", "F", False, 110), ("1", "E", "all levels checked", False, 0),
+     ("5", "E", "exception", True, 110)]
 WB.append(dict(
     id="WB-K1", dev=KASEM, title="A level may not drop below 10 questions",
     desc="<code>QuestionService.checkLevelsStillCovered()</code> runs before a delete or a level change is saved "
@@ -258,8 +261,10 @@ WB.append(dict(
             ("2", "left = number of questions of level l after the change"),
             ("3", "left &lt; MIN_PER_LEVEL"), ("4", "left &lt; number of questions of level l now"),
             ("5", "throw new IllegalStateException(\"At least 10 … must remain …\")"), ("E", "return (allowed)")],
-    coverage="Branch coverage: 3 decisions (loop, the two parts of <code>&amp;&amp;</code>), 6 branches. 1 logical "
-             "operation (<code>&amp;&amp;</code>).",
+    coverage="Branch coverage: 3 decisions (loop, the two parts of <code>&amp;&amp;</code>), 6 branches (e1 and e7 of "
+             "the loop, e3/e4 and e5/e6 of the two conditions); e8 is the exit of the thrown exception. The test case "
+             "takes e1, e3, e4, e5 and e8; e6 and e7 are taken by <code>QuestionServiceTest."
+             "aLevelAlreadyBelowTenCanStillBeEditedAndGrow</code>. 1 logical operation (<code>&amp;&amp;</code>).",
     case=("bank: 10 easy, 10 medium, 15 hard. The admin changes question #11 from MEDIUM to EASY.",
           "IllegalStateException \"At least 10 Medium questions must remain (there would be 9).\"; question #11 is "
           "still MEDIUM (nothing saved)",
@@ -355,7 +360,8 @@ BB = [
          text="A human seat's name shall be 1–20 characters after trimming, without commas, quotation marks or line "
               "breaks, and unique in the game ignoring letter case. Computer seats shall be named "
               "\"Computer-&lt;Colour&gt;\". Priority 3 – High: Names are written to the shared CSV.",
-         desc="The history file refuses a name the shared CSV format cannot hold.",
+         desc="A name the shared CSV format cannot hold is refused where it would leave the system: the history "
+              "file (the last line of defence behind the Setup screen, which refuses it first).",
          classes=[("Name", "EC1: 1–20 characters, none of , \" or a line break (valid)",
                    "EC2: empty or only spaces (invalid)", "EC3: more than 20 characters (invalid)",
                    "EC4: contains a comma, a quotation mark or a line break (invalid)"),
@@ -366,7 +372,10 @@ BB = [
          case=("history.csv with only the header; save an EASY game of 01/12/2026 10:00, 300 s, ranking "
                "[1. <code>A,B</code>, 2. Bob] (both persons)",
                "IllegalArgumentException; the file still holds only its header",
-               "\"A,B\" → EC4; \"A,B\"/\"Bob\" → EC5; persons → EC7"),
+               "\"A,B\" → EC4; \"A,B\"/\"Bob\" → EC5; persons → EC7. The other classes have their own test "
+               "inputs: EC2 (\"   \"), EC3 (21 characters typed: the field keeps 20) and EC6 (\"player 2\" next to \"Player 2\") on the "
+               "Setup screen in <code>Iteration3ViewTest.startIsDisabledWhileTheSetupIsInvalid</code>; "
+               "EC8 (seat 3 computer → \"Computer-Yellow\") in <code>Iteration3ViewTest</code>"),
          junit="Iteration3DocumentedTestsTest.bbO2; CsvHistoryBranchTest JU-O-03"),
     dict(id="BB-K1", dev=KASEM, req="FR-10.2",
          text="The password (8–64 characters) shall be set at the first use of question management; there is no "
@@ -433,7 +442,7 @@ UNIT = [
         "11": "Kasem: 100%, place 1.0, fastest 1234 s; Omar: 0%, place 2.0"}),
     (OMAR, "persistence/CsvHistoryBranchTest.java", "CsvHistoryRepository (history.csv)", "JU-O", {
         "01": "[a] [b,c] [d\"e] [] and [plain]",
-        "02": "1 game read, 10 damaged rows skipped and counted (the blank line is not counted)",
+        "02": "1 game read, 13 damaged rows skipped and counted (the blank line is not counted)",
         "03": "every invalid ranking, duration and name → IllegalArgumentException; 0 games written",
         "04": "the old last row is unchanged; new row \"8,easy,01/12/2026;10:00:00,Cy,Dee,Eve,,01:02:05\"",
         "05": "HARD, 01/12/2026 10:00, 3725 s, Omar then Dana, gameID 1",
@@ -601,7 +610,7 @@ def main():
         for tid, desc, method in rows:
             ok, msg = res.get(f"{cls}.{method}", (None, ""))
             exp = expected.get(tid.split("-")[-1], "")
-            actual = ("= expected (assertion passed)" if ok else (esc(msg) if ok is not None else "not run"))
+            actual = (esc(exp) if ok else (esc(msg) if ok is not None else "not run"))
             result = '<span class="pass">Pass</span>' if ok else ('<span class="fail">Fail</span>' if ok is not None
                                                                   else "–")
             p.append(f"<tr><td>{tid}</td><td>{esc(desc)}</td><td>{esc(exp)}</td><td>{actual}</td><td>{result}</td>"

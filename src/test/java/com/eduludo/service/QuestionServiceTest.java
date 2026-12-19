@@ -116,6 +116,17 @@ public class QuestionServiceTest {
     }
 
     @Test
+    void aLevelAlreadyBelowTenCanStillBeEditedAndGrow() throws IOException {
+        // SRS FR-10.5 (white-box WB-K1, edge e6): a level that already has fewer than 10 questions is not refused
+        // when the change does not make it smaller.
+        QuestionService s = service(15, 15, 5); // ids 31-35 are HARD
+        s.update(session, q(31, QuestionLevel.HARD));
+        s.update(session, q(1, QuestionLevel.HARD));
+        assertEquals(6, s.listAll(session).stream().filter(q -> q.level() == QuestionLevel.HARD).count());
+        assertThrows(IllegalStateException.class, () -> s.delete(session, 32), "but it may not get smaller");
+    }
+
+    @Test
     void aLevelCannotGoBelowTenQuestions() throws IOException {
         // SRS FR-10.5: 11 easy questions -> one may go, the 10th is kept.
         QuestionService s = service(11, 15, 15);

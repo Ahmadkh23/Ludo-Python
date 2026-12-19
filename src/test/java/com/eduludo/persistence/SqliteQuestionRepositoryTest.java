@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests of the question database (Iteration 3, unit-test class of Kasem Hilf).
- * Test IDs JU-K-01 … JU-K-14 are the ones in the results table of {@code iteration3_tests_python}.
+ * Test IDs JU-K-01 … JU-K-14 are the ones in the results table of {@code python_tests_3iteration}.
  */
 class SqliteQuestionRepositoryTest {
 

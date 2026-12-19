@@ -39,7 +39,7 @@
 Repository: <a href="https://github.com/Ahmadkh23/Ludo-Python">https://github.com/Ahmadkh23/Ludo-Python</a><br>
 This is the report of Iterations 1 and 2, continued. Every input, scenario, screen and test case of the earlier
 iterations is kept, and what was added or changed in Iteration 3 is marked <span class="new">NEW</span>.
-The test documentation (white-box, black-box and unit tests) is in <code>iteration3_tests_python.pdf</code>.</p>
+The test documentation (white-box, black-box and unit tests) is in <code>python_tests_3iteration.pdf</code>.</p>
 
 <table>
   <tr><th>Team member</th><th>Iteration 1 role</th><th>Iteration 2 role</th><th>Iteration 3 role (SDP 4.2) <span class="new">NEW</span></th><th>Iteration 3 feature and unit-test class</th></tr>
@@ -96,10 +96,11 @@ The test documentation (white-box, black-box and unit tests) is in <code>iterati
 
 <div class="box"><b>Results of the final Iteration 3 build:</b>
 <ul>
-  <li><b>319 JUnit 5 tests</b>, 13 headless Swing interaction checks and 8 real-dialog checks pass.</li>
+  <li><b>332 JUnit 5 tests</b>, 13 headless Swing interaction checks and 8 real-dialog checks pass.</li>
   <li>JaCoCo line coverage is <b>93.9%</b> of the model, services, persistence and security code (NFR-10 target 80%;
-  branches 90.5%), and 78.8% of all code.</li>
-  <li>Every SRS performance target was measured 10 times on the final JAR and met (section 5).</li>
+  branches 90.5%), and 79.5% of all code.</li>
+  <li>Every SRS performance target was measured 10 times and met (section 5): NFR-01 by starting the final JAR,
+  NFR-02/03/04 with the program <code>PerformanceCheck</code> on the same compiled code.</li>
   <li>The Hard computer beat the Easy computer in <b>182 of 200 (91%)</b> of the games (target 60%).</li>
   <li>The submitted ZIP was extracted into an empty folder. <code>build.bat</code> passed there, and the JAR and the EXE
   both opened the main window.</li>
@@ -110,7 +111,7 @@ The test documentation (white-box, black-box and unit tests) is in <code>iterati
 <p>The system runs from the JAR file, as the exercise asks. The EXE is an extra for computers without Java.</p>
 <table>
   <tr><th>Option</th><th>What to do</th><th>Needs</th></tr>
-  <tr><td><b>1 (the JAR)</b></td><td>Extract <code>iteration3_python.zip</code>. In the folder <code>iteration3_python</code>, run <b><code>java -jar dist/EduLudo.jar</code></b> (or double-click <code>dist\EduLudo.jar</code>). The SQLite driver is inside the JAR.</td><td>Java 17 or newer, any OS</td></tr>
+  <tr><td><b>1 (the JAR)</b></td><td>Extract <code>python_3iteration.zip</code>. In the folder <code>python_3iteration</code>, run <b><code>java -jar dist/EduLudo.jar</code></b> (or double-click <code>dist\EduLudo.jar</code>). The SQLite driver is inside the JAR.</td><td>Java 17 or newer, any OS</td></tr>
   <tr><td>2</td><td>Double-click <code>run.bat</code> in the project folder. It starts the EXE, or the JAR if there is no EXE.</td><td>Windows</td></tr>
   <tr><td>3</td><td>Open <code>dist\EduLudo</code> and double-click <code>EduLudo.exe</code>.</td><td>Windows 10/11. Java is included, so there is nothing to install.</td></tr>
 </table>
@@ -234,9 +235,9 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
   <tr><th style="width:30%">Scenario</th><th>Expected behaviour</th></tr>
   <tr><td>Save between turns, resume later (even the next day)</td><td>Same board (the random safe/question/surprise squares too), same piece positions, same player to roll, same pending extra roll, bonus roll, sixes in a row and lost turns. The timer continues from the saved play time (the pause does not count); the history keeps the original start date.</td></tr>
   <tr><td>Quit while a question or a move choice is open</td><td>“Save and quit” is not offered; the dialog explains that a game can be saved between turns.</td></tr>
-  <tr><td>Save again</td><td>The new save replaces the old one (one saved game at a time).</td></tr>
-  <tr><td>Saved file damaged or edited</td><td>Resuming shows the reason and offers to delete the file; the menu stays usable. Invalid content is refused: unknown version, a special square on a START square, duplicate cells, square counts that do not match the level, a position beyond the finish, a finishing order that does not match the pieces, a game that is already over, two players' pieces on the same unprotected square, or more than two sixes in a row.</td></tr>
-  <tr><td>Statistics with an empty history / a level without games</td><td>Zeros and “-” in the headline cards, empty tables, “No wins on this level yet.” in the chart.</td></tr>
+  <tr><td>Save again</td><td><s>The new save replaces the old one (one saved game at a time).</s> <span class="new">Changed in Iteration 3</span>: every save is kept as its own file; the list shows them newest first (FR-11.3).</td></tr>
+  <tr><td>Saved file damaged or edited</td><td><s>Resuming shows the reason and offers to delete the file;</s> <span class="new">Changed in Iteration 3</span>: the list shows it as “Cannot be loaded”, it cannot be resumed and its file is kept unchanged until the player deletes it with a confirmation (FR-11.3); the menu stays usable. Invalid content is refused: unknown version, a special square on a START square, duplicate cells, square counts that do not match the level, a position beyond the finish, a finishing order that does not match the pieces, a game that is already over, two players' pieces on the same unprotected square, or more than two sixes in a row.</td></tr>
+  <tr><td>Statistics with an empty history / a level without games</td><td><s>Zeros and “-” in the headline cards, empty tables,</s> <span class="new">Changed in Iteration 3</span>: every tab says “No games played yet” (FR-12.2); “No wins on this level yet.” in the chart.</td></tr>
   <tr><td>Statistics ranking</td><td>Players by wins, then win rate, then average place; levels in Easy → Hard order; months newest first. Ties for “most wins” go to the alphabetically first name.</td></tr>
   <tr><td>Undo an add / edit / delete</td><td>The bank is exactly as before; a deleted question comes back with its own number and answers; Redo carries the change out again. A new change empties the Redo list.</td></tr>
   <tr><td>Undo that would break a bank rule</td><td>Refused with the rule's message (e.g. the bank keeps at least 30 questions); the Undo/Redo lists stay unchanged.</td></tr>
@@ -293,7 +294,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <figure><img src="img/results-kept-for-later.png" style="max-width:60%"><figcaption>The results screen says what happened to the result (here: kept for later)</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (319, all passing)</h3>
+<h3>Automated tests: JUnit 5 (332, all passing)</h3>
 <p>All tests run in every build. If one fails, <code>build.bat</code> stops and keeps the old JAR. The output is in <code>test-results/iteration3-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
@@ -309,18 +310,18 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>Line and branch coverage (JaCoCo 0.8.12)</h3>
 <table>
   <tr><th>Package</th><th>Lines</th><th>Branches</th><th>Package</th><th>Lines</th><th>Branches</th></tr>
-  <tr><td>Model</td><td>98.5% (915/929)</td><td>94.4% (503/533)</td><td>service</td><td>99.0% (101/102)</td><td>90.9% (40/44)</td></tr>
+  <tr><td>Model</td><td>98.5% (931/945)</td><td>93.8% (511/545)</td><td>service</td><td>99.0% (101/102)</td><td>93.2% (41/44)</td></tr>
   <tr><td>Model.ai</td><td>97.3% (73/75)</td><td>98.0% (48/49)</td><td>service.command</td><td>100.0% (66/66)</td><td>100.0% (20/20)</td></tr>
   <tr><td>Model.dice</td><td>100.0% (20/20)</td><td>100.0% (12/12)</td><td>service.stats</td><td>99.2% (118/119)</td><td>90.0% (45/50)</td></tr>
-  <tr><td>persistence</td><td>87.9% (811/923)</td><td>85.0% (339/399)</td><td>View (Swing screens)</td><td>70.4% (2602/3696)</td><td>54.1% (589/1089)</td></tr>
-  <tr><td>security</td><td>90.7% (204/225)</td><td>84.2% (64/76)</td><td>Controller</td><td>71.6% (331/462)</td><td>59.6% (102/171)</td></tr>
+  <tr><td>persistence</td><td>88.0% (812/923)</td><td>85.5% (341/399)</td><td>View (Swing screens)</td><td>71.0% (2659/3745)</td><td>54.1% (604/1117)</td></tr>
+  <tr><td>security</td><td>90.7% (204/225)</td><td>84.2% (64/76)</td><td>Controller</td><td>76.0% (364/479)</td><td>64.4% (114/177)</td></tr>
   <tr><td>App (entry point)</td><td>40.0% (26/65)</td><td>44.4% (8/18)</td><td></td><td></td><td></td></tr>
-  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.5% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 78.8% of lines (5267/6682), 71.9% of branches</b></td></tr>
+  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.5% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.5% of lines (5374/6764), 72.1% of branches</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together. The HTML report is <code>test-results/coverage-html/index.html</code>.</p>
 
 <h3>White-box, black-box and unit tests of Iteration 3 <span class="new">NEW</span></h3>
-<p>These are in <code>iteration3_tests_python.pdf</code>:</p>
+<p>These are in <code>python_tests_3iteration.pdf</code>:</p>
 <ul>
   <li><b>8 white-box tests</b> (two per member). Each has the code segment from the source, its control-flow graph, the
   coverage type, the edges covered, and one test case with its full input and path.</li>
@@ -359,7 +360,7 @@ Swing panels headless:
 Iteration1Check (9 checks, unchanged) and <b>Iteration2Check (4 new)</b>: the resume and statistics menu buttons; saving
 to disk and resuming into the real game screen and controller; the statistics screen with three adapted tables, tab
 switching and the level filter; the Undo/Redo buttons. <b>DialogDisplayCheck (8, new)</b> then opens the real dialogs from the real main window on the
-screen and answers them automatically: How to play, resuming a damaged save (and deleting it), an unreadable history in
+screen and answers them automatically: How to play, resuming a damaged save (Iteration 3: listed as “Cannot be loaded” and kept unchanged), an unreadable history in
 History and in Statistics, the crash message without a window, and a tampered question bank at start-up (restored).
 Log: <code>test-results/iteration2-ui-checks.txt</code>.</p>
 
@@ -370,7 +371,7 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
 (no file written) → Statistics. The screenshots in section 4 marked “real application” come from this run.
 <code>dist/EduLudo/EduLudo.exe</code> was launched with a double-click and opened the main window.</p>
 
-<h3>Performance measurements (SRS 3.3, 10 measurements each, final JAR) <span class="new">NEW</span></h3>
+<h3>Performance measurements (SRS 3.3, 10 measurements each) <span class="new">NEW</span></h3>
 <table>
   <tr><th>Requirement</th><th>How measured</th><th>Results (10 runs)</th><th>Result</th></tr>
   <tr><td>NFR-01 main menu within 5 s</td><td>The final <code>EduLudo.jar</code> was started 10 times with a new data folder and timed until the main window had its title</td><td>2.62–3.87 s</td><td class="pass">10/10 Pass</td></tr>
@@ -382,10 +383,10 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
   <tr><td>NFR-05 no unhandled error in 50 games</td><td>ReliabilityTest: 50 complete games, 17/17/16 per level, with 2, 3 and 4 seats; every Surprise event happened</td><td>50/50 finished</td><td class="pass">Pass</td></tr>
   <tr><td>FR-7.5 Hard beats Easy in ≥ 60%</td><td>200 two-player games on the easy board, Hard alternating between the two seats (also AiLevelTest)</td><td>182 of 200 (91%) (Hard vs Medium: 55.5%)</td><td class="pass">Pass</td></tr>
 </table>
-<p class="small">The raw values are in <code>test-results/iteration3-measurements.txt</code>. The program <code>PerformanceCheck</code> (in the test sources) repeats NFR-02, NFR-03 and NFR-04. Computer: Windows 11, Java 21.0.11, SSD.</p>
+<p class="small">The raw values are in <code>test-results/iteration3-measurements.txt</code>. NFR-01 was measured on the final JAR. NFR-02, NFR-03 and NFR-04 were measured by the program <code>PerformanceCheck</code> (in the test sources) on the same compiled classes: NFR-02 and NFR-03 run the game model without the window (the drawing is not included), and NFR-04 fills the real History screen and computes all Statistics reports (the Statistics screen itself is not drawn). Computer: Windows 11, Java 21.0.11, SSD.</p>
 
 <h3>Executed test cases (Iterations 1, 2 and 3)</h3>
-<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–42 are new in Iteration 3.
+<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–50 are new in Iteration 3.
 The “JUnit test” column names the test that checks the case in every build.</p>
 <table class="cases">
   <colgroup><col style="width:4%"><col style="width:28%"><col style="width:28%"><col style="width:30%"><col style="width:10%"></colgroup>
@@ -426,12 +427,20 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>34</td><td>Bank with 11 easy questions: delete one, then another</td><td>The first is deleted; the second is refused: “At least 10 Easy questions must remain (there would be 9).”</td><td class="small">aLevelCannotGoBelowTenQuestions</td><td class="pass">Pass</td></tr>
   <tr><td>35</td><td>Extract the submitted ZIP into an empty folder, run <code>build.bat</code>, then start the JAR and the EXE with a new data folder</td><td>The build passes. Both open the main window and create <code>eduludo.db</code> and <code>history.csv</code>.</td><td class="small">By hand, computer 1; test-results/iteration3-clean-extraction-build.txt</td><td class="pass">Pass</td></tr>
   <tr><td>36</td><td>History with one game, game ID 4</td><td>The first column is “Game ID” and shows 4</td><td class="small">historyShowsTheGameId</td><td class="pass">Pass</td></tr>
-  <tr><td>37</td><td>A game ends, the history write fails, and the player chooses Keep for later</td><td>The results screen says “Not saved yet: kept for later”</td><td class="small">GameController.HistoryOutcome; screenshot results-kept-for-later</td><td class="pass">Pass</td></tr>
+  <tr><td>37</td><td>A game ends: the history is written / fails then Retry works / fails and Keep for later / fails and cannot be kept</td><td>Results screen: “Saved to the game history” / saved once / “Not saved yet: kept for later” / “NOT saved to the game history” and an error</td><td class="small">HistoryOutcomeTest (4 tests)</td><td class="pass">Pass</td></tr>
   <tr><td>38</td><td>Profiles: create Dana (Green) and Omar (Red), change “DANA” to Blue, delete Omar (first No, then Yes)</td><td>Stored in <code>profiles.db</code> and found ignoring case. Omar is deleted only after Yes. The history is unchanged.</td><td class="small">ProfileServiceTest; deletingAProfileNeedsAConfirmationAndKeepsTheHistory</td><td class="pass">Pass</td></tr>
   <tr><td>39</td><td>Surprise “move an opponent back” while one opponent token is in its home lane</td><td>Only the token on the track is offered</td><td class="small">surpriseMoveOpponentNeverOffersATokenInItsHomeLane</td><td class="pass">Pass</td></tr>
   <tr><td>40</td><td>Setup: the name “Dana,Levi”, then a name with a quotation mark</td><td>Start is disabled, with “Names cannot contain commas, quotation marks or line breaks.”</td><td class="small">startIsDisabledWhileTheSetupIsInvalid</td><td class="pass">Pass</td></tr>
   <tr><td>41</td><td>The question manager is open with no action for 4 minutes, then 5 minutes</td><td>Still open after 4 minutes. Closed, with a message, after 5 minutes.</td><td class="small">afterFiveIdleMinutesTheWizardClosesWithoutAClick</td><td class="pass">Pass</td></tr>
   <tr><td>42</td><td>A roll of 4: token A has a full move, and token B is blocked 3 squares ahead</td><td>Both are offered: A moves 4, and B stops just before the block</td><td class="small">aBlockedTokenCanStopBeforeTheBlockNextToAFullMove</td><td class="pass">Pass</td></tr>
+  <tr><td>43</td><td>Hard question on the square 2 after the start; the player picks a wrong answer and presses Submit</td><td>Submit is enabled only after an answer is picked; the dialog says “Wrong (answer: …). The piece moves 2 squares back.” and the piece moves exactly 2 (not 3: never behind the start)</td><td class="small">theRealMoveOfAnAnswerIsKnownBeforeAnswering</td><td class="pass">Pass</td></tr>
+  <tr><td>44</td><td>60 s of play, the Quit dialog stays open 9 minutes (Cancel), 30 s more play</td><td>Play time 90 s; a save made then stores 90 s</td><td class="small">pausedTimeIsNotPlayTime</td><td class="pass">Pass</td></tr>
+  <tr><td>45</td><td>A roll with no legal move</td><td>“No legal move” stays at least 1.5 s before the next roll is possible</td><td class="small">GameController.NO_MOVE_DELAY (1500 ms); by hand in the game</td><td class="pass">Pass</td></tr>
+  <tr><td>46</td><td>A piece walks several squares</td><td>About 6.7 squares per second (4–8 required)</td><td class="small">piecesWalkAtFourToEightSquaresPerSecond</td><td class="pass">Pass</td></tr>
+  <tr><td>47</td><td>3 seats Blue/Green/Yellow; profile Dana prefers Green; “Dana” typed for seat 1</td><td>Green is taken, so seat 1 gets the first free colour, Red</td><td class="small">aColourConflictGivesTheFirstFreeColour</td><td class="pass">Pass</td></tr>
+  <tr><td>48</td><td>Exactly one saved game: Resume saved game, Delete, Yes</td><td>The list is shown for one save too; the save is deleted after Yes</td><td class="small">aSingleSaveCanBeDeleted</td><td class="pass">Pass</td></tr>
+  <tr><td>49</td><td>Statistics with no games; then 3 games, click a column header</td><td>“No games played yet”; the column is sorted (A–Z, then Z–A); unreadable history rows are counted in a message</td><td class="small">statisticsAreSortableAndSayWhenEmpty; statisticsCountSkippedRows</td><td class="pass">Pass</td></tr>
+  <tr><td>50</td><td>Tokens of Red and Blue on the board</td><td>Badges R1–R4 and B1–B4</td><td class="small">everyTokenHasALetterBadge; screenshot</td><td class="pass">Pass</td></tr>
 </table>
 
 <h3>Defects found and fixed</h3>
@@ -468,7 +477,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>A history write error only showed a message, so the result was lost</td><td>Retry / Keep for later with <code>history_pending.csv</code>.</td></tr>
   <tr><td>Only one saved game: a second save replaced the first</td><td>One file per game and a list of saves.</td></tr>
   <tr><td>Adding the Computer level box broke two Iteration 1 checks that found boxes by position</td><td>The checks skip the box by its name; all Iteration 1 checks pass.</td></tr>
-  <tr><th colspan="2">Found by the team's review of the Iteration 3 code and documents (19/12/2026), and fixed</th></tr>
+  <tr><th colspan="2">Found by the team's two reviews of the Iteration 3 code and documents (19/12/2026), and fixed</th></tr>
   <tr><td>FR-8.5: the History screen had no game ID column</td><td>“Game ID” is now the first column. Test: historyShowsTheGameId.</td></tr>
   <tr><td>FR-8.3: the results screen always said “Saved to the game history”, and a resumed save could be deleted even when the result was lost</td><td><code>GameController</code> passes the real outcome (saved, kept for later or not saved) to the results screen, and keeps the save if the result was lost.</td></tr>
   <tr><td>FR-1.7: Start stayed enabled for a name with a comma or a quotation mark (the game then refused the name)</td><td>The Setup screen now checks these characters too. Test: startIsDisabledWhileTheSetupIsInvalid.</td></tr>
@@ -477,7 +486,14 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>FR-10.3: after 5 idle minutes the answers stayed on the screen until the next click</td><td>The question manager checks every 10 s and closes itself. Test: afterFiveIdleMinutesTheWizardClosesWithoutAClick.</td></tr>
   <tr><td>FR-10.4: a question could be saved without a topic, and the editor did not mark invalid fields</td><td>A topic is now required, and invalid fields get a red border. Test: aNewQuestionNeedsATopic.</td></tr>
   <tr><td>FR-10.2: the password also had to contain letters and digits, which the SRS does not ask for</td><td>Only the SRS length rule (8–64 characters) is checked.</td></tr>
-  <tr><td>NFR-08: tokens were told apart by colour only</td><td>Every token has a badge with its colour letter and number.</td></tr>
+  <tr><td>NFR-08: tokens were told apart by colour only</td><td>Every token has a badge with its colour letter and number. Test: everyTokenHasALetterBadge.</td></tr>
+  <tr><td>FR-4.6: a walking piece moved 20 squares per second (one per 50 ms animation tick)</td><td>One square every 3 ticks: about 6.7 squares per second. Test: piecesWalkAtFourToEightSquaresPerSecond.</td></tr>
+  <tr><td>FR-5.3: the first click on an answer was final, and the dialog always said the full move (also in front of a block or at the start square)</td><td>The player selects an answer and presses Submit; the dialog shows the correct answer and the move that really follows (<code>Game.squaresForAnswer</code>). Test: theRealMoveOfAnAnswerIsKnownBeforeAnswering.</td></tr>
+  <tr><td>FR-3.6: “No legal move” could be replaced after 0.5 s by the next roll</td><td>The controller waits 1.5 s after a roll with no legal move.</td></tr>
+  <tr><td>FR-8.4: the time while the Quit or Rules dialog was open counted as play time</td><td>The clock pauses while these dialogs are open. Test: pausedTimeIsNotPlayTime.</td></tr>
+  <tr><td>FR-1.3: on a colour conflict the profile's seat kept its colour instead of the first free one</td><td>The first free colour is assigned. Test: aColourConflictGivesTheFirstFreeColour.</td></tr>
+  <tr><td>FR-11.3: a single saved game could not be deleted from the menu; a damaged save was offered for deletion right away</td><td>The list is shown for one save too; a damaged save is listed as “Cannot be loaded” and kept unchanged. Test: aSingleSaveCanBeDeleted; DialogDisplayCheck.</td></tr>
+  <tr><td>FR-12.2: Statistics tables could not be sorted, showed no “No games played yet” and did not count unreadable rows</td><td>Every column sorts; the empty state and the number of skipped rows are shown. Tests: statisticsAreSortableAndSayWhenEmpty, statisticsCountSkippedRows.</td></tr>
   <tr><td><code>build.bat</code> deleted the JAR before the tests, so a failed build left no JAR</td><td>The new JAR replaces the old one only after every test and check has passed.</td></tr>
 </table>
 
@@ -507,12 +523,12 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>T3.6 Admin limits and the topic filter</td><td>Kasem Hilf</td><td>AdminRulesIteration3Test, QuestionServiceTest, Iteration3ViewTest</td></tr>
   <tr><td>T3.7 Setup screen rules, Computer-&lt;Colour&gt; names, board letters</td><td>Kasem Hilf</td><td>Iteration3ViewTest, Iteration1Check, screenshots</td></tr>
   <tr><td>T3.8 Game rules: random first player, missed turns, once per roll</td><td>Ahmad Khawalid</td><td>Iteration3RulesTest</td></tr>
-  <tr><td>T3.9 Tests document (white-box, black-box, unit tables)</td><td>All (two cases each)</td><td><code>iteration3_tests_python.pdf</code>, Iteration3DocumentedTestsTest (16)</td></tr>
+  <tr><td>T3.9 Tests document (white-box, black-box, unit tables)</td><td>All (two cases each)</td><td><code>python_tests_3iteration.pdf</code>, Iteration3DocumentedTestsTest (16)</td></tr>
   <tr><td>T3.10 Performance and reliability measurements, start-up fix</td><td>Mohamad Amara</td><td>PerformanceCheck, ReliabilityTest, CryptoBoxTest, test-results/iteration3-measurements.txt</td></tr>
   <tr><td>T3.11 Statistics per player (FR-12.2)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest (11)</td></tr>
   <tr><td>T3.12 Submission package</td><td>All (Scrum Master: Mohamad Amara)</td><td>This report, the tests document, the Scrum report, the JAR and the EXE; case 35</td></tr>
   <tr><td>T3.14 Player profiles (FR-12.1)</td><td>Mohamad Amara</td><td>ProfileServiceTest (4), Iteration3ViewTest, AppControllerTest</td></tr>
-  <tr><td>T3.15 Fixes from the Iteration 3 review</td><td>All</td><td>Cases 36–42 and the defects table above</td></tr>
+  <tr><td>T3.15 Fixes from the Iteration 3 reviews</td><td>All</td><td>Cases 36–50 and the defects table above</td></tr>
 </table>
 
 <h3>Known limitations</h3>
@@ -521,6 +537,9 @@ The “JUnit test” column names the test that checks the case in every build.<
   planned for the final release (Scrum T3.13; the test sheet is <code>docs/iteration3/usability-test.md</code>).</li>
   <li><b>NFR-11</b> (two computers): the Iteration 1 JAR ran on a second computer (08/11/2026). The Iteration 3 ZIP was
   run on computer 1 (case 35).</li>
+  <li><b>FR-9.2</b>: a new <code>history.csv</code> is started from the lecturer's course CSV (header and one sample game) instead of
+  the header alone, so every group's file starts the same (team decision, Iteration 1 defect D3). The History screen shows
+  this sample game; Statistics leaves it out, because it was not played in this installation.</li>
   <li><b>FR-5.7</b>: an opponent token pushed back by a Surprise can capture, but it does not trigger its new square. This
   is a team decision from Iteration 1 (defect D2), so that no player answers a question during another player's turn.</li>
   <li>The 76 built-in questions are inside the JAR (<code>questions-default.json</code>), to fill a new database. Questions

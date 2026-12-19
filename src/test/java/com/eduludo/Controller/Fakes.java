@@ -104,11 +104,16 @@ final class Fakes {
         /** Answers for the saved-games list (FR-11.3); empty = Cancel. The rows shown are kept in saveRows. */
         final Deque<SaveChoice> saveAnswers = new ArrayDeque<>();
         final List<List<String>> saveRows = new ArrayList<>();
+        /** With one save and no scripted answer, choose Resume (the list is shown for one save too). */
+        boolean autoResumeSingleSave = true;
 
         @Override
         public SaveChoice chooseSave(Component parent, List<String> rows, List<Boolean> loadable) {
             saveRows.add(List.copyOf(rows));
             shown.add("saves: " + rows.size());
+            if (saveAnswers.isEmpty() && rows.size() == 1 && autoResumeSingleSave) {
+                return new SaveChoice(0, false); // a player with one save clicks Resume
+            }
             return saveAnswers.poll();
         }
         /** Plays the login dialog: gets (create, attempt) and returns whether the dialog ended with success. */

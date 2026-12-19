@@ -234,111 +234,125 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     @Override
     public void resumeGame() {
 <span class="fc" id="L236">        List&lt;SaveSlots.Entry&gt; all = saves.list();</span>
-<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (all.size() &lt;= 1) {</span>
-<span class="fc bfc" id="L238" title="All 2 branches covered.">            resume(all.isEmpty() ? saves.newSlot() : saves.slot(all.get(0).id()));</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (all.isEmpty()) {</span>
+<span class="fc" id="L238">            resume(saves.newSlot());</span>
 <span class="fc" id="L239">            return;</span>
         }
-<span class="pc bpc" id="L241" title="1 of 2 branches missed.">        while (all.size() &gt; 1) {</span>
-<span class="fc" id="L242">            Prompter.SaveChoice choice = prompts.chooseSave(frame.component(),</span>
-<span class="fc" id="L243">                    all.stream().map(AppController::row).toList(),</span>
-<span class="fc" id="L244">                    all.stream().map(SaveSlots.Entry::loadable).toList());</span>
-<span class="pc bpc" id="L245" title="2 of 6 branches missed.">            if (choice == null || choice.index() &lt; 0 || choice.index() &gt;= all.size()) {</span>
-<span class="fc" id="L246">                refreshSavedGame();</span>
-<span class="fc" id="L247">                return;</span>
+        // SRS FR-11.3: the list (Resume / Delete with confirmation) is shown for one save too.
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        while (!all.isEmpty()) {</span>
+<span class="fc" id="L243">            Prompter.SaveChoice choice = prompts.chooseSave(frame.component(),</span>
+<span class="fc" id="L244">                    all.stream().map(AppController::row).toList(),</span>
+<span class="fc" id="L245">                    all.stream().map(SaveSlots.Entry::loadable).toList());</span>
+<span class="pc bpc" id="L246" title="2 of 6 branches missed.">            if (choice == null || choice.index() &lt; 0 || choice.index() &gt;= all.size()) {</span>
+<span class="fc" id="L247">                refreshSavedGame();</span>
+<span class="fc" id="L248">                return;</span>
             }
-<span class="fc" id="L249">            SaveSlots.Entry entry = all.get(choice.index());</span>
-<span class="fc bfc" id="L250" title="All 2 branches covered.">            if (!choice.delete()) {</span>
-<span class="fc" id="L251">                resume(saves.slot(entry.id()));</span>
-<span class="fc" id="L252">                return;</span>
+<span class="fc" id="L250">            SaveSlots.Entry entry = all.get(choice.index());</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">            if (!choice.delete()) {</span>
+<span class="fc" id="L252">                resume(saves.slot(entry.id()));</span>
+<span class="fc" id="L253">                return;</span>
             }
-<span class="fc bfc" id="L254" title="All 2 branches covered.">            if (prompts.confirm(frame.component(), &quot;Delete saved game&quot;, &quot;Delete this saved game?\n&quot; + row(entry)</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">            if (prompts.confirm(frame.component(), &quot;Delete saved game&quot;, &quot;Delete this saved game?\n&quot; + row(entry)</span>
                     + &quot;\n\nThis cannot be undone.&quot;)) {
                 try {
-<span class="fc" id="L257">                    saves.slot(entry.id()).delete();</span>
-<span class="nc" id="L258">                } catch (RuntimeException e) {</span>
-<span class="nc" id="L259">                    prompts.error(frame.component(), &quot;The saved game could not be deleted:\n&quot; + e.getMessage());</span>
-<span class="fc" id="L260">                }</span>
+<span class="fc" id="L258">                    saves.slot(entry.id()).delete();</span>
+<span class="nc" id="L259">                } catch (RuntimeException e) {</span>
+<span class="nc" id="L260">                    prompts.error(frame.component(), &quot;The saved game could not be deleted:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L261">                }</span>
             }
-<span class="fc" id="L262">            all = saves.list();</span>
-<span class="fc" id="L263">        }</span>
-<span class="nc" id="L264">        refreshSavedGame();</span>
-<span class="nc bnc" id="L265" title="All 2 branches missed.">        if (all.size() == 1) {</span>
-<span class="nc" id="L266">            resume(saves.slot(all.get(0).id()));</span>
-        }
-<span class="nc" id="L268">    }</span>
+<span class="fc" id="L263">            all = saves.list();</span>
+<span class="fc" id="L264">        }</span>
+<span class="fc" id="L265">        refreshSavedGame();</span>
+<span class="fc" id="L266">    }</span>
 
     private void resume(SavedGameRepository savedGames) {
         GameSnapshot snapshot;
         Game game;
         try {
-<span class="fc" id="L274">            Optional&lt;GameSnapshot&gt; saved = savedGames.load();</span>
-<span class="fc bfc" id="L275" title="All 2 branches covered.">            if (saved.isEmpty()) {</span>
-<span class="fc" id="L276">                prompts.info(frame.component(), &quot;Resume saved game&quot;, &quot;There is no saved game.&quot;);</span>
-<span class="fc" id="L277">                refreshSavedGame();</span>
-<span class="fc" id="L278">                return;</span>
+<span class="fc" id="L272">            Optional&lt;GameSnapshot&gt; saved = savedGames.load();</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            if (saved.isEmpty()) {</span>
+<span class="fc" id="L274">                prompts.info(frame.component(), &quot;Resume saved game&quot;, &quot;There is no saved game.&quot;);</span>
+<span class="fc" id="L275">                refreshSavedGame();</span>
+<span class="fc" id="L276">                return;</span>
             }
-<span class="fc" id="L280">            snapshot = saved.get();</span>
-<span class="fc" id="L281">            game = Game.restore(snapshot, questions, random, System::currentTimeMillis);</span>
-<span class="fc" id="L282">        } catch (RuntimeException e) {</span>
-<span class="fc bfc" id="L283" title="All 2 branches covered.">            if (prompts.confirm(frame.component(), &quot;Resume saved game&quot;, &quot;The saved game could not be opened:\n&quot; + e.getMessage()</span>
+<span class="fc" id="L278">            snapshot = saved.get();</span>
+<span class="fc" id="L279">            game = Game.restore(snapshot, questions, random, System::currentTimeMillis);</span>
+<span class="fc" id="L280">        } catch (RuntimeException e) {</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">            if (prompts.confirm(frame.component(), &quot;Resume saved game&quot;, &quot;The saved game could not be opened:\n&quot; + e.getMessage()</span>
                     + &quot;\n\nDelete the saved game?&quot;)) {
-<span class="fc" id="L285">                savedGames.delete();</span>
+<span class="fc" id="L283">                savedGames.delete();</span>
             }
-<span class="fc" id="L287">            refreshSavedGame();</span>
-<span class="fc" id="L288">            return;</span>
-<span class="fc" id="L289">        }</span>
+<span class="fc" id="L285">            refreshSavedGame();</span>
+<span class="fc" id="L286">            return;</span>
+<span class="fc" id="L287">        }</span>
         // The save is kept while the resumed game is played (a crash does not lose it); GameController removes it
         // when the game ends or the player leaves it without saving again.
-<span class="fc" id="L292">        lastDifficulty = snapshot.difficulty();</span>
-<span class="fc" id="L293">        lastAiLevel = snapshot.aiLevel();</span>
-<span class="fc" id="L294">        lastPlayers = snapshot.players().stream()</span>
-<span class="fc" id="L295">                .map(p -&gt; new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();</span>
-<span class="fc" id="L296">        play(game, savedGames);</span>
-<span class="fc" id="L297">    }</span>
+<span class="fc" id="L290">        lastDifficulty = snapshot.difficulty();</span>
+<span class="fc" id="L291">        lastAiLevel = snapshot.aiLevel();</span>
+<span class="fc" id="L292">        lastPlayers = snapshot.players().stream()</span>
+<span class="fc" id="L293">                .map(p -&gt; new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();</span>
+<span class="fc" id="L294">        play(game, savedGames);</span>
+<span class="fc" id="L295">    }</span>
 
     @Override
     public void statistics() {
-<span class="fc" id="L301">        levelChanged(null);</span>
-<span class="fc" id="L302">        frame.show(MainFrame.STATISTICS);</span>
-<span class="fc" id="L303">    }</span>
+<span class="fc" id="L299">        levelChanged(null);</span>
+<span class="fc" id="L300">        frame.show(MainFrame.STATISTICS);</span>
+<span class="fc" id="L301">        reportSkippedRows(&quot;Statistics&quot;);</span>
+<span class="fc" id="L302">    }</span>
+
+    /** SRS FR-12.2 / FR-8.5: rows of the history that cannot be read are skipped and their number is shown. */
+    private void reportSkippedRows(String screen) {
+        int skipped;
+        try {
+<span class="fc" id="L308">            skipped = history.skippedRows();</span>
+<span class="nc" id="L309">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L310">            return;</span>
+<span class="fc" id="L311">        }</span>
+<span class="fc bfc" id="L312" title="All 2 branches covered.">        if (skipped &gt; 0) {</span>
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">            prompts.info(frame.component(), screen, skipped + (skipped == 1 ? &quot; row&quot; : &quot; rows&quot;)</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">                    + &quot; of the history file could not be read and &quot; + (skipped == 1 ? &quot;is&quot; : &quot;are&quot;)</span>
+                    + &quot; not counted. The file was left unchanged.&quot;);
+        }
+<span class="fc" id="L317">    }</span>
 
     @Override
     public void history() {
         try {
-<span class="fc" id="L308">            historyPanel.setRecords(history.findAll());</span>
-<span class="fc" id="L309">            int skipped = history.skippedRows();</span>
-<span class="fc bfc" id="L310" title="All 2 branches covered.">            if (skipped &gt; 0) {</span>
-<span class="pc bpc" id="L311" title="1 of 2 branches missed.">                prompts.info(frame.component(), &quot;Game history&quot;, skipped + (skipped == 1 ? &quot; row&quot; : &quot; rows&quot;)</span>
-<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                        + &quot; of the history file could not be read and &quot; + (skipped == 1 ? &quot;is&quot; : &quot;are&quot;)</span>
+<span class="fc" id="L322">            historyPanel.setRecords(history.findAll());</span>
+<span class="fc" id="L323">            int skipped = history.skippedRows();</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">            if (skipped &gt; 0) {</span>
+<span class="pc bpc" id="L325" title="1 of 2 branches missed.">                prompts.info(frame.component(), &quot;Game history&quot;, skipped + (skipped == 1 ? &quot; row&quot; : &quot; rows&quot;)</span>
+<span class="pc bpc" id="L326" title="1 of 2 branches missed.">                        + &quot; of the history file could not be read and &quot; + (skipped == 1 ? &quot;is&quot; : &quot;are&quot;)</span>
                         + &quot; not shown. The file was left unchanged.&quot;);
             }
-<span class="fc" id="L315">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L316">            prompts.error(frame.component(), &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
-<span class="fc" id="L317">        }</span>
-<span class="fc" id="L318">        frame.show(MainFrame.HISTORY);</span>
-<span class="fc" id="L319">    }</span>
+<span class="fc" id="L329">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L330">            prompts.error(frame.component(), &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L331">        }</span>
+<span class="fc" id="L332">        frame.show(MainFrame.HISTORY);</span>
+<span class="fc" id="L333">    }</span>
 
     @Override
     public void questionManager() {
-<span class="nc" id="L323">        adminController.open();</span>
-<span class="nc" id="L324">    }</span>
+<span class="nc" id="L337">        adminController.open();</span>
+<span class="nc" id="L338">    }</span>
 
     @Override
     public void rules() {
-<span class="fc" id="L328">        prompts.rules(frame.component());</span>
-<span class="fc" id="L329">    }</span>
+<span class="fc" id="L342">        prompts.rules(frame.component());</span>
+<span class="fc" id="L343">    }</span>
 
     @Override
     public void exit() {
-<span class="nc bnc" id="L333" title="All 6 branches missed.">        if (current != null &amp;&amp; current.isRunning() &amp;&amp; !current.confirmLeave(&quot;Exit&quot;)) {</span>
-<span class="nc" id="L334">            return;</span>
+<span class="nc bnc" id="L347" title="All 6 branches missed.">        if (current != null &amp;&amp; current.isRunning() &amp;&amp; !current.confirmLeave(&quot;Exit&quot;)) {</span>
+<span class="nc" id="L348">            return;</span>
         }
-<span class="nc bnc" id="L336" title="All 2 branches missed.">        if (current != null) {</span>
-<span class="nc" id="L337">            current.stop();</span>
+<span class="nc bnc" id="L350" title="All 2 branches missed.">        if (current != null) {</span>
+<span class="nc" id="L351">            current.stop();</span>
         }
-<span class="nc" id="L339">        frame.close();</span>
-<span class="nc" id="L340">        System.exit(0);</span>
-<span class="nc" id="L341">    }</span>
+<span class="nc" id="L353">        frame.close();</span>
+<span class="nc" id="L354">        System.exit(0);</span>
+<span class="nc" id="L355">    }</span>
 
     // ------------------------------------------------------------------ statistics screen
 
@@ -346,83 +360,83 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     public void levelChanged(Difficulty level) {
         List&lt;GameRecord&gt; games;
         try {
-<span class="fc" id="L349">            games = statistics.games();</span>
-<span class="fc" id="L350">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L351">            prompts.error(frame.component(), &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
-<span class="fc" id="L352">            games = List.of();</span>
-<span class="fc" id="L353">        }</span>
+<span class="fc" id="L363">            games = statistics.games();</span>
+<span class="fc" id="L364">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L365">            prompts.error(frame.component(), &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L366">            games = List.of();</span>
+<span class="fc" id="L367">        }</span>
         // One adapter per report and level, kept between visits: it is refreshed with the latest games.
-<span class="fc" id="L355">        List&lt;ReportTableAdapter&lt;?&gt;&gt; tables = adapters.get(level);</span>
-<span class="fc bfc" id="L356" title="All 2 branches covered.">        if (tables == null) {</span>
-<span class="fc" id="L357">            tables = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L358" title="All 2 branches covered.">            for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {</span>
-<span class="fc" id="L359">                tables.add(ReportTableAdapter.of(report, games));</span>
-<span class="fc" id="L360">            }</span>
-<span class="fc" id="L361">            adapters.put(level, tables);</span>
+<span class="fc" id="L369">        List&lt;ReportTableAdapter&lt;?&gt;&gt; tables = adapters.get(level);</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">        if (tables == null) {</span>
+<span class="fc" id="L371">            tables = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">            for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {</span>
+<span class="fc" id="L373">                tables.add(ReportTableAdapter.of(report, games));</span>
+<span class="fc" id="L374">            }</span>
+<span class="fc" id="L375">            adapters.put(level, tables);</span>
         } else {
-<span class="fc bfc" id="L363" title="All 2 branches covered.">            for (ReportTableAdapter&lt;?&gt; table : tables) {</span>
-<span class="fc" id="L364">                table.update(games);</span>
-<span class="fc" id="L365">            }</span>
+<span class="fc bfc" id="L377" title="All 2 branches covered.">            for (ReportTableAdapter&lt;?&gt; table : tables) {</span>
+<span class="fc" id="L378">                table.update(games);</span>
+<span class="fc" id="L379">            }</span>
         }
-<span class="fc" id="L367">        statisticsPanel.show(level, statistics.overview(games, level), tables,</span>
-<span class="fc" id="L368">                new PlayerStandingsReport(level).build(games));</span>
-<span class="fc" id="L369">    }</span>
+<span class="fc" id="L381">        statisticsPanel.show(level, statistics.overview(games, level), tables,</span>
+<span class="fc" id="L382">                new PlayerStandingsReport(level).build(games));</span>
+<span class="fc" id="L383">    }</span>
 
     // ------------------------------------------------------------------ setup screen
 
     @Override
     public void startGame(Difficulty difficulty, List&lt;Game.PlayerSpec&gt; players) {
-<span class="fc" id="L375">        startGame(difficulty, lastAiLevel, players);</span>
-<span class="fc" id="L376">    }</span>
+<span class="fc" id="L389">        startGame(difficulty, lastAiLevel, players);</span>
+<span class="fc" id="L390">    }</span>
 
     @Override
     public void startGame(Difficulty difficulty, AiLevel aiLevel, List&lt;Game.PlayerSpec&gt; players) {
         Game game;
         try {
-<span class="fc" id="L382">            Game.Builder builder = Game.builder().difficulty(difficulty).aiLevel(aiLevel).questions(questions)</span>
-<span class="fc" id="L383">                    .random(random).randomFirstPlayer();</span>
-<span class="fc bfc" id="L384" title="All 2 branches covered.">            for (Game.PlayerSpec p : players) {</span>
-<span class="fc" id="L385">                builder.addPlayer(p.name(), p.color(), p.computer());</span>
-<span class="fc" id="L386">            }</span>
-<span class="fc" id="L387">            game = builder.build();</span>
-<span class="fc" id="L388">        } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L389">            prompts.error(frame.component(), e.getMessage());</span>
-<span class="fc" id="L390">            return;</span>
-<span class="fc" id="L391">        }</span>
-<span class="fc" id="L392">        lastDifficulty = difficulty;</span>
-<span class="fc" id="L393">        lastAiLevel = aiLevel;</span>
-<span class="fc" id="L394">        lastPlayers = List.copyOf(players);</span>
-<span class="fc" id="L395">        play(game, saves.newSlot());</span>
-<span class="fc" id="L396">    }</span>
+<span class="fc" id="L396">            Game.Builder builder = Game.builder().difficulty(difficulty).aiLevel(aiLevel).questions(questions)</span>
+<span class="fc" id="L397">                    .random(random).randomFirstPlayer();</span>
+<span class="fc bfc" id="L398" title="All 2 branches covered.">            for (Game.PlayerSpec p : players) {</span>
+<span class="fc" id="L399">                builder.addPlayer(p.name(), p.color(), p.computer());</span>
+<span class="fc" id="L400">            }</span>
+<span class="fc" id="L401">            game = builder.build();</span>
+<span class="fc" id="L402">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L403">            prompts.error(frame.component(), e.getMessage());</span>
+<span class="fc" id="L404">            return;</span>
+<span class="fc" id="L405">        }</span>
+<span class="fc" id="L406">        lastDifficulty = difficulty;</span>
+<span class="fc" id="L407">        lastAiLevel = aiLevel;</span>
+<span class="fc" id="L408">        lastPlayers = List.copyOf(players);</span>
+<span class="fc" id="L409">        play(game, saves.newSlot());</span>
+<span class="fc" id="L410">    }</span>
 
     private void play(Game game, SavedGameRepository savedGames) {
-<span class="fc" id="L399">        current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this);</span>
-<span class="fc" id="L400">        frame.show(MainFrame.GAME);</span>
-<span class="fc" id="L401">        current.start();</span>
-<span class="fc" id="L402">    }</span>
+<span class="fc" id="L413">        current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this);</span>
+<span class="fc" id="L414">        frame.show(MainFrame.GAME);</span>
+<span class="fc" id="L415">        current.start();</span>
+<span class="fc" id="L416">    }</span>
 
     @Override
     public void back() {
-<span class="nc" id="L406">        showStart();</span>
-<span class="nc" id="L407">    }</span>
+<span class="nc" id="L420">        showStart();</span>
+<span class="nc" id="L421">    }</span>
 
     // ------------------------------------------------------------------ game screen
 
     @Override
     public void gameEnded(boolean playAgain) {
-<span class="nc" id="L413">        current = null;</span>
-<span class="nc bnc" id="L414" title="All 2 branches missed.">        if (playAgain) {</span>
-<span class="nc" id="L415">            setupPanel.prefill(lastDifficulty, lastAiLevel, lastPlayers);</span>
-<span class="nc" id="L416">            startGame(lastDifficulty, lastAiLevel, lastPlayers);</span>
+<span class="nc" id="L427">        current = null;</span>
+<span class="nc bnc" id="L428" title="All 2 branches missed.">        if (playAgain) {</span>
+<span class="nc" id="L429">            setupPanel.prefill(lastDifficulty, lastAiLevel, lastPlayers);</span>
+<span class="nc" id="L430">            startGame(lastDifficulty, lastAiLevel, lastPlayers);</span>
         } else {
-<span class="nc" id="L418">            showStart();</span>
+<span class="nc" id="L432">            showStart();</span>
         }
-<span class="nc" id="L420">    }</span>
+<span class="nc" id="L434">    }</span>
 
     @Override
     public void gameQuit() {
-<span class="fc" id="L424">        current = null;</span>
-<span class="fc" id="L425">        showStart();</span>
-<span class="fc" id="L426">    }</span>
+<span class="fc" id="L438">        current = null;</span>
+<span class="fc" id="L439">        showStart();</span>
+<span class="fc" id="L440">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

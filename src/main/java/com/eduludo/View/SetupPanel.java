@@ -278,7 +278,7 @@ public final class SetupPanel extends JPanel {
 
     /**
      * SRS FR-12.1: when the name typed for a person matches a profile (ignoring case), that seat takes the
-     * profile's preferred colour, if no other seat in the game uses it.
+     * profile's preferred colour; if another seat uses it, the first free colour (SRS FR-1.3).
      */
     void applyProfileColour(Actions actions, int seat) {
         if (computer[seat].isSelected()) {
@@ -288,12 +288,23 @@ public final class SetupPanel extends JPanel {
         for (com.eduludo.Model.Profile p : actions.profiles()) {
             if (p.name().equalsIgnoreCase(typed)) {
                 int active = (Integer) count.getSelectedItem();
+                java.util.Set<Object> used = new java.util.HashSet<>();
                 for (int j = 0; j < active; j++) {
-                    if (j != seat && colors.get(j).getSelectedItem() == p.colour()) {
+                    if (j != seat) {
+                        used.add(colors.get(j).getSelectedItem());
+                    }
+                }
+                if (!used.contains(p.colour())) {
+                    colors.get(seat).setSelectedItem(p.colour());
+                    return;
+                }
+                // SRS FR-1.3: on a conflict the first free colour is assigned.
+                for (PlayerColor c : PlayerColor.values()) {
+                    if (!used.contains(c)) {
+                        colors.get(seat).setSelectedItem(c);
                         return;
                     }
                 }
-                colors.get(seat).setSelectedItem(p.colour());
                 return;
             }
         }

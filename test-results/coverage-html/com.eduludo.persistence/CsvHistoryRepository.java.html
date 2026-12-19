@@ -303,7 +303,7 @@ public final class CsvHistoryRepository implements HistoryRepository {
 <span class="fc" id="L303">        long hours = Long.parseLong(parts[0]);</span>
 <span class="fc" id="L304">        int minutes = Integer.parseInt(parts[1]);</span>
 <span class="fc" id="L305">        int seconds = Integer.parseInt(parts[2]);</span>
-<span class="pc bpc" id="L306" title="2 of 10 branches missed.">        if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {</span>
+<span class="fc bfc" id="L306" title="All 10 branches covered.">        if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59) {</span>
 <span class="fc" id="L307">            throw new IllegalArgumentException(&quot;Invalid HH:MM:SS game duration&quot;);</span>
         }
 <span class="fc" id="L309">        return Math.addExact(Math.multiplyExact(hours, 3600), minutes * 60L + seconds);</span>

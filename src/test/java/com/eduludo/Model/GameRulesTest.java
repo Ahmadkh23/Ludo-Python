@@ -415,6 +415,26 @@ public class GameRulesTest {
     }
 
     @Test
+    @org.junit.jupiter.api.DisplayName("FR-5.3 the question dialog is told the move that really follows, before answering")
+    void theRealMoveOfAnAnswerIsKnownBeforeAnswering() {
+        // Hard question (3) two squares after the start: wrong can only go back 2; nothing changes by asking.
+        Game g = gameWithQuestionAt(2, QuestionLevel.HARD);
+        red(g).piece(1).setPosition(0);
+        normal.then(2);
+        g.roll();
+        g.chooseMoveFor(red(g).piece(1));
+        assertEquals(Phase.ANSWERING_QUESTION, g.phase());
+        assertEquals(3, g.squaresForAnswer(true));
+        assertEquals(2, g.squaresForAnswer(false), "never behind the start square (FR-5.6)");
+        assertEquals(2, red(g).piece(1).position(), "asking does not move the piece");
+        assertFalse(g.answer(2));
+        assertEquals(0, red(g).piece(1).position(), "the real move matches what the dialog showed");
+        assertEquals("Wrong (answer: x).  The piece moves 2 squares back.",
+                com.eduludo.View.QuestionDialogText.feedback(false, 2, "x"));
+        assertEquals("Correct!  The piece cannot move.", com.eduludo.View.QuestionDialogText.feedback(true, 0, "x"));
+    }
+
+    @Test
     void aCorrectAnswerMovesForwardByTheQuestionLevel() {
         for (QuestionLevel level : QuestionLevel.values()) {
             Game g = gameWithQuestionAt(10, level);
