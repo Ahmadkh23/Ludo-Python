@@ -276,90 +276,104 @@ public final class Dialogs {
 
     /** Final ranking. Returns true if the players want a rematch with the same settings. */
     public static boolean gameOver(Component parent, GameRecord record) {
-<span class="nc" id="L279">        Window owner = Theme.windowOf(parent);</span>
-<span class="nc" id="L280">        JDialog d = new JDialog(owner, &quot;Game over&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
-<span class="nc" id="L281">        boolean[] again = {false};</span>
-<span class="nc" id="L282">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
-<span class="nc" id="L283">        root.setBorder(BorderFactory.createEmptyBorder(20, 26, 18, 26));</span>
-<span class="nc" id="L284">        JLabel title = Theme.centered(record.winnerName() + &quot; wins!&quot;, Theme.HEADING, Theme.TEXT);</span>
-<span class="nc" id="L285">        root.add(title, BorderLayout.NORTH);</span>
-<span class="nc" id="L286">        JPanel rows = new JPanel(new GridLayout(0, 1, 0, 6));</span>
-<span class="nc" id="L287">        rows.setOpaque(false);</span>
-<span class="nc" id="L288">        String[] medals = {&quot;1st&quot;, &quot;2nd&quot;, &quot;3rd&quot;, &quot;4th&quot;};</span>
-<span class="nc bnc" id="L289" title="All 2 branches missed.">        for (GameRecord.RankedPlayer p : record.ranking()) {</span>
-<span class="nc" id="L290">            JPanel row = new JPanel(new BorderLayout(10, 0));</span>
-<span class="nc" id="L291">            row.setBackground(Theme.playerRow(p.color()));</span>
-<span class="nc" id="L292">            row.putClientProperty(&quot;eduLudo.playerRow&quot;, p.color());</span>
-<span class="nc" id="L293">            row.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));</span>
-<span class="nc" id="L294">            JLabel place = Theme.label(medals[p.place() - 1], Theme.BODY_BOLD, Theme.playerAccent(p.color()));</span>
-<span class="nc" id="L295">            place.putClientProperty(&quot;eduLudo.playerAccent&quot;, p.color());</span>
-<span class="nc" id="L296">            row.add(place, BorderLayout.WEST);</span>
-<span class="nc bnc" id="L297" title="All 2 branches missed.">            row.add(Theme.label(p.name() + (p.computer() ? &quot;  (computer)&quot; : &quot;&quot;), Theme.BODY_BOLD, Theme.TEXT), BorderLayout.CENTER);</span>
-<span class="nc" id="L298">            JLabel colorName = Theme.label(p.color().displayName(), Theme.SMALL, Theme.playerAccent(p.color()));</span>
-<span class="nc" id="L299">            colorName.putClientProperty(&quot;eduLudo.playerAccent&quot;, p.color());</span>
-<span class="nc" id="L300">            row.add(colorName, BorderLayout.EAST);</span>
-<span class="nc" id="L301">            rows.add(row);</span>
-<span class="nc" id="L302">        }</span>
-<span class="nc" id="L303">        JPanel center = new JPanel(new BorderLayout(0, 10));</span>
-<span class="nc" id="L304">        center.setOpaque(false);</span>
-<span class="nc" id="L305">        center.add(rows, BorderLayout.CENTER);</span>
-<span class="nc" id="L306">        center.add(Theme.centered(&quot;Level: &quot; + record.difficulty().displayName() + &quot;     Time: &quot; + record.formattedDuration()</span>
-                + &quot;     Saved to the game history&quot;, Theme.SMALL, Theme.MUTED), BorderLayout.SOUTH);
-<span class="nc" id="L308">        root.add(center, BorderLayout.CENTER);</span>
-<span class="nc" id="L309">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));</span>
-<span class="nc" id="L310">        buttons.setOpaque(false);</span>
-<span class="nc" id="L311">        RoundButton menu = RoundButton.secondary(&quot;Main menu&quot;);</span>
-<span class="nc" id="L312">        RoundButton rematch = RoundButton.primary(&quot;Play again&quot;);</span>
-<span class="nc" id="L313">        menu.addActionListener(e -&gt; d.dispose());</span>
-<span class="nc" id="L314">        rematch.addActionListener(e -&gt; {</span>
-<span class="nc" id="L315">            again[0] = true;</span>
-<span class="nc" id="L316">            d.dispose();</span>
-<span class="nc" id="L317">        });</span>
-<span class="nc" id="L318">        buttons.add(menu);</span>
-<span class="nc" id="L319">        buttons.add(rematch);</span>
-<span class="nc" id="L320">        root.add(buttons, BorderLayout.SOUTH);</span>
-<span class="nc" id="L321">        d.setContentPane(root);</span>
-<span class="nc" id="L322">        d.setSize(460, 250 + record.ranking().size() * 46);</span>
-<span class="nc" id="L323">        d.setLocationRelativeTo(owner);</span>
-<span class="nc" id="L324">        Theme.showDimmed(owner, d);</span>
-<span class="nc" id="L325">        return again[0];</span>
+<span class="nc" id="L279">        return gameOver(parent, record, &quot;Saved to the game history&quot;);</span>
+    }
+
+    /**
+     * Final ranking with the real outcome of writing the history (SRS FR-8.3: &quot;whether the result was saved&quot;).
+     * Returns true if the players want a rematch with the same settings.
+     */
+    public static boolean gameOver(Component parent, GameRecord record, String historyNote) {
+<span class="nc" id="L287">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L288">        JDialog d = new JDialog(owner, &quot;Game over&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L289">        boolean[] again = {false};</span>
+<span class="nc" id="L290">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
+<span class="nc" id="L291">        root.setBorder(BorderFactory.createEmptyBorder(20, 26, 18, 26));</span>
+<span class="nc" id="L292">        JLabel title = Theme.centered(record.winnerName() + &quot; wins!&quot;, Theme.HEADING, Theme.TEXT);</span>
+<span class="nc" id="L293">        root.add(title, BorderLayout.NORTH);</span>
+<span class="nc" id="L294">        JPanel rows = new JPanel(new GridLayout(0, 1, 0, 6));</span>
+<span class="nc" id="L295">        rows.setOpaque(false);</span>
+<span class="nc" id="L296">        String[] medals = {&quot;1st&quot;, &quot;2nd&quot;, &quot;3rd&quot;, &quot;4th&quot;};</span>
+<span class="nc bnc" id="L297" title="All 2 branches missed.">        for (GameRecord.RankedPlayer p : record.ranking()) {</span>
+<span class="nc" id="L298">            JPanel row = new JPanel(new BorderLayout(10, 0));</span>
+<span class="nc" id="L299">            row.setBackground(Theme.playerRow(p.color()));</span>
+<span class="nc" id="L300">            row.putClientProperty(&quot;eduLudo.playerRow&quot;, p.color());</span>
+<span class="nc" id="L301">            row.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));</span>
+<span class="nc" id="L302">            JLabel place = Theme.label(medals[p.place() - 1], Theme.BODY_BOLD, Theme.playerAccent(p.color()));</span>
+<span class="nc" id="L303">            place.putClientProperty(&quot;eduLudo.playerAccent&quot;, p.color());</span>
+<span class="nc" id="L304">            row.add(place, BorderLayout.WEST);</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">            row.add(Theme.label(p.name() + (p.computer() ? &quot;  (computer)&quot; : &quot;&quot;), Theme.BODY_BOLD, Theme.TEXT), BorderLayout.CENTER);</span>
+<span class="nc" id="L306">            JLabel colorName = Theme.label(p.color().displayName(), Theme.SMALL, Theme.playerAccent(p.color()));</span>
+<span class="nc" id="L307">            colorName.putClientProperty(&quot;eduLudo.playerAccent&quot;, p.color());</span>
+<span class="nc" id="L308">            row.add(colorName, BorderLayout.EAST);</span>
+<span class="nc" id="L309">            rows.add(row);</span>
+<span class="nc" id="L310">        }</span>
+<span class="nc" id="L311">        JPanel center = new JPanel(new BorderLayout(0, 10));</span>
+<span class="nc" id="L312">        center.setOpaque(false);</span>
+<span class="nc" id="L313">        center.add(rows, BorderLayout.CENTER);</span>
+<span class="nc" id="L314">        JPanel facts = new JPanel(new GridLayout(0, 1, 0, 2));</span>
+<span class="nc" id="L315">        facts.setOpaque(false);</span>
+<span class="nc" id="L316">        facts.add(Theme.centered(&quot;Level: &quot; + record.difficulty().displayName() + &quot;     Time: &quot; + record.formattedDuration(),</span>
+                Theme.SMALL, Theme.MUTED));
+<span class="nc" id="L318">        JLabel note = Theme.centered(historyNote, Theme.SMALL, Theme.MUTED);</span>
+<span class="nc" id="L319">        note.setName(&quot;historyNote&quot;);</span>
+<span class="nc" id="L320">        facts.add(note);</span>
+<span class="nc" id="L321">        center.add(facts, BorderLayout.SOUTH);</span>
+<span class="nc" id="L322">        root.add(center, BorderLayout.CENTER);</span>
+<span class="nc" id="L323">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));</span>
+<span class="nc" id="L324">        buttons.setOpaque(false);</span>
+<span class="nc" id="L325">        RoundButton menu = RoundButton.secondary(&quot;Main menu&quot;);</span>
+<span class="nc" id="L326">        RoundButton rematch = RoundButton.primary(&quot;Play again&quot;);</span>
+<span class="nc" id="L327">        menu.addActionListener(e -&gt; d.dispose());</span>
+<span class="nc" id="L328">        rematch.addActionListener(e -&gt; {</span>
+<span class="nc" id="L329">            again[0] = true;</span>
+<span class="nc" id="L330">            d.dispose();</span>
+<span class="nc" id="L331">        });</span>
+<span class="nc" id="L332">        buttons.add(menu);</span>
+<span class="nc" id="L333">        buttons.add(rematch);</span>
+<span class="nc" id="L334">        root.add(buttons, BorderLayout.SOUTH);</span>
+<span class="nc" id="L335">        d.setContentPane(root);</span>
+<span class="nc" id="L336">        d.setSize(Math.max(500, note.getPreferredSize().width + 90), 270 + record.ranking().size() * 46);</span>
+<span class="nc" id="L337">        d.setLocationRelativeTo(owner);</span>
+<span class="nc" id="L338">        Theme.showDimmed(owner, d);</span>
+<span class="nc" id="L339">        return again[0];</span>
     }
 
     /** The game rules and square legend. */
     public static void rules(Component parent) {
-<span class="fc" id="L330">        Window owner = Theme.windowOf(parent);</span>
-<span class="fc" id="L331">        JDialog d = new JDialog(owner, &quot;How to play&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
-<span class="fc" id="L332">        JEditorPane html = new JEditorPane(&quot;text/html&quot;, rulesHtml());</span>
-<span class="fc" id="L333">        html.putClientProperty(&quot;eduLudo.rulesHtml&quot;, Boolean.TRUE);</span>
-<span class="fc" id="L334">        html.setEditable(false);</span>
-<span class="fc" id="L335">        html.setCaretPosition(0);</span>
-<span class="fc" id="L336">        html.setBackground(Theme.PANEL);</span>
-<span class="fc" id="L337">        html.setForeground(Theme.TEXT);</span>
-<span class="fc" id="L338">        html.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));</span>
-<span class="fc" id="L339">        JScrollPane scroll = new JScrollPane(html);</span>
-<span class="fc" id="L340">        scroll.setBackground(Theme.PANEL);</span>
-<span class="fc" id="L341">        scroll.getViewport().setBackground(Theme.PANEL);</span>
-<span class="fc" id="L342">        scroll.setBorder(null);</span>
-<span class="fc" id="L343">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout());</span>
-<span class="fc" id="L344">        root.add(scroll, BorderLayout.CENTER);</span>
-<span class="fc" id="L345">        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
-<span class="fc" id="L346">        RoundButton close = RoundButton.primary(&quot;Close&quot;);</span>
-<span class="fc" id="L347">        close.addActionListener(e -&gt; d.dispose());</span>
-<span class="fc" id="L348">        south.add(close);</span>
-<span class="fc" id="L349">        root.add(south, BorderLayout.SOUTH);</span>
-<span class="fc" id="L350">        d.setContentPane(root);</span>
-<span class="fc" id="L351">        d.setSize(new Dimension(720, 640));</span>
-<span class="fc" id="L352">        d.setLocationRelativeTo(owner);</span>
-<span class="fc" id="L353">        Theme.showDimmed(owner, d);</span>
-<span class="fc" id="L354">    }</span>
+<span class="fc" id="L344">        Window owner = Theme.windowOf(parent);</span>
+<span class="fc" id="L345">        JDialog d = new JDialog(owner, &quot;How to play&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L346">        JEditorPane html = new JEditorPane(&quot;text/html&quot;, rulesHtml());</span>
+<span class="fc" id="L347">        html.putClientProperty(&quot;eduLudo.rulesHtml&quot;, Boolean.TRUE);</span>
+<span class="fc" id="L348">        html.setEditable(false);</span>
+<span class="fc" id="L349">        html.setCaretPosition(0);</span>
+<span class="fc" id="L350">        html.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L351">        html.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L352">        html.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));</span>
+<span class="fc" id="L353">        JScrollPane scroll = new JScrollPane(html);</span>
+<span class="fc" id="L354">        scroll.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L355">        scroll.getViewport().setBackground(Theme.PANEL);</span>
+<span class="fc" id="L356">        scroll.setBorder(null);</span>
+<span class="fc" id="L357">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout());</span>
+<span class="fc" id="L358">        root.add(scroll, BorderLayout.CENTER);</span>
+<span class="fc" id="L359">        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="fc" id="L360">        RoundButton close = RoundButton.primary(&quot;Close&quot;);</span>
+<span class="fc" id="L361">        close.addActionListener(e -&gt; d.dispose());</span>
+<span class="fc" id="L362">        south.add(close);</span>
+<span class="fc" id="L363">        root.add(south, BorderLayout.SOUTH);</span>
+<span class="fc" id="L364">        d.setContentPane(root);</span>
+<span class="fc" id="L365">        d.setSize(new Dimension(720, 640));</span>
+<span class="fc" id="L366">        d.setLocationRelativeTo(owner);</span>
+<span class="fc" id="L367">        Theme.showDimmed(owner, d);</span>
+<span class="fc" id="L368">    }</span>
 
     private static String hex(Color c) {
-<span class="fc" id="L357">        return String.format(&quot;#%02x%02x%02x&quot;, c.getRed(), c.getGreen(), c.getBlue());</span>
+<span class="fc" id="L371">        return String.format(&quot;#%02x%02x%02x&quot;, c.getRed(), c.getGreen(), c.getBlue());</span>
     }
 
     static String rulesHtml() {
-<span class="fc" id="L361">        return &quot;&lt;html&gt;&lt;body style='font-family:sans-serif;font-size:11px;color:&quot; + hex(Theme.TEXT)</span>
-<span class="fc" id="L362">                + &quot;;background-color:&quot; + hex(Theme.PANEL) + &quot;'&gt;&quot;</span>
+<span class="fc" id="L375">        return &quot;&lt;html&gt;&lt;body style='font-family:sans-serif;font-size:11px;color:&quot; + hex(Theme.TEXT)</span>
+<span class="fc" id="L376">                + &quot;;background-color:&quot; + hex(Theme.PANEL) + &quot;'&gt;&quot;</span>
                 + &quot;&lt;h2&gt;EduLudo - learn while you play&lt;/h2&gt;&quot;
                 + &quot;&lt;p&gt;2 to 4 players, 4 pieces each. Bring all four pieces from your castle around the board and into the &quot;
                 + &quot;finish in the centre. The game ends when all players except one have finished; the finishing order is saved.&lt;/p&gt;&quot;
@@ -381,20 +395,20 @@ public final class Dialogs {
                 + &quot;&lt;li&gt;&lt;b&gt;#&lt;/b&gt; - start square of a colour (protected).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;&lt;b&gt;Arrow&lt;/b&gt; - in your colour, your piece turns onto the next inner track (or into your home path).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;&lt;b&gt;Home path&lt;/b&gt; - your coloured squares to the finish (protected).&lt;/li&gt;&quot;
-<span class="fc" id="L384">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.EASY)) + &quot;'&gt;?&lt;/b&gt; easy, &quot;</span>
-<span class="fc" id="L385">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM)) + &quot;'&gt;?&lt;/b&gt; medium, &quot;</span>
-<span class="fc" id="L386">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.HARD)) + &quot;'&gt;?&lt;/b&gt; hard question: &quot;</span>
+<span class="fc" id="L398">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.EASY)) + &quot;'&gt;?&lt;/b&gt; easy, &quot;</span>
+<span class="fc" id="L399">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM)) + &quot;'&gt;?&lt;/b&gt; medium, &quot;</span>
+<span class="fc" id="L400">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.HARD)) + &quot;'&gt;?&lt;/b&gt; hard question: &quot;</span>
                 + &quot;right answer +1 / +2 / +3 squares, wrong answer -1 / -2 / -3 (never behind your # square). &quot;
                 + &quot;Not protected.&lt;/li&gt;&quot;
-<span class="fc" id="L389">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.SURPRISE) + &quot;'&gt;&amp;#9670;&lt;/b&gt; - surprise (protected): 10% rocket to the finish, &quot;</span>
+<span class="fc" id="L403">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.SURPRISE) + &quot;'&gt;&amp;#9670;&lt;/b&gt; - surprise (protected): 10% rocket to the finish, &quot;</span>
                 + &quot;10% you choose an opponent piece and it moves back half a normal die roll (rounded up), &quot;
                 + &quot;10% back to the castle, 30% back 3 squares, 30% lose your next turn, &quot;
                 + &quot;10% bonus roll with the normal and UltraBoost dice (it does not count toward the three 6s).&lt;/li&gt;&lt;/ul&gt;&quot;
                 + &quot;&lt;h3&gt;Levels&lt;/h3&gt;&lt;ul&gt;&quot;
-<span class="fc" id="L394">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.EASY.displayName() + &quot;&lt;/b&gt; - 52-square track. 4 safe squares, 4 arrows. Normal die.&lt;/li&gt;&quot;</span>
-<span class="fc" id="L395">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.MEDIUM.displayName() + &quot;&lt;/b&gt; - plus a 64-square outer ring. 8 safe, 8 arrows, &quot;</span>
+<span class="fc" id="L408">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.EASY.displayName() + &quot;&lt;/b&gt; - 52-square track. 4 safe squares, 4 arrows. Normal die.&lt;/li&gt;&quot;</span>
+<span class="fc" id="L409">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.MEDIUM.displayName() + &quot;&lt;/b&gt; - plus a 64-square outer ring. 8 safe, 8 arrows, &quot;</span>
                 + &quot;6 question and 2 surprise squares. Normal die + &lt;b&gt;Boost&lt;/b&gt; die (1-3): steps = normal x (Boost - 1).&lt;/li&gt;&quot;
-<span class="fc" id="L397">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.HARD.displayName() + &quot;&lt;/b&gt; - plus a 72-square ring. 12 safe, 12 arrows, 9 question &quot;</span>
+<span class="fc" id="L411">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.HARD.displayName() + &quot;&lt;/b&gt; - plus a 72-square ring. 12 safe, 12 arrows, 9 question &quot;</span>
                 + &quot;and 3 surprise squares. Normal die + &lt;b&gt;UltraBoost&lt;/b&gt; die (1-6): steps = normal x (UltraBoost - 1).&lt;/li&gt;&quot;
                 + &quot;&lt;li&gt;With a 6 you may bring a piece out (the multiplier is ignored) &lt;i&gt;or&lt;/i&gt; move a piece on the board &quot;
                 + &quot;by the multiplied value. A Boost of 1 means x0: no piece on the board moves.&lt;/li&gt;&quot;

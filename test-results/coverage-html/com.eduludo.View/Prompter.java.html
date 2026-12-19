@@ -42,46 +42,55 @@ public interface Prompter {
 <span class="nc" id="L42">        return null;</span>
     }
 
+    /** Opens the player profiles (SRS FR-12.1). */
+    default void profiles(Component parent, ProfilesPanel.Actions actions) {
+<span class="nc" id="L47">    }</span>
+
     /** The real Swing dialogs. */
-<span class="fc" id="L46">    Prompter SWING = new Prompter() {</span>
+<span class="fc" id="L50">    Prompter SWING = new Prompter() {</span>
         @Override
         public void error(Component parent, String message) {
-<span class="fc" id="L49">            Dialogs.error(parent, message);</span>
-<span class="fc" id="L50">        }</span>
+<span class="fc" id="L53">            Dialogs.error(parent, message);</span>
+<span class="fc" id="L54">        }</span>
 
         @Override
         public void info(Component parent, String title, String message) {
-<span class="nc" id="L54">            Dialogs.info(parent, title, message);</span>
-<span class="nc" id="L55">        }</span>
+<span class="nc" id="L58">            Dialogs.info(parent, title, message);</span>
+<span class="nc" id="L59">        }</span>
 
         @Override
         public boolean confirm(Component parent, String title, String message) {
-<span class="fc" id="L59">            return Dialogs.confirm(parent, title, message);</span>
+<span class="fc" id="L63">            return Dialogs.confirm(parent, title, message);</span>
         }
 
         @Override
         public void rules(Component parent) {
-<span class="fc" id="L64">            Dialogs.rules(parent);</span>
-<span class="fc" id="L65">        }</span>
+<span class="fc" id="L68">            Dialogs.rules(parent);</span>
+<span class="fc" id="L69">        }</span>
 
         @Override
         public boolean login(Component parent, boolean create, Function&lt;char[][], String&gt; attempt) {
-<span class="nc" id="L69">            return LoginDialog.show(parent, create, attempt);</span>
+<span class="nc" id="L73">            return LoginDialog.show(parent, create, attempt);</span>
         }
 
         @Override
         public Question editQuestion(Component parent, Question existing) {
-<span class="nc" id="L74">            return QuestionEditorDialog.edit(parent, existing);</span>
+<span class="nc" id="L78">            return QuestionEditorDialog.edit(parent, existing);</span>
         }
 
         @Override
         public char[][] changePassword(Component parent) {
-<span class="nc" id="L79">            return ChangePasswordDialog.ask(parent);</span>
+<span class="nc" id="L83">            return ChangePasswordDialog.ask(parent);</span>
         }
 
         @Override
+        public void profiles(Component parent, ProfilesPanel.Actions actions) {
+<span class="nc" id="L88">            ProfilesPanel.showDialog(parent, actions);</span>
+<span class="nc" id="L89">        }</span>
+
+        @Override
         public SaveChoice chooseSave(Component parent, List&lt;String&gt; rows, List&lt;Boolean&gt; loadable) {
-<span class="nc" id="L84">            return Dialogs.chooseSave(parent, rows, loadable);</span>
+<span class="nc" id="L93">            return Dialogs.chooseSave(parent, rows, loadable);</span>
         }
     };
 }

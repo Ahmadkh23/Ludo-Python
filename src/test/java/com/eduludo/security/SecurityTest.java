@@ -12,6 +12,7 @@ import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -72,7 +73,8 @@ public class SecurityTest {
     void weakPasswordsAreRejectedAndSetupHappensOnce() throws IOException {
         AuthService auth = new AuthService(tempFile(), Clock.systemUTC(), 1000);
         assertThrows(IllegalArgumentException.class, () -> auth.createAdmin("short1".toCharArray()), "too short");
-        assertThrows(IllegalArgumentException.class, () -> auth.createAdmin("onlyletters".toCharArray()), "needs digits");
+        assertNull(AuthService.validateNewPassword("onlyletters".toCharArray()),
+                "SRS FR-10.2 asks only for 8-64 characters");
         auth.createAdmin("secret123".toCharArray());
         assertThrows(SecurityException.class, () -> auth.createAdmin("another123".toCharArray()), "only once");
     }

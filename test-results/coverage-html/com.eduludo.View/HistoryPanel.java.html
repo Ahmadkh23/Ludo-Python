@@ -146,37 +146,39 @@ public final class HistoryPanel extends JPanel {
 
 <span class="fc" id="L147">    private static final class Model extends AbstractTableModel {</span>
         private static final long serialVersionUID = 1L;
-<span class="fc" id="L149">        private static final String[] COLUMNS = {&quot;Date&quot;, &quot;Level&quot;, &quot;Time&quot;, &quot;Winner&quot;, &quot;Ranking&quot;};</span>
-<span class="fc" id="L150">        private transient List&lt;GameRecord&gt; rows = new ArrayList&lt;&gt;();</span>
+        /** SRS FR-8.5: gameID, difficulty, date and time, places and duration. */
+<span class="fc" id="L150">        private static final String[] COLUMNS = {&quot;Game ID&quot;, &quot;Date&quot;, &quot;Level&quot;, &quot;Time&quot;, &quot;Winner&quot;, &quot;Ranking&quot;};</span>
+<span class="fc" id="L151">        private transient List&lt;GameRecord&gt; rows = new ArrayList&lt;&gt;();</span>
 
         @Override
         public int getRowCount() {
-<span class="fc" id="L154">            return rows.size();</span>
+<span class="fc" id="L155">            return rows.size();</span>
         }
 
         @Override
         public int getColumnCount() {
-<span class="fc" id="L159">            return COLUMNS.length;</span>
+<span class="fc" id="L160">            return COLUMNS.length;</span>
         }
 
         @Override
         public String getColumnName(int column) {
-<span class="fc" id="L164">            return COLUMNS[column];</span>
+<span class="fc" id="L165">            return COLUMNS[column];</span>
         }
 
         @Override
         public Object getValueAt(int row, int col) {
-<span class="nc" id="L169">            GameRecord r = rows.get(row);</span>
-<span class="nc bnc" id="L170" title="All 5 branches missed.">            return switch (col) {</span>
-<span class="nc" id="L171">                case 0 -&gt; r.startedAt().format(FMT);</span>
-<span class="nc" id="L172">                case 1 -&gt; r.difficulty().displayName();</span>
-<span class="nc" id="L173">                case 2 -&gt; r.formattedDuration();</span>
-<span class="nc" id="L174">                case 3 -&gt; r.winnerName();</span>
-<span class="nc" id="L175">                default -&gt; r.ranking().stream()</span>
-<span class="nc" id="L176">                        .map(p -&gt; p.place() + &quot;. &quot; + p.name()</span>
-<span class="nc bnc" id="L177" title="All 2 branches missed.">                                + (p.color() == null ? &quot;&quot; : &quot; (&quot; + p.color().displayName()</span>
-<span class="nc bnc" id="L178" title="All 2 branches missed.">                                + (p.computer() ? &quot;, computer&quot; : &quot;&quot;) + &quot;)&quot;))</span>
-<span class="nc" id="L179">                        .collect(Collectors.joining(&quot;   &quot;));</span>
+<span class="fc" id="L170">            GameRecord r = rows.get(row);</span>
+<span class="pc bpc" id="L171" title="5 of 6 branches missed.">            return switch (col) {</span>
+<span class="fc" id="L172">                case 0 -&gt; r.id();</span>
+<span class="nc" id="L173">                case 1 -&gt; r.startedAt().format(FMT);</span>
+<span class="nc" id="L174">                case 2 -&gt; r.difficulty().displayName();</span>
+<span class="nc" id="L175">                case 3 -&gt; r.formattedDuration();</span>
+<span class="nc" id="L176">                case 4 -&gt; r.winnerName();</span>
+<span class="nc" id="L177">                default -&gt; r.ranking().stream()</span>
+<span class="nc" id="L178">                        .map(p -&gt; p.place() + &quot;. &quot; + p.name()</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">                                + (p.color() == null ? &quot;&quot; : &quot; (&quot; + p.color().displayName()</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">                                + (p.computer() ? &quot;, computer&quot; : &quot;&quot;) + &quot;)&quot;))</span>
+<span class="nc" id="L181">                        .collect(Collectors.joining(&quot;   &quot;));</span>
             };
         }
     }

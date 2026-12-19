@@ -620,6 +620,29 @@ public final class BoardCanvas extends JComponent {
      * NFR-08: a small letter in the lower-right corner of a square (R/G/Y/B on start squares, E/M/H on question
      * squares), so the board can be read without telling the colours apart.
      */
+    /**
+     * SRS NFR-08: colour is never the only cue, so every token carries its colour letter and number
+     * (for example "R2") on a small badge.
+     */
+    private void tokenBadge(Graphics2D g, com.eduludo.Model.Piece piece, double cx, double cy, double radius) {
+        String label = piece.owner().color().displayName().substring(0, 1) + piece.number();
+        Ellipse2D badge = new Ellipse2D.Double(cx - radius * 1.25, cy - radius, radius * 2.5, radius * 2);
+        g.setColor(Theme.dark(piece.owner().color()));
+        g.fill(badge);
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke((float) Math.max(1, radius / 6)));
+        g.draw(badge);
+        Font font = Theme.BOARD_SYMBOL.deriveFont((float) (cs * 0.9));
+        Shape outline = font.createGlyphVector(g.getFontRenderContext(), label).getOutline();
+        java.awt.geom.Rectangle2D b = outline.getBounds2D();
+        double scale = Math.min(radius * 1.1 / Math.max(1, b.getHeight()), radius * 2.0 / Math.max(1, b.getWidth()));
+        AffineTransform t = new AffineTransform();
+        t.translate(cx, cy);
+        t.scale(scale, scale);
+        t.translate(-b.getCenterX(), -b.getCenterY());
+        g.fill(t.createTransformedShape(outline));
+    }
+
     private void cornerLetter(Graphics2D g, String letter, double sx, double sy, Color color) {
         Font font = Theme.BOARD_SYMBOL.deriveFont((float) (cs * 0.9));
         Shape outline = font.createGlyphVector(g.getFontRenderContext(), letter).getOutline();
@@ -736,6 +759,7 @@ public final class BoardCanvas extends JComponent {
                 pose = pose.withMouthOpen((ticks / 3) % 2 == 0);
             }
             PiecePainter.draw(g, piece.owner().color(), piece.number(), px, py, r * 2.3, pose);
+            tokenBadge(g, piece, px + r * 0.75, py + r * 0.55, r * 0.42);
             g.setComposite(oldComposite);
             hits.add(new Hit(new Ellipse2D.Double(px - r * 1.2, py - r * 1.2, r * 2.4, r * 2.4), piece));
             heads.put(piece, new Point2D.Double(px, py - r * 2.3 * 0.47 + pose.bob() * r * 2.3 * 0.94 / 32));

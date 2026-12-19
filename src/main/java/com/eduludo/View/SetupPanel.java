@@ -53,6 +53,15 @@ public final class SetupPanel extends JPanel {
         }
 
         void back();
+
+        /** The saved player profiles (SRS FR-12.1); none by default. */
+        default List<com.eduludo.Model.Profile> profiles() {
+            return List.of();
+        }
+
+        /** Opens the profile manager. */
+        default void manageProfiles() {
+        }
     }
 
     private final JComboBox<Integer> count = new JComboBox<>(new Integer[] {2, 3, 4});
@@ -213,6 +222,10 @@ public final class SetupPanel extends JPanel {
             error.setText(" ");
             actions.startGame(selectedDifficulty(), (AiLevel) aiLevel.getSelectedItem(), players());
         });
+        RoundButton profiles = RoundButton.secondary("Profiles");
+        profiles.setToolTipText("Create, recolour or delete player profiles (optional)");
+        profiles.addActionListener(e -> actions.manageProfiles());
+        buttons.add(profiles);
         buttons.add(back);
         buttons.add(start);
         south.add(ThemeToggle.forFooter(), BorderLayout.WEST);
@@ -239,12 +252,51 @@ public final class SetupPanel extends JPanel {
             }
         };
         for (int i = 0; i < 4; i++) {
+            int seat = i;
+            names[i].getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                @Override
+                public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                    javax.swing.SwingUtilities.invokeLater(() -> applyProfileColour(actions, seat));
+                }
+
+                @Override
+                public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                    javax.swing.SwingUtilities.invokeLater(() -> applyProfileColour(actions, seat));
+                }
+
+                @Override
+                public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                }
+            });
             names[i].getDocument().addDocumentListener(check);
             colors.get(i).addActionListener(e -> updateStart());
             computer[i].addActionListener(e -> updateStart());
         }
         count.addActionListener(e -> updateStart());
         updateStart();
+    }
+
+    /**
+     * SRS FR-12.1: when the name typed for a person matches a profile (ignoring case), that seat takes the
+     * profile's preferred colour, if no other seat in the game uses it.
+     */
+    void applyProfileColour(Actions actions, int seat) {
+        if (computer[seat].isSelected()) {
+            return;
+        }
+        String typed = names[seat].getText().strip();
+        for (com.eduludo.Model.Profile p : actions.profiles()) {
+            if (p.name().equalsIgnoreCase(typed)) {
+                int active = (Integer) count.getSelectedItem();
+                for (int j = 0; j < active; j++) {
+                    if (j != seat && colors.get(j).getSelectedItem() == p.colour()) {
+                        return;
+                    }
+                }
+                colors.get(seat).setSelectedItem(p.colour());
+                return;
+            }
+        }
     }
 
     /** Enables Start only for a valid setup and shows what is wrong otherwise. */
@@ -333,6 +385,10 @@ public final class SetupPanel extends JPanel {
         for (Game.PlayerSpec p : list) {
             if (p.name().isEmpty()) {
                 return "Every player needs a name.";
+            }
+            if (p.name().indexOf(',') >= 0 || p.name().indexOf('"') >= 0
+                    || p.name().indexOf('\n') >= 0 || p.name().indexOf('\r') >= 0) {
+                return "Names cannot contain commas, quotation marks or line breaks.";
             }
             if (!usedNames.add(p.name().toLowerCase(Locale.ROOT))) {
                 return "Two players have the same name: " + p.name();

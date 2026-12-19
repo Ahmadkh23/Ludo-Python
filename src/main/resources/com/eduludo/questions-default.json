@@ -496,13 +496,13 @@
   {
     "id": 39,
     "level": "HARD",
-    "topic": "Microservices architecture",
-    "text": "An application has independently changing business capabilities. Which trade-off best describes organizing them as microservices?",
+    "topic": "Repository architecture",
+    "text": "In a repository architecture, all components share one central data store. Which benefit and cost fit this pattern?",
     "options": [
-      "All services share one database so data stays consistent; this simplifies deployment but limits the choice of programming language.",
-      "Each class becomes its own service; this improves cohesion but increases the build time of the single deployable.",
-      "Each capability is deployed as its own service; this allows separate releases but makes monitoring and data consistency harder.",
-      "All services are released together as one version; this keeps interfaces aligned but requires a service registry."
+      "Each component keeps its own copy of the data; this avoids a single point of failure but makes the copies drift apart.",
+      "Components exchange all data through messages only; this removes the shared store but makes every component depend on the others.",
+      "Components do not need to send data to each other because the repository holds it all; but the repository is a single point of failure and its data model is hard to change.",
+      "The repository runs the business rules of every component; this keeps the components small but makes the repository the only place to test."
     ],
     "correct": 2
   },
@@ -522,13 +522,13 @@
   {
     "id": 41,
     "level": "HARD",
-    "topic": "Hexagonal architecture",
-    "text": "A system must run with a real database, an in-memory test store, and different interfaces. What is the main benefit and cost of ports-and-adapters architecture?",
+    "topic": "Client-server architecture",
+    "text": "A system is organised as a set of services offered by servers and used by clients over a network. Which benefit and cost fit the client-server pattern?",
     "options": [
-      "The core uses the outside only through ports and adapters; this allows testing without real infrastructure but adds interfaces.",
-      "The core calls database and UI libraries directly through shared utility classes; this reduces boilerplate but makes tests slower.",
-      "Adapters hold the business rules so the core stays small; this simplifies the domain but repeats logic in every adapter.",
-      "Ports are network endpoints for remote services; this enables distribution but means the application must run online."
+      "Servers can be distributed and new servers added without changing the clients' code, but each service is a possible point of failure and the network adds delays.",
+      "Clients and servers must always run on the same computer, which makes testing easy but limits scaling.",
+      "Every client keeps a full copy of all the services, which removes network traffic but makes updates impossible.",
+      "Servers call the clients to ask what to do next, which keeps the servers simple but couples them to every client."
     ],
     "correct": 0
   },
@@ -593,7 +593,7 @@
       "It removes the need for a requirements phase.",
       "It delivers the whole system in one release at the end of the project.",
       "It uses only automated tests and no reviews.",
-      "Every loop of the spiral starts by identifying and resolving the main risks before the next part is built."
+      "Every loop of the spiral includes a risk analysis, and the main risks are resolved before the next part is built."
     ],
     "correct": 3
   },
@@ -736,7 +736,7 @@
       "To grade the author's performance",
       "To find defects and improvement points early, before they reach testing or the users",
       "To replace all testing",
-      "To decide the salary of the team members"
+      "To approve the release date of the product"
     ],
     "correct": 1
   },
@@ -813,8 +813,8 @@
     "options": [
       "The specification of the behaviour, without looking at the code",
       "The internal structure of the code, such as its branches",
-      "The number of developers in the team",
-      "The speed of the build server"
+      "The statements and decisions that the tests execute",
+      "The faults found in earlier versions of the same code"
     ],
     "correct": 0
   },
@@ -826,8 +826,8 @@
     "options": [
       "The whole system installed on the customer's computer",
       "One small unit, such as a single class or method, in isolation from the rest of the system",
-      "Whether the users like the colours of the screens",
-      "The performance of the network"
+      "That several modules work correctly together through their interfaces",
+      "That the system meets the users' acceptance criteria before release"
     ],
     "correct": 1
   },
@@ -918,7 +918,7 @@
       "Adding a new feature that the users asked for",
       "Changing the internal structure of the code to make it easier to understand and change, without changing its external behaviour",
       "Rewriting the program in another language",
-      "Deleting all the tests"
+      "Fixing a fault that the users reported after delivery"
     ],
     "correct": 1
   },

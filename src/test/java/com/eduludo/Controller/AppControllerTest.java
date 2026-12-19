@@ -21,6 +21,7 @@ import static com.eduludo.Controller.Fakes.onEdt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -240,5 +241,21 @@ class AppControllerTest {
             }
         }
         return null;
+    }
+
+    @Test
+    void deletingAProfileNeedsAConfirmationAndKeepsTheHistory() {
+        com.eduludo.View.ProfilesPanel.Actions actions = app.profileActions();
+        assertNull(actions.create("Dana", com.eduludo.Model.PlayerColor.GREEN));
+        assertEquals(1, app.profiles().size());
+        int historyBefore = history.findAll().size();
+        prompts.confirmAnswers.add(false);
+        assertNull(actions.delete("dana"), "cancelled");
+        assertEquals(1, app.profiles().size(), "FR-12.1: not deleted without confirmation");
+        prompts.confirmAnswers.add(true);
+        assertNull(actions.delete("dana"));
+        assertTrue(app.profiles().isEmpty());
+        assertEquals(historyBefore, history.findAll().size(), "the stored history is never changed");
+        assertEquals("Choose a profile to delete.", actions.delete("nobody"));
     }
 }

@@ -186,6 +186,7 @@ class Iteration3DocumentedTestsTest {
                 () -> bank.service.update(bank.session, new Question(11, QuestionLevel.EASY, medium.topic(),
                         medium.text(), medium.options(), medium.correctIndex())));
         assertEquals("At least 10 Medium questions must remain (there would be 9).", e.getMessage());
+        assertEquals(QuestionLevel.MEDIUM, bank.service.find(bank.session, 11).level(), "nothing saved");
     }
 
     @Test
@@ -199,6 +200,9 @@ class Iteration3DocumentedTestsTest {
         assertTrue(auth.isValid(s), "10:04 last action");
         clock.now = clock.now.plus(Duration.ofMinutes(5));
         assertFalse(auth.isValid(s), "10:09: 5 minutes without activity");
+        assertTrue(auth.hasExpired(s), "the session was removed");
+        clock.now = clock.now.minus(Duration.ofMinutes(5));
+        assertFalse(auth.isValid(s), "a removed session stays closed, even at 10:04 again");
     }
 
     // ================================================================== black box
@@ -212,6 +216,7 @@ class Iteration3DocumentedTestsTest {
         g.roll();
         assertEquals(Phase.CHOOSING_MOVE, g.phase());
         assertThrows(IllegalStateException.class, g::createSnapshot);
+        assertEquals(Phase.CHOOSING_MOVE, g.phase(), "the game goes on unchanged: no snapshot was made");
     }
 
     @Test

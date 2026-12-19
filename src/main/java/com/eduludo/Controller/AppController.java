@@ -56,6 +56,10 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     private final AdminController adminController;
     private final Random random = new SecureRandom();
     private GameController current;
+    /** SRS FR-12.1 player profiles; kept in memory unless {@link #useProfiles} gives the database. */
+    private com.eduludo.service.ProfileService profiles =
+            new com.eduludo.service.ProfileService(com.eduludo.persistence.ProfileRepository.inMemory());
+    private List<com.eduludo.Model.Profile> profileCache;
     private Difficulty lastDifficulty;
     private AiLevel lastAiLevel = AiLevel.MEDIUM;
     private List<Game.PlayerSpec> lastPlayers;
@@ -149,6 +153,75 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         return s.difficulty().displayName() + " game of "
                 + s.players().stream().map(GameSnapshot.PlayerState::name).collect(Collectors.joining(", "))
                 + ", played for " + GameRecord.formatSeconds(s.elapsedSeconds());
+    }
+
+    // ------------------------------------------------------------------ player profiles (FR-12.1)
+
+    /** Uses the given profile store (the SQLite file {@code profiles.db} in the game). */
+    public AppController useProfiles(com.eduludo.service.ProfileService service) {
+        this.profiles = java.util.Objects.requireNonNull(service);
+        this.profileCache = null;
+        return this;
+    }
+
+    @Override
+    public List<com.eduludo.Model.Profile> profiles() {
+        if (profileCache == null) {
+            try {
+                profileCache = profiles.list();
+            } catch (RuntimeException e) {
+                profileCache = List.of(); // profiles are optional: guest names keep working
+            }
+        }
+        return profileCache;
+    }
+
+    @Override
+    public void manageProfiles() {
+        prompts.profiles(frame.component(), profileActions());
+    }
+
+    /** The actions of the profile screen; every change goes through {@link com.eduludo.service.ProfileService}. */
+    com.eduludo.View.ProfilesPanel.Actions profileActions() {
+        return new com.eduludo.View.ProfilesPanel.Actions() {
+            @Override
+            public List<com.eduludo.Model.Profile> profiles() {
+                return AppController.this.profiles();
+            }
+
+            @Override
+            public String create(String name, com.eduludo.Model.PlayerColor colour) {
+                return change(() -> profiles.create(name, colour));
+            }
+
+            @Override
+            public String changeColour(String name, com.eduludo.Model.PlayerColor colour) {
+                return change(() -> profiles.changeColour(name, colour));
+            }
+
+            @Override
+            public String delete(String name) {
+                if (profiles.find(name).isEmpty()) {
+                    return "Choose a profile to delete.";
+                }
+                if (!prompts.confirm(frame.component(), "Delete profile",
+                        "Delete the profile \"" + name.strip() + "\"?\nThe game history is not changed.")) {
+                    return null;
+                }
+                return change(() -> profiles.delete(name));
+            }
+
+            private String change(Runnable action) {
+                try {
+                    action.run();
+                    return null;
+                } catch (IllegalArgumentException | IllegalStateException e) {
+                    return e.getMessage();
+                } finally {
+                    profileCache = null;
+                }
+            }
+        };
     }
 
     // ------------------------------------------------------------------ start screen

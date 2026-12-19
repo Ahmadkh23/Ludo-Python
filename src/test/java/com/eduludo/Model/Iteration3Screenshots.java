@@ -53,6 +53,39 @@ public final class Iteration3Screenshots {
                 List.of(true, true, false, true)));
         dialog("history-retry", () -> com.eduludo.View.Dialogs.retryHistory(null,
                 "history.csv is open in another program (Excel)."));
+        com.eduludo.service.ProfileService profiles = new com.eduludo.service.ProfileService(
+                com.eduludo.persistence.ProfileRepository.inMemory());
+        profiles.create("Dana", com.eduludo.Model.PlayerColor.GREEN);
+        profiles.create("Omar", com.eduludo.Model.PlayerColor.BLUE);
+        profiles.create("Kasem", com.eduludo.Model.PlayerColor.YELLOW);
+        dialog("profiles", () -> com.eduludo.View.ProfilesPanel.showDialog(null,
+                new com.eduludo.View.ProfilesPanel.Actions() {
+                    @Override
+                    public List<com.eduludo.Model.Profile> profiles() {
+                        return profiles.list();
+                    }
+
+                    @Override
+                    public String create(String name, com.eduludo.Model.PlayerColor colour) {
+                        return null;
+                    }
+
+                    @Override
+                    public String changeColour(String name, com.eduludo.Model.PlayerColor colour) {
+                        return null;
+                    }
+
+                    @Override
+                    public String delete(String name) {
+                        return null;
+                    }
+                }));
+        GameRecord done = new GameRecord("5", LocalDateTime.of(2026, 12, 18, 19, 30), Difficulty.MEDIUM, 1475, List.of(
+                new GameRecord.RankedPlayer(1, "Dana", com.eduludo.Model.PlayerColor.RED, false),
+                new GameRecord.RankedPlayer(2, "Computer-Green", com.eduludo.Model.PlayerColor.GREEN, true),
+                new GameRecord.RankedPlayer(3, "Omar", com.eduludo.Model.PlayerColor.BLUE, false)));
+        dialog("results-kept-for-later", () -> com.eduludo.View.Dialogs.gameOver(null, done,
+                "Not saved yet: kept for later (history_pending.csv)"));
         System.exit(0);
     }
 

@@ -16,7 +16,7 @@ from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from new_questions_iteration3 import Q  # noqa: E402
+from new_questions_iteration3 import Q, REPLACE  # noqa: E402
 
 SRC, DST = sys.argv[1], sys.argv[2]
 BANK = os.path.join(HERE, "..", "..", "src", "main", "resources", "com", "eduludo", "questions-default.json")
@@ -25,6 +25,11 @@ LETTERS = "ABCD"
 # ---------------------------------------------------------------- game bank
 bank = json.load(open(BANK, encoding="utf-8"))
 bank = [q for q in bank if q["id"] < 43]  # idempotent: replace earlier runs
+for (qid, topic, level, text, options, correct, *_rest) in REPLACE:  # Iteration 1 ids 39 and 41
+    for q in bank:
+        if q["id"] == qid:
+            q.update({"level": level, "topic": topic, "text": text, "options": options,
+                      "correct": LETTERS.index(correct)})
 for (qid, topic, level, text, options, correct, *_rest) in Q:
     bank.append({"id": qid, "level": level, "topic": topic, "text": text, "options": options,
                  "correct": LETTERS.index(correct)})
@@ -54,9 +59,17 @@ for i, (qid, topic, level, text, options, correct, why, course, source, url) in 
 last = 8 + len(Q) - 1
 note_row = last + 2
 note = ("40 questions, each with four choices and one correct answer (column I). IDs 37-42 (architecture) are from "
-        "Iteration 1; IDs 43-76 were added in Iteration 3 and cover the topics of Exercise 6: development methods, "
+        "Iteration 1 (39 and 41 replaced in Iteration 3 by course-book patterns); IDs 43-76 were added in Iteration 3 and cover the topics of Exercise 6: development methods, "
         "requirements, reviews, architecture, testing and maintenance. The same questions are in the game's SQLite "
         "database (eduludo.db, table questions), where the correct answer is stored encrypted.")
+# replace the rows of ids 39 and 41 (rows 4 and 6 of the Iteration 1 file)
+for (qid, topic, level, text, options, correct, why, course, source, url) in REPLACE:
+    r = qid - 35
+    values = [str(qid), topic, level, text, *options, correct, why, "Course topic (Exercise 6 list): " + course,
+              source, url]
+    new = "".join(cell(f"{chr(65 + c)}{r}", 8 if c == 8 else 7, v) for c, v in enumerate(values))
+    sheet = re.sub(rf'(<row r="{r}"[^>]*>).*?(</row>)', lambda m: m.group(1) + new + m.group(2), sheet, count=1,
+                   flags=re.S)
 head = sheet[:sheet.index('<row r="8">')]
 tail = sheet[sheet.index("</sheetData>"):]
 head = head.replace("<t>Architecture</t>", "<t>Topic</t>")

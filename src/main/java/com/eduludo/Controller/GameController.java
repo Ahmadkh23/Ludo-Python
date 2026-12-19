@@ -249,31 +249,49 @@ public final class GameController implements GameListener, GamePanel.Actions {
         saved = true;
         view.setRollAllowed(false);
         GameRecord record = game.toRecord();
-        saveToHistory(record);
-        discardResumedSave();
-        boolean again = view.showGameOver(record);
+        HistoryOutcome outcome = saveToHistory(record);
+        if (outcome != HistoryOutcome.LOST) {
+            // FR-11.4: the save of a resumed game is removed only once its record is written (or kept for later);
+            // if the result could not be kept anywhere, the save stays so the game is not lost (FR-9.4).
+            discardResumedSave();
+        }
+        boolean again = view.showGameOver(record, outcome.note);
         stop();
         exit.gameEnded(again);
     }
 
+    /** What happened to the result of a finished game (shown on the results screen, SRS FR-8.3). */
+    enum HistoryOutcome {
+        SAVED("Saved to the game history"),
+        KEPT_FOR_LATER("Not saved yet: kept for later (history_pending.csv)"),
+        LOST("NOT saved to the game history");
+
+        final String note;
+
+        HistoryOutcome(String note) {
+            this.note = note;
+        }
+    }
+
     /** SRS FR-9.4: on a write error the player can retry or keep the result for later; it is never lost silently. */
-    private void saveToHistory(GameRecord record) {
+    private HistoryOutcome saveToHistory(GameRecord record) {
         while (true) {
             try {
                 history.save(record);
-                return;
+                return HistoryOutcome.SAVED;
             } catch (RuntimeException e) {
                 if (Dialogs.retryHistory(view, e.getMessage())) {
                     continue;
                 }
                 try {
-                    if (!history.keepForLater(record)) {
-                        Dialogs.error(view, "The game could not be saved to the history:\n" + e.getMessage());
+                    if (history.keepForLater(record)) {
+                        return HistoryOutcome.KEPT_FOR_LATER;
                     }
+                    Dialogs.error(view, "The game could not be saved to the history:\n" + e.getMessage());
                 } catch (RuntimeException again) {
                     Dialogs.error(view, "The result could not be kept for later either:\n" + again.getMessage());
                 }
-                return;
+                return HistoryOutcome.LOST;
             }
         }
     }

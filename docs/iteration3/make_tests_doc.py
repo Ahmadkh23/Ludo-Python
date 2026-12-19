@@ -133,14 +133,16 @@ WB.append(dict(
     edges=e, width=470,
     legend=[("1", "int bound = …; for (int i = 0; …)"), ("2", "i &lt; bound"),
             ("3", "idx = (idx + 1) % n; candidate = players.get(idx);"), ("4", "if (candidate.hasFinished())"),
-            ("5", "if (candidate.isSkipNextTurn())"), ("6", "candidate.missTurn(); fire(TURN_SKIPPED…); continue;"),
+            ("5", "if (candidate.isSkipNextTurn())"), ("6", "candidate.missTurn(); fire(TURN_SKIPPED, text ? \"(N more to miss)\" : \".\"); continue;"),
             ("7", "currentIndex = idx; phase = WAITING_FOR_ROLL; fire(TURN_CHANGED…); return;"),
             ("8", "throw new IllegalStateException(\"No player can take a turn\")"), ("E", "exit")],
-    coverage="Branch coverage. Decisions: node 2 (loop), node 4 and node 5. The test case below covers both branches "
+    coverage="Branch coverage of the decisions: node 2 (loop), node 4 and node 5 (4 logical operations with the "
+             "<code>?:</code> inside node 6 that only chooses the log text). The test case covers both branches "
              "of node 5 (e7, e9) and the true branch of the loop (e2) in one run; e3, e5 and e11 need a finished "
              "player or no playable player (covered by <code>GameRulesTest</code>).",
-    case=("2 players, Red and Green, no token out of the castle. Red rolls 2 (no move → Green's turn). Red gets one "
-          "turn to miss. Green rolls 2 (no move) → <code>nextTurn()</code>.",
+    case=("Easy board; players Red (RED, person) and Green (GREEN, person); the normal die gives 2, 2; every "
+          "token in its castle. Red rolls 2 (no move → Green's turn). Red gets one turn to miss "
+          "(<code>surpriseLoseNextTurn(Red)</code>). Green rolls 2 (no move) → <code>nextTurn()</code>.",
           "Red is skipped: current player = Green, Red's turns to miss = 0",
           "1 → 2 → 3 → 4 → 5 → 6 → 2 → 3 → 4 → 5 → 7 → E"),
     junit="Iteration3DocumentedTestsTest.wbM2"))
@@ -152,17 +154,19 @@ WB.append(dict(
     id="WB-A1", dev=AHMAD, title="The top player of the statistics overview",
     desc="<code>StatisticsService.overview()</code> builds the \"top player\" text of the Statistics screen: \"-\" "
          "when nobody won, otherwise the name with \"1 win\" or \"N wins\".",
-    seg=segment("service/stats/StatisticsService.java", "public Overview overview(", "return new Overview("),
+    seg=segment("service/stats/StatisticsService.java", "String top = standings.isEmpty()", ': " wins)");'),
     nodes={"1": (190, 30), "2": (190, 100), "3": (270, 170), "4": (90, 250), "5": (310, 250), "6": (250, 330),
            "7": (380, 330), "8": (190, 410)},
     edges=e,
-    legend=[("1", "selected = …; total = …; average = …; standings = …build(selected);"),
+    legend=[("1", "entry: standings = PlayerStandingsReport(level).build(selected) (line 44)"),
             ("2", "standings.isEmpty()"), ("3", "standings.get(0).wins() == 0"), ("4", "top = \"-\""),
             ("5", "standings.get(0).wins() == 1"), ("6", "top = player + \" (1 win)\""),
-            ("7", "top = player + \" (N wins)\""), ("8", "fastest = …; return new Overview(…)")],
-    coverage="Branch coverage of the top-player expression: 3 decisions (2 joined by <code>||</code>, 1 nested "
-             "<code>?:</code>), 6 branches (e2–e7), 3 logical operations.",
-    case=("games = [EASY: Alice 1st, Bob 2nd; HARD: Carol 1st, Alice 2nd], level = EASY",
+            ("7", "top = player + \" (N wins)\""), ("8", "top is assigned (exit of the segment)")],
+    coverage="Branch coverage: 3 decisions, 6 branches (e2–e7). Logical operations: 3 (the <code>||</code> of "
+             "nodes 2 and 3 and the nested <code>?:</code> of node 5; the outer <code>?:</code> is the same decision as "
+             "the <code>||</code>).",
+    case=("<code>overview(games, EASY)</code> with games = [#x, EASY, 01/12/2026 10:00, 300 s: 1. Alice, 2. Bob; "
+          "#x, HARD, 01/12/2026 10:00, 300 s: 1. Carol, 2. Alice]",
           "topPlayer = \"Alice (1 win)\"", "1 → 2 → 3 → 5 → 6 → 8"),
     junit="Iteration3DocumentedTestsTest.wbA1"))
 
@@ -183,8 +187,10 @@ WB.append(dict(
             ("6", "groups.computeIfAbsent(key, …).add(game);"), ("7", "rows = new ArrayList&lt;&gt;()"),
             ("8", "for (Map.Entry group : groups.entrySet())"), ("9", "rows.add(summarize(key, games));"),
             ("10", "rows.sort(order()); return List.copyOf(rows);")],
-    coverage="Statement coverage: all 10 nodes (every statement) in one run. 1 logical operation (<code>!</code>).",
-    case=("PlayerStandingsReport(level = EASY).build([HARD: Carol, Dan; EASY: Alice, Bob])",
+    coverage="Statement coverage: all 10 nodes (every statement) in one run. 4 logical operations: the "
+             "<code>!</code> of node 3 and the three loops (nodes 2, 5 and 8).",
+    case=("<code>new PlayerStandingsReport(EASY).build(games)</code> with games = [#x, HARD, 01/12/2026 10:00, "
+          "300 s: 1. Carol, 2. Dan; #x, EASY, 01/12/2026 10:00, 300 s: 1. Alice, 2. Bob]",
           "rows = [Alice (1 win), Bob (0 wins)]; Carol and Dan are not counted",
           "1 → 2 → 3 → 4 → 2 → 3 → 5 → 6 → 5 → 6 → 5 → 2 → 7 → 8 → 9 → 8 → 9 → 8 → 10"),
     junit="Iteration3DocumentedTestsTest.wbA2"))
@@ -205,8 +211,9 @@ WB.append(dict(
             ("5", "if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59)"),
             ("6", "throw … \"Invalid HH:MM:SS\""), ("7", "return hours·3600 + minutes·60 + seconds"),
             ("E", "exit (value or exception)")],
-    coverage="Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6). The condition of node 5 has 4 logical "
-             "operations (<code>||</code>), within the limit of 5.",
+    coverage="Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6). Logical operations: 1 at node 2 and 5 "
+             "conditions joined by 4 <code>||</code> at node 5 (6 in all, one above the recommended 5; the range check "
+             "is one line and is tested as one decision).",
     case=("history row <code>1,easy,01/12/2026;10:00:00,Ann,Bob,,,<b>00:61:00</b></code> read by findAll()",
           "IllegalArgumentException inside the reader → 0 games read, 1 row skipped", "1 → 2 → 4 → 5 → 6 → E"),
     junit="Iteration3DocumentedTestsTest.wbO1"))
@@ -231,8 +238,9 @@ WB.append(dict(
              "(<code>fields.isEmpty()</code> true) can never be taken: <code>parseCsvLine</code> always returns at "
              "least one field and blank lines were already skipped at node 3. <b>White-box finding:</b> the check at "
              "node 5 is dead code (kept as a harmless guard).",
-    case=("history file: header, <code>7,…</code>, a blank line, <code>x,damaged</code>, <code>3,…</code>; then a "
-          "new game is saved", "the new row starts with gameID 8",
+    case=("history.csv = the course header line, then<br><code>7,easy,01/12/2026;10:00:00,Ann,Bob,,,00:10:00</code>"
+          "<br>(a blank line)<br><code>x,damaged</code><br><code>3,easy,01/12/2026;11:00:00,Ann,Bob,,,00:10:00</code>"
+          "<br>then an EASY game of 01/12/2026 10:00, 60 s (1. Cy, 2. Dee) is saved", "the new last row starts with <code>8,easy,</code>",
           "1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 2 → 3 → 2 → 3 → 4 → 5 → 6 → 9 → 2 → 3 → 4 → 5 → 6 → 7 → 2 → 10"),
     junit="Iteration3DocumentedTestsTest.wbO2 (and CsvHistoryBranchTest JU-O-04)"))
 
@@ -253,7 +261,8 @@ WB.append(dict(
     coverage="Branch coverage: 3 decisions (loop, the two parts of <code>&amp;&amp;</code>), 6 branches. 1 logical "
              "operation (<code>&amp;&amp;</code>).",
     case=("bank: 10 easy, 10 medium, 15 hard. The admin changes question #11 from MEDIUM to EASY.",
-          "IllegalStateException \"At least 10 Medium questions must remain (there would be 9).\"; nothing saved",
+          "IllegalStateException \"At least 10 Medium questions must remain (there would be 9).\"; question #11 is "
+          "still MEDIUM (nothing saved)",
           "1 → 2 → 3 → 1 → 2 → 3 → 4 → 5  (Easy: 11, allowed; Medium: 9, refused)"),
     junit="Iteration3DocumentedTestsTest.wbK1"))
 
@@ -275,8 +284,8 @@ WB.append(dict(
             ("8", "remove the session; return false"), ("9", "lastUse.put(token, now); return true"), ("E", "exit")],
     coverage="Branch coverage: 3 decisions, 6 branches (e1, e2, e4, e5, e7, e8). Node 7 has 3 logical operations "
              "(two <code>!</code>, one <code>||</code>).",
-    case=("login at 10:00, last admin action at 10:04, next action at 10:09",
-          "isValid = false (the session is closed: 5 minutes without activity)", "1 → 3 → 4 → 6 → 7 → 8 → E"),
+    case=("password <code>secret123</code>; login at 10:00, last admin action at 10:04, next action at 10:09",
+          "isValid = false and the session is removed (5 minutes without activity)", "1 → 3 → 4 → 6 → 7 → 8 → E"),
     junit="Iteration3DocumentedTestsTest.wbK2 (and AdminRulesIteration3Test)"))
 
 # ------------------------------------------------------------------ the 8 black-box tests
@@ -290,16 +299,20 @@ BB = [
          classes=[("Phase of the game", "EC1: waiting for a roll (valid – save allowed)",
                    "EC2: a move, a question or an opponent token is being chosen (invalid – refused)",
                    "EC3: the game is over (invalid – refused)")],
-         case=("Red rolls a 6, so the game is in the phase \"choose a move\"; then Save is requested",
-               "Save refused (IllegalStateException), nothing saved", "phase CHOOSING_MOVE → EC2 (invalid)"),
+         case=("Easy board; Ann (RED) and Bob (GREEN); the normal die gives 6. Ann rolls 6, so the game is in the "
+               "phase \"choose a move\"; then Save is requested",
+               "Save refused (IllegalStateException); the game stays in CHOOSING_MOVE",
+               "phase CHOOSING_MOVE → EC2 (invalid)"),
          junit="Iteration3DocumentedTestsTest.bbM1; GameSnapshotTest JU-M-03"),
     dict(id="BB-M2", dev=MOHAMAD, req="FR-6.5",
          text="Miss the next turn: the token's owner skips their next ordinary turn; several misses accumulate. "
               "Priority 3 – High: Required event.",
          desc="Each \"Miss the next turn\" surprise adds one turn to miss; the player misses all of them.",
-         classes=[("Turns to miss", "EC1: 0 (plays normally)", "EC2: 1 (misses one turn)",
-                   "EC3: 2 or more (misses that many turns in a row)")],
-         case=("2 players. Red gets the surprise twice; Red and Green have no token out (every roll passes)",
+         classes=[("Turns to miss", "EC1: 0 (valid – plays normally)", "EC2: 1 (valid – misses one turn)",
+                   "EC3: 2 or more (valid – misses that many turns in a row)",
+                   "EC4: below 0 (invalid – refused when a save is loaded)")],
+         case=("Easy board; Red (RED) and Green (GREEN), every token in its castle; the normal die gives 2, 2, 2, 2. "
+               "Red rolls 2 (no move), then Red gets the surprise twice; Green rolls 2, 2, 2",
                "Green plays 3 times in a row, then it is Red's turn again", "2 turns to miss → EC3"),
          junit="Iteration3DocumentedTestsTest.bbM2; Iteration3RulesTest"),
     dict(id="BB-A1", dev=AHMAD, req="FR-8.5",
@@ -308,11 +321,12 @@ BB = [
               "The brief requires history display.",
          desc="The new \"Player\" box of the History screen shows only games with a player whose name contains the "
               "text (letter case ignored).",
-         classes=[("Name text", "EC1: empty (all games)", "EC2: part of at least one name, any letter case "
-                   "(only those games)", "EC3: part of no name (no games)"),
-                  ("Level", "EC4: All levels", "EC5: one level (combined with the name)")],
-         case=("games: Dana &amp; Omar (easy), Kasem &amp; dana2 (hard), Ahmad &amp; Kasem (easy); name = "
-               "<code>DANA</code>, level = All levels",
+         classes=[("Name text", "EC1: empty (valid – all games)", "EC2: part of at least one name, any letter case "
+                   "(valid – only those games)", "EC3: part of no name (valid – no games, \"No games match this "
+                   "filter.\")"),
+                  ("Level", "EC4: All levels (valid)", "EC5: one level (valid – combined with the name)")],
+         case=("3 games, each 01/12/2026 10:00, 300 s: [EASY: 1. Dana, 2. Omar], [HARD: 1. Kasem, 2. dana2], "
+               "[EASY: 1. Ahmad, 2. Kasem]; Player box = <code>DANA</code>, level = All levels",
                "2 games shown (Dana's and dana2's)", "\"DANA\" → EC2; All levels → EC4"),
          junit="Iteration3DocumentedTestsTest.bbA1; Iteration3ViewTest.historyFiltersByPlayerName"),
     dict(id="BB-A2", dev=AHMAD, req="FR-12.2",
@@ -320,18 +334,21 @@ BB = [
               "place (one decimal), filterable by difficulty and sortable. Invalid rows are skipped and counted; with "
               "no data it shows \"No games played yet\". Priority 1 – Low: Optional analysis.",
          desc="Names that differ only in letter case are counted as one player.",
-         classes=[("Spelling of a name in two games", "EC1: identical (one player)",
-                   "EC2: same letters, different case (one player)", "EC3: different names (two players)")],
-         case=("game 1: dana 1st, Omar 2nd; game 2: Omar 1st, DANA 2nd",
+         classes=[("Spelling of a name in two games", "EC1: identical (valid – one player)",
+                   "EC2: same letters, different case (valid – one player)",
+                   "EC3: different names (valid – two players)"),
+                  ("History row", "EC4: readable (valid – counted)", "EC5: damaged (invalid – skipped and counted)")],
+         case=("2 games, each EASY, 01/12/2026 10:00, 300 s: [1. dana, 2. Omar], [1. Omar, 2. DANA]",
                "2 rows; dana: 2 games, 1 win, 50%, average place 1.5", "dana / DANA → EC2"),
          junit="Iteration3DocumentedTestsTest.bbA2; StatisticsReportTest JU-A-08"),
     dict(id="BB-O1", dev=OMAR, req="FR-9.3",
          text="gameID shall be one more than the largest gameID in the file (1 for an empty file), assigned at the "
               "moment the record is appended. Priority 3 – High: Unique game IDs.",
          desc="The first game written to an empty history gets gameID 1.",
-         classes=[("History file", "EC1: no games (→ 1)", "EC2: games with readable IDs (→ largest + 1)",
-                   "EC3: also rows with a damaged ID (they are ignored)")],
-         case=("history.csv with only the header; a medium game of Ann and Bob is saved",
+         classes=[("History file", "EC1: no games (valid → 1)", "EC2: games with readable IDs (valid → largest + 1)",
+                   "EC3: also rows with a damaged ID (invalid rows – ignored)")],
+         case=("history.csv with only the course header line; a MEDIUM game of 01/12/2026 10:00, 300 s "
+               "(1. Ann, 2. Bob) is saved",
                "the new row starts with <code>1,medium,</code>", "empty file → EC1"),
          junit="Iteration3DocumentedTestsTest.bbO1; CsvHistoryBranchTest JU-O-04 (EC2, EC3)"),
     dict(id="BB-O2", dev=OMAR, req="FR-1.2",
@@ -341,30 +358,41 @@ BB = [
          desc="The history file refuses a name the shared CSV format cannot hold.",
          classes=[("Name", "EC1: 1–20 characters, none of , \" or a line break (valid)",
                    "EC2: empty or only spaces (invalid)", "EC3: more than 20 characters (invalid)",
-                   "EC4: contains a comma, a quotation mark or a line break (invalid)")],
-         case=("save a game whose winner is named <code>A,B</code>",
-               "IllegalArgumentException; the file still holds only its header", "\"A,B\" → EC4"),
+                   "EC4: contains a comma, a quotation mark or a line break (invalid)"),
+                  ("Other names in the game", "EC5: all different ignoring case (valid)",
+                   "EC6: the same name with other letter case (invalid)"),
+                  ("Seat", "EC7: person (valid – the typed name)", "EC8: computer (valid – named "
+                   "\"Computer-&lt;Colour&gt;\", not editable)")],
+         case=("history.csv with only the header; save an EASY game of 01/12/2026 10:00, 300 s, ranking "
+               "[1. <code>A,B</code>, 2. Bob] (both persons)",
+               "IllegalArgumentException; the file still holds only its header",
+               "\"A,B\" → EC4; \"A,B\"/\"Bob\" → EC5; persons → EC7"),
          junit="Iteration3DocumentedTestsTest.bbO2; CsvHistoryBranchTest JU-O-03"),
     dict(id="BB-K1", dev=KASEM, req="FR-10.2",
          text="The password (8–64 characters) shall be set at the first use of question management; there is no "
               "default password. It shall never be stored in readable form. Priority 3 – High: Basic security.",
-         desc="A new admin password must have 8 to 64 characters (and, by the team's rule, letters and digits).",
+         desc="A new admin password must have 8 to 64 characters.",
          classes=[("Length", "EC1: 0–7 characters (invalid)", "EC2: 8–64 characters (valid)",
                    "EC3: 65 or more characters (invalid)"),
-                  ("Content", "EC4: letters and digits (valid)", "EC5: only letters or only digits (invalid)")],
-         case=("password of 65 characters: <code>a1a1…a1a</code>",
-               "refused: \"The password can have at most 64 characters.\"", "65 characters → EC3; letters and "
-               "digits → EC4"),
+                  ("Use", "EC4: first use, no password yet (valid – the admin creates it)",
+                   "EC5: a password exists (the login is asked instead)")],
+         case=("first use; password of 65 characters:<br><code>a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"
+               "1a1a1a1a1a</code> (<code>\"a1\".repeat(32) + \"a\"</code>)",
+               "refused: \"The password can have at most 64 characters.\"", "65 characters → EC3; first use → EC4"),
          junit="Iteration3DocumentedTestsTest.bbK1; AdminRulesIteration3Test (boundaries 7, 8, 64, 65)"),
     dict(id="BB-K2", dev=KASEM, req="FR-10.4",
          text="The administrator shall add, edit and delete questions. Each needs a level, topic, text (1–1,000 "
               "characters), four different answers (1–300 characters) and one correct answer. Invalid fields are "
               "marked; delete needs confirmation. Priority 3 – High: Required management.",
-         desc="The question text and each answer have a length limit.",
+         desc="The question text and each answer have a length limit; the topic is required.",
          classes=[("Text length", "EC1: 0 (invalid)", "EC2: 1–1,000 (valid)", "EC3: more than 1,000 (invalid)"),
-                  ("Answer length", "EC4: 0 (invalid)", "EC5: 1–300 (valid)", "EC6: more than 300 (invalid)")],
-         case=("text of 1,001 characters, answers a, b, c, d", "refused: \"The question text can have at most 1000 "
-               "characters\"", "text → EC3; answers → EC5"),
+                  ("Answer length", "EC4: 0 (invalid)", "EC5: 1–300 (valid)", "EC6: more than 300 (invalid)"),
+                  ("The four answers", "EC7: all different (valid)", "EC8: two the same, ignoring case (invalid)"),
+                  ("Topic", "EC9: not empty (valid)", "EC10: empty (invalid – marked in the editor)")],
+         case=("level EASY, topic <code>Testing</code>, text = 1,001 times <code>x</code> "
+               "(<code>\"x\".repeat(1001)</code>), answers <code>a</code>, <code>b</code>, <code>c</code>, "
+               "<code>d</code>, correct = a", "refused: \"The question text can have at most 1000 "
+               "characters\"", "text → EC3; answers → EC5 and EC7; topic → EC9"),
          junit="Iteration3DocumentedTestsTest.bbK2; AdminRulesIteration3Test"),
 ]
 
@@ -376,7 +404,8 @@ UNIT = [
               "restore",
         "02": "play time continues from the saved seconds; the start date is unchanged",
         "03": "save allowed before the roll; refused (IllegalStateException) after rolling a 6",
-        "04": "the resumed game is played to the end and ranks all players",
+        "04": "the resumed Hard game (3 computer players) is played to the end: isOver() = true, 3 players "
+              "ranked",
         "05": "finished players and their finishing order are restored",
         "06": "version 99, a special square on START, a wrong finish order, position 9999, current player 5 → "
               "IllegalArgumentException each",
@@ -386,7 +415,8 @@ UNIT = [
         "10": "computer level MEDIUM",
         "11": "player 3 still has 2 turns to miss; player 1 has 0",
         "12": "play time −1, one player, three tokens → IllegalArgumentException each"}),
-    (AHMAD, "service/stats/StatisticsReportTest.java", "Statistics reports (Template Method)", "JU-A", {
+    (AHMAD, "service/stats/StatisticsReportTest.java",
+     "Statistics reports: the abstract class StatisticsReport and its 3 report classes (Template Method)", "JU-A", {
         "01": "order Alice, Bob, Carol, Dan; Alice: 4 games, 2 wins, 50%, place 1.5, fastest win 600 s; Dan: "
               "0 wins, fastest −1",
         "02": "easy only: Alice, Bob, Carol; a level with no games: no rows",
@@ -489,12 +519,14 @@ def main():
          '<p class="sub">Software Engineering and Software Quality Assurance · Exercise 6, Iteration 3 · Group: python'
          "<br>Mohamad Amara · Ahmad Khawalid · Kasem Hilf · Omar Ahmad</p>",
          '<div class="box"><b>Contents.</b> (a) 8 white-box tests and (b) 8 black-box tests, two per team member, '
-         "each on code or a requirement written or changed in Iteration 3 (at most 5 logical operations each); "
+         "on features of the game (most of the code was written or changed in Iteration 3); the number of logical "
+         "operations is given for each segment (the course recommends at most 5; WB-O1 has 6 and is marked); "
          "(c) one JUnit class of at least 10 tests per member with its results table. Every test case of (a) and "
          "(b) is also an automated JUnit test (class <code>Iteration3DocumentedTestsTest</code>, test IDs in the "
          "test names), so its result is checked at every build. Requirements are quoted from the team's SRS "
          "(Version 2.0).<br><b>How to run:</b> <code>build.bat</code> (or <code>./build.sh</code>) compiles the "
-         "game and runs every test; the results are in <code>build/test-reports</code>.</div>"]
+         "game and runs every test; the results are in <code>build/test-reports</code> (a saved copy of the "
+         "run is in <code>test-results/iteration3-junit-tests.txt</code>).</div>"]
     total_pass = sum(1 for ok, _ in res.values() if ok)
     p.append(f'<p class="small">Results below are from the JUnit report of the last build: {len(res)} tests, '
              f"{total_pass} passed, {len(res) - total_pass} failed.</p>")
@@ -554,9 +586,10 @@ def main():
                  f"<tr><td class=\"k\">Developer</td><td>{t['dev']}</td></tr></table></div>")
 
     p.append('<h2 class="test">(c) Unit tests: one JUnit class per member</h2>'
-             "<p>The code of each class is in <code>src/test/java</code> (path below). Expected values are the "
-             "assertions of the test; the actual value is what the test observed in the last build (a passing "
-             "assertion means it equals the expected value).</p>")
+             "<p>The code of each class is in <code>src/test/java</code> (path below). The expected value is what "
+             "the assertions of the test require. The actual value is what the code returned in the last build: "
+             "JUnit compares the two, so a passing test means they are equal, and a failing test shows JUnit's "
+             "message instead.</p>")
     for dev, rel, what, prefix, expected in UNIT:
         rows = unit_rows(rel, prefix)
         cls = rel.split("/")[-1][:-5]
@@ -568,7 +601,7 @@ def main():
         for tid, desc, method in rows:
             ok, msg = res.get(f"{cls}.{method}", (None, ""))
             exp = expected.get(tid.split("-")[-1], "")
-            actual = esc(exp) if ok else (esc(msg) if ok is not None else "not run")
+            actual = ("= expected (assertion passed)" if ok else (esc(msg) if ok is not None else "not run"))
             result = '<span class="pass">Pass</span>' if ok else ('<span class="fail">Fail</span>' if ok is not None
                                                                   else "–")
             p.append(f"<tr><td>{tid}</td><td>{esc(desc)}</td><td>{esc(exp)}</td><td>{actual}</td><td>{result}</td>"

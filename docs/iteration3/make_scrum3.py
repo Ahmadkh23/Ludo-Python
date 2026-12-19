@@ -10,9 +10,9 @@ from xml.sax.saxutils import escape
 
 SRC, DST = sys.argv[1], sys.argv[2]
 
-SUBTITLE = ("Group python  •  Iteration 3: 14 Dec 2026 – 10 Jan 2027  •  Status checked against the repository "
-            "(branch feature/iteration3: 308/308 JUnit tests, 13/13 Swing checks, 8/8 dialog checks, JaCoCo 94.4% "
-            "of the logic) on 15 Dec 2026. Roles from SDP 4.2: Product Owner Omar Ahmad, Scrum Master Mohamad Amara.")
+SUBTITLE = ("Group python  •  Iteration 3: 7 Dec – 20 Dec 2026 (Exercise 6)  •  Status checked against the repository "
+            "(branch feature/iteration3: 319/319 JUnit tests, 13/13 Swing checks, 8/8 dialog checks, JaCoCo 93.9% "
+            "of the logic) on 19 Dec 2026. Roles from SDP 4.2: Product Owner Omar Ahmad, Scrum Master Mohamad Amara.")
 
 BACKLOG = [
     ("T3.1", "Keep the questions in a database instead of a file (Exercise 6), with the answer key protected and "
@@ -76,15 +76,29 @@ BACKLOG = [
      "service/stats/PlayerStandingsReport; StatisticsReportTest (11, JU-A-01…11)", "Reviewer: Kasem Hilf."),
     ("T3.12", "Submission package: code + JAR/EXE, system report, tests document, Scrum report, questions file.",
      "High", "All (Scrum Master: Mohamad Amara)", "Whole team; PO accepts", "Exercise 6 deliverables",
-     "IN PROGRESS — documents, JAR and EXE built; second-computer run and PO acceptance still open.",
-     "iteration3_python.zip, iteration3_report_python.pdf, iteration3_tests_python.pdf, questions_python.xlsx",
-     "Before the deadline: run the ZIP on a second computer (NFR-11); PO Omar Ahmad accepts."),
+     "DONE — the ZIP was extracted into an empty folder: build.bat passed there, and the JAR and the EXE opened "
+     "the main window with a new data folder.",
+     "iteration3_python.zip, iteration3_report_python.pdf, iteration3_tests_python.pdf, "
+     "iteration3_scrumReport_python.xlsx, questions_python.xlsx; test-results/iteration3-clean-extraction-build.txt",
+     "build.bat replaces dist/EduLudo.jar only after every test passes, so a failed build never removes the JAR."),
     ("T3.13", "Usability test: 5 first-time students each start a 2-player easy game within 2 minutes.", "Low",
-     "Omar Ahmad", "Product Owner", "NFR-07", "TO DO — needs 5 students.", "—",
-     "Record the times in the final release notes."),
-    ("T3.14", "Player profiles: create, change colour, delete after confirmation.", "Low", "—", "—", "FR-12.1",
-     "NOT STARTED — moved to the product backlog.", "—",
-     "Priority 1 – Low; the SRS says guest names also work. PO decision."),
+     "Omar Ahmad", "Product Owner", "NFR-07", "NOT IN THIS ITERATION — planned for the final release.",
+     "Test sheet: docs/iteration3/usability-test.md",
+     "SDP 7.2 lists first-time-user walkthroughs as release validation; SDP 5.1 plans the release for 10 Jan 2027."),
+    ("T3.14", "Player profiles: create (unique name, preferred colour), change colour, delete after confirmation; "
+     "the setup takes a profile's colour.", "Low", "Mohamad Amara", "Scrum Master / Lead Developer", "FR-12.1",
+     "DONE — Profiles button on the Setup screen; SQLite file profiles.db.",
+     "Model/Profile; persistence/SqliteProfileRepository; service/ProfileService; View/ProfilesPanel; "
+     "ProfileServiceTest (4), Iteration3ViewTest, AppControllerTest", "The game history is never changed. "
+     "Reviewer: Kasem Hilf."),
+    ("T3.15", "Fix the findings of the Iteration 3 review: gameID column in History, real save result on the "
+     "results screen, push-back only outside home lanes, names with commas or quotes, stop before a block, "
+     "required topic, idle logout without a click, letters on tokens, safe build.", "High", "All",
+     "Whole team; PO accepts", "FR-1.7, FR-4.4, FR-6.3, FR-8.3, FR-8.5, FR-10.3, FR-10.4, NFR-08",
+     "DONE — every finding fixed and covered by a test.",
+     "HistoryPanel, Dialogs.gameOver, GameController.HistoryOutcome, Game.surpriseRequestOpponent, "
+     "Game.computeOptions, SetupPanel.validateInput, QuestionService, AdminController.checkIdle, BoardCanvas.tokenBadge; "
+     "build.bat", "Reviewer: Omar Ahmad."),
 ]
 
 ROLES = [

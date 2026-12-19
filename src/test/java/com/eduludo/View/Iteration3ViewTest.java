@@ -132,6 +132,11 @@ class Iteration3ViewTest {
             assertEquals("Every player needs a name.", start.getToolTipText());
             names.get(0).setText("player 2");
             assertFalse(start.isEnabled(), "same name as player 2, ignoring case");
+            names.get(0).setText("Dana,Levi");
+            assertFalse(start.isEnabled(), "FR-1.2 a comma is not allowed");
+            assertEquals("Names cannot contain commas, quotation marks or line breaks.", start.getToolTipText());
+            names.get(0).setText("Say \"hi\"");
+            assertFalse(start.isEnabled(), "FR-1.2 a quotation mark is not allowed");
             names.get(0).setText("Dana");
             assertTrue(start.isEnabled(), "valid again");
             for (JCheckBox ai : find(panel, JCheckBox.class)) {
@@ -158,6 +163,115 @@ class Iteration3ViewTest {
             assertEquals(1, table.getRowCount(), "both filters together");
             named(panel, JTextField.class, "playerFilter").setText("nobody");
             assertEquals(0, table.getRowCount());
+        });
+    }
+
+    @Test
+    @DisplayName("FR-12.1 typing a profile name gives that seat the profile's preferred colour")
+    void aProfileNameSelectsItsPreferredColour() throws Exception {
+        List<com.eduludo.Model.Profile> saved = List.of(new com.eduludo.Model.Profile("Dana", PlayerColor.BLUE));
+        SetupPanel.Actions actions = new SetupPanel.Actions() {
+            @Override
+            public void startGame(Difficulty d, List<Game.PlayerSpec> players) {
+            }
+
+            @Override
+            public void back() {
+            }
+
+            @Override
+            public List<com.eduludo.Model.Profile> profiles() {
+                return saved;
+            }
+        };
+        SetupPanel[] panel = new SetupPanel[1];
+        onEdt(() -> {
+            panel[0] = new SetupPanel(actions);
+            // 4 seats use Red, Green, Yellow and Blue: Blue is taken by seat 4, so Dana keeps Red
+            find(panel[0], JTextField.class).get(0).setText("dana");
+            panel[0].applyProfileColour(actions, 0);
+            assertEquals(PlayerColor.RED, colourOfSeat1(panel[0]), "the preferred colour is used by another seat");
+            find(panel[0], JComboBox.class).stream().filter(c -> c.getItemAt(0) instanceof Integer).findFirst()
+                    .orElseThrow().setSelectedItem(2); // 2 players: Blue is free now
+            panel[0].applyProfileColour(actions, 0);
+        });
+        onEdt(() -> {
+            assertEquals(PlayerColor.BLUE, colourOfSeat1(panel[0]), "seat 1 now uses Dana's colour");
+        });
+    }
+
+    private static Object colourOfSeat1(SetupPanel panel) {
+        return find(panel, JComboBox.class).stream()
+                .filter(c -> c.getItemCount() == PlayerColor.values().length && c.getItemAt(0) instanceof PlayerColor)
+                .findFirst().orElseThrow().getSelectedItem();
+    }
+
+    @Test
+    @DisplayName("FR-12.1 the profile screen creates, recolours and deletes profiles")
+    void theProfileScreenCreatesAndDeletes() throws Exception {
+        com.eduludo.service.ProfileService service = new com.eduludo.service.ProfileService(
+                com.eduludo.persistence.ProfileRepository.inMemory());
+        ProfilesPanel.Actions actions = new ProfilesPanel.Actions() {
+            @Override
+            public List<com.eduludo.Model.Profile> profiles() {
+                return service.list();
+            }
+
+            @Override
+            public String create(String name, PlayerColor colour) {
+                try {
+                    service.create(name, colour);
+                    return null;
+                } catch (IllegalArgumentException e) {
+                    return e.getMessage();
+                }
+            }
+
+            @Override
+            public String changeColour(String name, PlayerColor colour) {
+                service.changeColour(name, colour);
+                return null;
+            }
+
+            @Override
+            public String delete(String name) {
+                service.delete(name);
+                return null;
+            }
+        };
+        onEdt(() -> {
+            ProfilesPanel panel = new ProfilesPanel(actions);
+            named(panel, JTextField.class, "profileName").setText("Omar");
+            named(panel, JComboBox.class, "profileColour").setSelectedItem(PlayerColor.YELLOW);
+            click(panel, "Create");
+            assertEquals(1, named(panel, javax.swing.JList.class, "profiles").getModel().getSize());
+            click(panel, "Create");
+            assertTrue(panel.status().contains("already exists"), panel.status());
+            named(panel, JComboBox.class, "profileColour").setSelectedItem(PlayerColor.RED);
+            click(panel, "Change colour");
+            assertEquals(PlayerColor.RED, service.find("omar").orElseThrow().colour());
+            click(panel, "Delete");
+            assertEquals(0, named(panel, javax.swing.JList.class, "profiles").getModel().getSize());
+        });
+    }
+
+    private static void click(Component root, String text) {
+        find(root, AbstractButton.class).stream().filter(b -> text.equals(b.getText())).findFirst().orElseThrow()
+                .doClick();
+    }
+
+    @Test
+    @DisplayName("FR-8.5 the history table shows gameID, date and time, level, duration and places")
+    void historyShowsTheGameId() throws Exception {
+        onEdt(() -> {
+            HistoryPanel panel = new HistoryPanel(() -> { });
+            panel.setRecords(List.of(record(Difficulty.MEDIUM, "Dana", "Omar")));
+            JTable table = find(panel, JTable.class).get(0);
+            assertEquals("Game ID", table.getColumnName(0));
+            assertEquals("x", table.getValueAt(0, 0));
+            assertEquals(List.of("Game ID", "Date", "Level", "Time", "Winner", "Ranking"),
+                    java.util.stream.IntStream.range(0, table.getColumnCount())
+                            .mapToObj(table::getColumnName).toList());
         });
     }
 

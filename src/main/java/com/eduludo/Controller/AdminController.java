@@ -35,6 +35,8 @@ public final class AdminController implements AdminPanel.Actions {
     private final Runnable backToStart;
     private final CommandHistory changes = new CommandHistory();
     private AdminSession session;
+    /** SRS FR-10.3: closes the wizard (and hides the answers) as soon as the session times out, without a click. */
+    private final javax.swing.Timer idleWatch = new javax.swing.Timer(10_000, e -> checkIdle());
 
     public AdminController(AuthService auth, QuestionService questions, AdminPanel panel, AppWindow frame,
                            Runnable backToStart, Prompter prompts) {
@@ -78,6 +80,7 @@ public final class AdminController implements AdminPanel.Actions {
         });
         if (ok && reload()) {
             frame.show(MainFrame.ADMIN);
+            idleWatch.start();
         }
     }
 
@@ -174,6 +177,15 @@ public final class AdminController implements AdminPanel.Actions {
         }
     }
 
+    /** Called every 10 s while the wizard is open: after 5 idle minutes the questions leave the screen. */
+    void checkIdle() {
+        if (session != null && auth.hasExpired(session)) {
+            closeWizard();
+            prompts.info(frame.component(), "Session ended",
+                    "You were logged out after 5 minutes without activity. Log in again to manage the questions.");
+        }
+    }
+
     @Override
     public void logout() {
         closeWizard();
@@ -181,6 +193,7 @@ public final class AdminController implements AdminPanel.Actions {
 
     /** Ends the session and removes the questions (with answers) from the screen. */
     private void closeWizard() {
+        idleWatch.stop();
         auth.logout(session);
         session = null;
         changes.clear();

@@ -162,6 +162,29 @@ class AdminControllerTest {
     }
 
     @Test
+    void afterFiveIdleMinutesTheWizardClosesWithoutAClick() {
+        onEdt(admin::open);
+        assertEquals(MainFrame.ADMIN, window.shown);
+        clock.now = clock.now.plus(java.time.Duration.ofMinutes(4));
+        onEdt(admin::checkIdle);
+        assertEquals(0, backToStart, "4 idle minutes: still open");
+        clock.now = clock.now.plus(java.time.Duration.ofMinutes(1));
+        onEdt(admin::checkIdle);
+        assertEquals(1, backToStart, "FR-10.3: 5 idle minutes end the session and leave the wizard");
+        assertTrue(prompts.shown.stream().anyMatch(s -> s.contains("5 minutes without activity")), prompts.shown.toString());
+    }
+
+    @Test
+    void aNewQuestionNeedsATopic() {
+        onEdt(admin::open);
+        prompts.editorAnswers.add(new Question(0, QuestionLevel.EASY, " ", "Which test sees the code?",
+                List.of("White box", "Black box", "Smoke", "Usability"), 0));
+        onEdt(admin::add);
+        assertEquals(BUILT_IN, total(), "FR-10.4: nothing is saved without a topic");
+        assertTrue(prompts.shown.stream().anyMatch(s -> s.contains("Topic must not be empty")), prompts.shown.toString());
+    }
+
+    @Test
     void aCancelledEditorChangesNothing() {
         onEdt(admin::open);
         onEdt(admin::add); // the editor returns null: cancelled

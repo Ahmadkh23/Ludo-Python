@@ -164,6 +164,9 @@ public final class SqliteQuestionRepository implements QuestionRepository {
         Connection c = DriverManager.getConnection("jdbc:sqlite:" + file.toAbsolutePath());
         try (Statement st = c.createStatement()) {
             st.execute("PRAGMA foreign_keys = ON");
+        } catch (SQLException e) {
+            c.close(); // never leave the connection open on an error
+            throw e;
         }
         if (isNew && fill) {
             try {
@@ -179,7 +182,13 @@ public final class SqliteQuestionRepository implements QuestionRepository {
                 throw e;
             }
         } else if (!isNew) {
-            Integer version = schemaVersion(c);
+            Integer version;
+            try {
+                version = schemaVersion(c);
+            } catch (SQLException | RuntimeException e) {
+                c.close();
+                throw e;
+            }
             if (version == null) {
                 c.close();
                 throw new SecurityException("The file is not an EduLudo question database.");

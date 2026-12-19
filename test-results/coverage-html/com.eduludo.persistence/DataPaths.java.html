@@ -26,37 +26,45 @@ public final class DataPaths {
 <span class="fc" id="L26">        return base;</span>
     }
 
-    /** The SQLite database with the question bank (and the player profiles). */
+    /** The SQLite database with the question bank. */
     public Path database() {
 <span class="fc" id="L31">        return base.resolve(&quot;eduludo.db&quot;);</span>
     }
 
+    /**
+     * The SQLite database with the player profiles (SRS FR-12.1). It is a separate file, so restoring a damaged
+     * question bank never removes the profiles.
+     */
+    public Path profiles() {
+<span class="nc" id="L39">        return base.resolve(&quot;profiles.db&quot;);</span>
+    }
+
     /** The encrypted question file of Iteration 1 and 2; taken over into the database on the first start. */
     public Path questions() {
-<span class="fc" id="L36">        return base.resolve(&quot;questions.dat&quot;);</span>
+<span class="fc" id="L44">        return base.resolve(&quot;questions.dat&quot;);</span>
     }
 
     public Path history() {
-<span class="fc" id="L40">        return base.resolve(&quot;history.csv&quot;);</span>
+<span class="fc" id="L48">        return base.resolve(&quot;history.csv&quot;);</span>
     }
 
     /** The saved games, one file per game (SRS FR-11.3). */
     public Path saves() {
-<span class="nc" id="L45">        return base.resolve(&quot;saves&quot;);</span>
+<span class="nc" id="L53">        return base.resolve(&quot;saves&quot;);</span>
     }
 
     /** Results waiting to be written to the history (SRS FR-9.4). */
     public Path pendingHistory() {
-<span class="nc" id="L50">        return base.resolve(&quot;history_pending.csv&quot;);</span>
+<span class="nc" id="L58">        return base.resolve(&quot;history_pending.csv&quot;);</span>
     }
 
     public Path adminCredentials() {
-<span class="fc" id="L54">        return base.resolve(&quot;admin.properties&quot;);</span>
+<span class="fc" id="L62">        return base.resolve(&quot;admin.properties&quot;);</span>
     }
 
     /** The interrupted game the player chose to save, if any. */
     public Path savedGame() {
-<span class="fc" id="L59">        return base.resolve(&quot;saved-game.json&quot;);</span>
+<span class="fc" id="L67">        return base.resolve(&quot;saved-game.json&quot;);</span>
     }
 }
 

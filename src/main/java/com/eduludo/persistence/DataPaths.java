@@ -26,9 +26,17 @@ public final class DataPaths {
         return base;
     }
 
-    /** The SQLite database with the question bank (and the player profiles). */
+    /** The SQLite database with the question bank. */
     public Path database() {
         return base.resolve("eduludo.db");
+    }
+
+    /**
+     * The SQLite database with the player profiles (SRS FR-12.1). It is a separate file, so restoring a damaged
+     * question bank never removes the profiles.
+     */
+    public Path profiles() {
+        return base.resolve("profiles.db");
     }
 
     /** The encrypted question file of Iteration 1 and 2; taken over into the database on the first start. */

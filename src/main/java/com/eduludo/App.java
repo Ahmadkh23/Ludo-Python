@@ -76,7 +76,10 @@ public final class App {
         } catch (RuntimeException e) {
             // The results stay in history_pending.csv and are tried again when the next game is written.
         }
-        new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame())).show();
+        new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame()))
+                .useProfiles(new com.eduludo.service.ProfileService(
+                        new com.eduludo.persistence.SqliteProfileRepository(paths.profiles())))
+                .show();
     }
 
     /**

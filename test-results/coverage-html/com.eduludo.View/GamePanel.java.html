@@ -449,10 +449,15 @@ public final class GamePanel extends JPanel {
     }
 
     public boolean showGameOver(GameRecord record) {
-<span class="nc" id="L452">        clock.stop();</span>
-<span class="nc" id="L453">        timerLabel.setText(record.formattedDuration());</span>
-<span class="nc" id="L454">        refresh();</span>
-<span class="nc" id="L455">        return Dialogs.gameOver(this, record);</span>
+<span class="nc" id="L452">        return showGameOver(record, &quot;Saved to the game history&quot;);</span>
+    }
+
+    /** Shows the final ranking and whether the result reached the history (SRS FR-8.3). */
+    public boolean showGameOver(GameRecord record, String historyNote) {
+<span class="nc" id="L457">        clock.stop();</span>
+<span class="nc" id="L458">        timerLabel.setText(record.formattedDuration());</span>
+<span class="nc" id="L459">        refresh();</span>
+<span class="nc" id="L460">        return Dialogs.gameOver(this, record, historyNote);</span>
     }
 
     /** One rounded home-progress segment, drawn consistently across Swing look and feels. */
@@ -461,23 +466,23 @@ public final class GamePanel extends JPanel {
         private final Color playerColor;
         private final boolean filled;
 
-<span class="fc" id="L464">        private ProgressSegment(Color playerColor, boolean filled) {</span>
-<span class="fc" id="L465">            this.playerColor = playerColor;</span>
-<span class="fc" id="L466">            this.filled = filled;</span>
-<span class="fc" id="L467">            setOpaque(false);</span>
-<span class="fc" id="L468">        }</span>
+<span class="fc" id="L469">        private ProgressSegment(Color playerColor, boolean filled) {</span>
+<span class="fc" id="L470">            this.playerColor = playerColor;</span>
+<span class="fc" id="L471">            this.filled = filled;</span>
+<span class="fc" id="L472">            setOpaque(false);</span>
+<span class="fc" id="L473">        }</span>
 
         @Override
         protected void paintComponent(Graphics graphics) {
-<span class="fc" id="L472">            Graphics2D g = (Graphics2D) graphics.create();</span>
-<span class="fc" id="L473">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
-<span class="fc" id="L474">            double h = Math.min(Theme.PLAYER_PROGRESS_HEIGHT, getHeight());</span>
-<span class="fc" id="L475">            double arc = h;</span>
-<span class="fc" id="L476">            RoundRectangle2D segment = new RoundRectangle2D.Double(0, 0, getWidth(), h, arc, arc);</span>
-<span class="pc bpc" id="L477" title="1 of 2 branches missed.">            g.setColor(filled ? playerColor : Theme.PROGRESS_TRACK);</span>
-<span class="fc" id="L478">            g.fill(segment);</span>
-<span class="fc" id="L479">            g.dispose();</span>
-<span class="fc" id="L480">        }</span>
+<span class="fc" id="L477">            Graphics2D g = (Graphics2D) graphics.create();</span>
+<span class="fc" id="L478">            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);</span>
+<span class="fc" id="L479">            double h = Math.min(Theme.PLAYER_PROGRESS_HEIGHT, getHeight());</span>
+<span class="fc" id="L480">            double arc = h;</span>
+<span class="fc" id="L481">            RoundRectangle2D segment = new RoundRectangle2D.Double(0, 0, getWidth(), h, arc, arc);</span>
+<span class="pc bpc" id="L482" title="1 of 2 branches missed.">            g.setColor(filled ? playerColor : Theme.PROGRESS_TRACK);</span>
+<span class="fc" id="L483">            g.fill(segment);</span>
+<span class="fc" id="L484">            g.dispose();</span>
+<span class="fc" id="L485">        }</span>
     }
 }
 

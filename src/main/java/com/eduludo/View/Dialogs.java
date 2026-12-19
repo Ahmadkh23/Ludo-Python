@@ -276,6 +276,14 @@ public final class Dialogs {
 
     /** Final ranking. Returns true if the players want a rematch with the same settings. */
     public static boolean gameOver(Component parent, GameRecord record) {
+        return gameOver(parent, record, "Saved to the game history");
+    }
+
+    /**
+     * Final ranking with the real outcome of writing the history (SRS FR-8.3: "whether the result was saved").
+     * Returns true if the players want a rematch with the same settings.
+     */
+    public static boolean gameOver(Component parent, GameRecord record, String historyNote) {
         Window owner = Theme.windowOf(parent);
         JDialog d = new JDialog(owner, "Game over", JDialog.ModalityType.APPLICATION_MODAL);
         boolean[] again = {false};
@@ -303,8 +311,14 @@ public final class Dialogs {
         JPanel center = new JPanel(new BorderLayout(0, 10));
         center.setOpaque(false);
         center.add(rows, BorderLayout.CENTER);
-        center.add(Theme.centered("Level: " + record.difficulty().displayName() + "     Time: " + record.formattedDuration()
-                + "     Saved to the game history", Theme.SMALL, Theme.MUTED), BorderLayout.SOUTH);
+        JPanel facts = new JPanel(new GridLayout(0, 1, 0, 2));
+        facts.setOpaque(false);
+        facts.add(Theme.centered("Level: " + record.difficulty().displayName() + "     Time: " + record.formattedDuration(),
+                Theme.SMALL, Theme.MUTED));
+        JLabel note = Theme.centered(historyNote, Theme.SMALL, Theme.MUTED);
+        note.setName("historyNote");
+        facts.add(note);
+        center.add(facts, BorderLayout.SOUTH);
         root.add(center, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         buttons.setOpaque(false);
@@ -319,7 +333,7 @@ public final class Dialogs {
         buttons.add(rematch);
         root.add(buttons, BorderLayout.SOUTH);
         d.setContentPane(root);
-        d.setSize(460, 250 + record.ranking().size() * 46);
+        d.setSize(Math.max(500, note.getPreferredSize().width + 90), 270 + record.ranking().size() * 46);
         d.setLocationRelativeTo(owner);
         Theme.showDimmed(owner, d);
         return again[0];

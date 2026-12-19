@@ -33,7 +33,7 @@ public final class LoginDialog extends JDialog {
 <span class="nc" id="L33">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));</span>
 <span class="nc bnc" id="L34" title="All 2 branches missed.">        String intro = create</span>
 <span class="nc" id="L35">                ? &quot;&lt;html&gt;&lt;b&gt;First time:&lt;/b&gt; create the admin password for the question manager.&lt;br&gt;&quot;</span>
-                + &quot;At least 8 characters, with letters and digits. Only the admin should know it.&lt;/html&gt;&quot;
+                + &quot;8 to 64 characters. Only the admin should know it.&lt;/html&gt;&quot;
 <span class="nc" id="L37">                : &quot;&lt;html&gt;The question manager shows the answers, so it is for the admin only.&lt;br&gt;Enter the admin password.&lt;/html&gt;&quot;;</span>
 <span class="nc" id="L38">        root.add(Theme.label(intro, Theme.BODY, Theme.TEXT), BorderLayout.NORTH);</span>
 

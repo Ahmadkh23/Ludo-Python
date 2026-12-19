@@ -449,10 +449,15 @@ public final class GamePanel extends JPanel {
     }
 
     public boolean showGameOver(GameRecord record) {
+        return showGameOver(record, "Saved to the game history");
+    }
+
+    /** Shows the final ranking and whether the result reached the history (SRS FR-8.3). */
+    public boolean showGameOver(GameRecord record, String historyNote) {
         clock.stop();
         timerLabel.setText(record.formattedDuration());
         refresh();
-        return Dialogs.gameOver(this, record);
+        return Dialogs.gameOver(this, record, historyNote);
     }
 
     /** One rounded home-progress segment, drawn consistently across Swing look and feels. */

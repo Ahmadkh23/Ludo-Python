@@ -76,75 +76,78 @@ public final class App {
 <span class="nc" id="L76">        } catch (RuntimeException e) {</span>
             // The results stay in history_pending.csv and are tried again when the next game is written.
 <span class="nc" id="L78">        }</span>
-<span class="nc" id="L79">        new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame())).show();</span>
-<span class="nc" id="L80">    }</span>
+<span class="nc" id="L79">        new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame()))</span>
+<span class="nc" id="L80">                .useProfiles(new com.eduludo.service.ProfileService(</span>
+<span class="nc" id="L81">                        new com.eduludo.persistence.SqliteProfileRepository(paths.profiles())))</span>
+<span class="nc" id="L82">                .show();</span>
+<span class="nc" id="L83">    }</span>
 
     /**
      * Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions.
      * Returns null if the player declines (the game then closes).
      */
     static QuestionService openQuestionBank(DataPaths paths, AuthService auth, Prompter prompts) {
-<span class="fc" id="L87">        CryptoBox crypto = new CryptoBox(QUESTION_FILE_SECRET);</span>
+<span class="fc" id="L90">        CryptoBox crypto = new CryptoBox(QUESTION_FILE_SECRET);</span>
         try {
-<span class="fc" id="L89">            return new QuestionService(questionRepository(paths, crypto), auth, new Random());</span>
-<span class="fc" id="L90">        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {</span>
-<span class="fc" id="L91">            boolean restore = prompts.confirm(null, &quot;Restore question bank?&quot;,</span>
-<span class="fc" id="L92">                    &quot;The question bank is damaged or was changed outside the game:\n&quot; + e.getMessage()</span>
+<span class="fc" id="L92">            return new QuestionService(questionRepository(paths, crypto), auth, new Random());</span>
+<span class="fc" id="L93">        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {</span>
+<span class="fc" id="L94">            boolean restore = prompts.confirm(null, &quot;Restore question bank?&quot;,</span>
+<span class="fc" id="L95">                    &quot;The question bank is damaged or was changed outside the game:\n&quot; + e.getMessage()</span>
                             + &quot;\n\nRestore the original questions? (The damaged file is kept as a backup.)&quot;);
-<span class="fc bfc" id="L94" title="All 2 branches covered.">            if (!restore) {</span>
-<span class="fc" id="L95">                return null;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (!restore) {</span>
+<span class="fc" id="L98">                return null;</span>
             }
             try {
-<span class="fc" id="L98">                String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd-HHmmss&quot;));</span>
-<span class="fc bfc" id="L99" title="All 2 branches covered.">                for (Path damaged : new Path[] {paths.database(), paths.questions()}) {</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">                    if (Files.exists(damaged)) {</span>
-<span class="fc" id="L101">                        Files.move(damaged, damaged.resolveSibling(damaged.getFileName() + &quot;.damaged-&quot; + stamp));</span>
+<span class="fc" id="L101">                String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd-HHmmss&quot;));</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">                for (Path damaged : new Path[] {paths.database(), paths.questions()}) {</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                    if (Files.exists(damaged)) {</span>
+<span class="fc" id="L104">                        Files.move(damaged, damaged.resolveSibling(damaged.getFileName() + &quot;.damaged-&quot; + stamp));</span>
                     }
                 }
-<span class="fc" id="L104">                return new QuestionService(questionRepository(paths, crypto), auth, new Random());</span>
-<span class="nc" id="L105">            } catch (IOException | RuntimeException ex) {</span>
-<span class="nc" id="L106">                prompts.error(null, &quot;The question bank could not be restored: &quot; + ex.getMessage());</span>
-<span class="nc" id="L107">                return null;</span>
+<span class="fc" id="L107">                return new QuestionService(questionRepository(paths, crypto), auth, new Random());</span>
+<span class="nc" id="L108">            } catch (IOException | RuntimeException ex) {</span>
+<span class="nc" id="L109">                prompts.error(null, &quot;The question bank could not be restored: &quot; + ex.getMessage());</span>
+<span class="nc" id="L110">                return null;</span>
             }
         }
     }
 
     /** The SQLite question database; an Iteration 2 {@code questions.dat} is taken over on the first start. */
     static SqliteQuestionRepository questionRepository(DataPaths paths, CryptoBox crypto) {
-<span class="pc bpc" id="L114" title="3 of 4 branches missed.">        QuestionRepository legacy = Files.exists(paths.questions()) &amp;&amp; !Files.exists(paths.database())</span>
-<span class="pc" id="L115">                ? new EncryptedQuestionRepository(paths.questions(), crypto) : null;</span>
-<span class="fc" id="L116">        return new SqliteQuestionRepository(paths.database(), crypto, EncryptedQuestionRepository::readDefaultResource,</span>
+<span class="pc bpc" id="L117" title="3 of 4 branches missed.">        QuestionRepository legacy = Files.exists(paths.questions()) &amp;&amp; !Files.exists(paths.database())</span>
+<span class="pc" id="L118">                ? new EncryptedQuestionRepository(paths.questions(), crypto) : null;</span>
+<span class="fc" id="L119">        return new SqliteQuestionRepository(paths.database(), crypto, EncryptedQuestionRepository::readDefaultResource,</span>
                 legacy);
     }
 
     /** Package-private for the regression test of the Iteration 1 defect &quot;the crash reporter could loop forever&quot;. */
     static void reportCrash(DataPaths paths, Throwable error) {
-<span class="fc" id="L122">        StringWriter sw = new StringWriter();</span>
-<span class="fc" id="L123">        error.printStackTrace(new PrintWriter(sw));</span>
-<span class="fc" id="L124">        Path logFile = paths.base().resolve(&quot;error.log&quot;);</span>
+<span class="fc" id="L125">        StringWriter sw = new StringWriter();</span>
+<span class="fc" id="L126">        error.printStackTrace(new PrintWriter(sw));</span>
+<span class="fc" id="L127">        Path logFile = paths.base().resolve(&quot;error.log&quot;);</span>
         try {
-<span class="fc" id="L126">            Files.createDirectories(paths.base());</span>
-<span class="fc" id="L127">            Files.writeString(logFile, LocalDateTime.now() + System.lineSeparator() + sw + System.lineSeparator(),</span>
+<span class="fc" id="L129">            Files.createDirectories(paths.base());</span>
+<span class="fc" id="L130">            Files.writeString(logFile, LocalDateTime.now() + System.lineSeparator() + sw + System.lineSeparator(),</span>
                     StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-<span class="nc" id="L129">        } catch (IOException ignored) {</span>
+<span class="nc" id="L132">        } catch (IOException ignored) {</span>
             // nothing more we can do
-<span class="fc" id="L131">        }</span>
-<span class="fc" id="L132">        System.err.println(sw);</span>
+<span class="fc" id="L134">        }</span>
+<span class="fc" id="L135">        System.err.println(sw);</span>
         // Show at most one error dialog at a time. If showing it fails too (for example, no display),
         // do not report that failure again: that would loop forever and keep growing error.log.
-<span class="pc bpc" id="L135" title="3 of 4 branches missed.">        if (GraphicsEnvironment.isHeadless() || !showingCrashDialog.compareAndSet(false, true)) {</span>
-<span class="fc" id="L136">            return;</span>
+<span class="pc bpc" id="L138" title="3 of 4 branches missed.">        if (GraphicsEnvironment.isHeadless() || !showingCrashDialog.compareAndSet(false, true)) {</span>
+<span class="fc" id="L139">            return;</span>
         }
-<span class="nc" id="L138">        SwingUtilities.invokeLater(() -&gt; {</span>
+<span class="nc" id="L141">        SwingUtilities.invokeLater(() -&gt; {</span>
             try {
-<span class="nc" id="L140">                Dialogs.error(null, &quot;Unexpected error: &quot; + error + &quot;\nDetails were saved to &quot; + logFile);</span>
-<span class="nc" id="L141">            } catch (Throwable dialogFailure) {</span>
-<span class="nc" id="L142">                System.err.println(&quot;Could not show the error dialog: &quot; + dialogFailure);</span>
+<span class="nc" id="L143">                Dialogs.error(null, &quot;Unexpected error: &quot; + error + &quot;\nDetails were saved to &quot; + logFile);</span>
+<span class="nc" id="L144">            } catch (Throwable dialogFailure) {</span>
+<span class="nc" id="L145">                System.err.println(&quot;Could not show the error dialog: &quot; + dialogFailure);</span>
             } finally {
-<span class="nc" id="L144">                showingCrashDialog.set(false);</span>
+<span class="nc" id="L147">                showingCrashDialog.set(false);</span>
             }
-<span class="nc" id="L146">        });</span>
-<span class="nc" id="L147">    }</span>
+<span class="nc" id="L149">        });</span>
+<span class="nc" id="L150">    }</span>
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

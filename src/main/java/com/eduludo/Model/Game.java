@@ -538,9 +538,10 @@ public final class Game {
                 }
             }
         }
-        // A full move (including castle entry) must be used when available.
-        // Only otherwise may a piece stop immediately before an opponent block.
-        return List.copyOf(result.isEmpty() ? partialMoves : result);
+        // SRS FR-4.4: a token whose way is blocked stops on the square directly before the block, whatever the
+        // remaining steps, so that move is offered next to the full moves of the other tokens.
+        result.addAll(partialMoves);
+        return List.copyOf(result);
     }
 
     private void land(Piece piece, boolean squareEffects) {
@@ -749,7 +750,8 @@ public final class Game {
         for (Player p : players) {
             if (p != piece.owner()) {
                 for (Piece op : p.pieces()) {
-                    if (op.isActive() && op.position() > 0) {
+                    // SRS FR-6.3: only a token on the shared track, not in its home lane or at home
+                    if (op.isActive() && op.position() > 0 && squareOf(op).type() != SquareType.HOME) {
                         candidates.add(op);
                     }
                 }

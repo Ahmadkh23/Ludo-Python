@@ -247,26 +247,29 @@ public class GameRulesTest {
     }
 
     @Test
-    void aFullMoveTakesPriorityOverAPartialBlockedMove() {
+    void aBlockedTokenCanStopBeforeTheBlockNextToAFullMove() {
         Game g = gameWithGreenBlockAtRedIndex(8);
         red(g).piece(1).setPosition(5);
         red(g).piece(2).setPosition(1);
         normal.then(4);
         g.roll();
-        assertEquals(1, g.options().size(), "only the full move is offered");
-        assertEquals(red(g).piece(2), g.options().get(0).piece(), "use the unblocked piece");
-        assertEquals(5, g.options().get(0).target(), "use all four steps");
+        assertEquals(2, g.options().size(), "the full move and the stop before the block (FR-4.4)");
+        assertEquals(red(g).piece(2), g.options().get(0).piece(), "the unblocked piece");
+        assertEquals(5, g.options().get(0).target(), "uses all four steps");
+        assertEquals(red(g).piece(1), g.options().get(1).piece(), "the blocked piece");
+        assertEquals(7, g.options().get(1).target(), "stops directly before the block at 8");
     }
 
     @Test
-    void enteringFromCastleTakesPriorityOverAPartialBlockedMove() {
+    void enteringAndStoppingBeforeABlockAreBothOffered() {
         Game g = gameWithGreenBlockAtRedIndex(8);
         red(g).piece(1).setPosition(5);
         normal.then(6);
         g.roll();
-        assertEquals(3, g.options().size(), "the three castle pieces can enter");
-        assertTrue(g.options().stream().allMatch(o -> o.kind() == MoveOption.Kind.ENTER),
-                "do not offer partial movement when entry is possible");
+        assertEquals(4, g.options().size(), "three castle pieces can enter, the blocked one can stop before 8");
+        assertEquals(3, g.options().stream().filter(o -> o.kind() == MoveOption.Kind.ENTER).count());
+        assertTrue(g.options().stream().anyMatch(o -> o.piece() == red(g).piece(1) && o.target() == 7),
+                "the blocked piece stops directly before the block (FR-4.4)");
     }
 
     @Test
@@ -649,6 +652,18 @@ public class GameRulesTest {
         assertThrows(IllegalArgumentException.class, () -> g.answer(4), "above 3");
         assertEquals(Phase.ANSWERING_QUESTION, g.phase(), "the question is still open");
         assertTrue(g.answer(0), "a valid answer is then accepted");
+    }
+
+    @Test
+    void surpriseMoveOpponentNeverOffersATokenInItsHomeLane() {
+        Game g = gameWithSurpriseAt(20, 15);
+        green(g).piece(1).setPosition(30);
+        green(g).piece(2).setPosition(g.board().finishIndex() - 2); // inside Green's home lane
+        landOnSurprise(g);
+        assertEquals(Phase.CHOOSING_OPPONENT, g.phase());
+        assertEquals(List.of(green(g).piece(1)), g.opponentCandidates(),
+                "FR-6.3: only tokens outside home and home lanes can be moved back");
+        assertThrows(IllegalArgumentException.class, () -> g.chooseOpponentPiece(green(g).piece(2)));
     }
 
     @Test

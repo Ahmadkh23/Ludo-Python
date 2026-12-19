@@ -18,7 +18,8 @@ for f in "$JUNIT" "$JACOCO_AGENT" "$JACOCO_CLI" "$SQLITE"; do
 done
 
 echo "=== Cleaning"
-rm -rf build dist/EduLudo.jar
+# dist/EduLudo.jar is NOT deleted here: it is replaced only at the end, after every test and check has passed
+rm -rf build
 mkdir -p build/classes build/test-classes build/coverage dist
 
 SEP=":"
@@ -58,5 +59,6 @@ cp -R build/classes/. build/jar-content/
 (cd build/jar-content && jar xf "../../$SQLITE" && rm -f META-INF/MANIFEST.MF)
 # keep the SQLite native code for Windows, macOS and Linux (x86-64 / ARM64, 32-bit Windows); the rest only adds size
 (cd build/jar-content/org/sqlite/native && rm -rf FreeBSD Linux-Musl Linux/ppc64 Linux/x86 Linux/arm Linux/armv6 Linux/armv7 Linux/riscv64 Windows/armv7)
-jar --create --file dist/EduLudo.jar --main-class com.eduludo.App -C build/jar-content .
+jar --create --file build/EduLudo.jar --main-class com.eduludo.App -C build/jar-content .
+mv -f build/EduLudo.jar dist/EduLudo.jar
 echo "Done: dist/EduLudo.jar  (run with: java -jar dist/EduLudo.jar)"

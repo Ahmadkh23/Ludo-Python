@@ -42,6 +42,10 @@ public interface Prompter {
         return null;
     }
 
+    /** Opens the player profiles (SRS FR-12.1). */
+    default void profiles(Component parent, ProfilesPanel.Actions actions) {
+    }
+
     /** The real Swing dialogs. */
     Prompter SWING = new Prompter() {
         @Override
@@ -77,6 +81,11 @@ public interface Prompter {
         @Override
         public char[][] changePassword(Component parent) {
             return ChangePasswordDialog.ask(parent);
+        }
+
+        @Override
+        public void profiles(Component parent, ProfilesPanel.Actions actions) {
+            ProfilesPanel.showDialog(parent, actions);
         }
 
         @Override

@@ -146,7 +146,8 @@ public final class HistoryPanel extends JPanel {
 
     private static final class Model extends AbstractTableModel {
         private static final long serialVersionUID = 1L;
-        private static final String[] COLUMNS = {"Date", "Level", "Time", "Winner", "Ranking"};
+        /** SRS FR-8.5: gameID, difficulty, date and time, places and duration. */
+        private static final String[] COLUMNS = {"Game ID", "Date", "Level", "Time", "Winner", "Ranking"};
         private transient List<GameRecord> rows = new ArrayList<>();
 
         @Override
@@ -168,10 +169,11 @@ public final class HistoryPanel extends JPanel {
         public Object getValueAt(int row, int col) {
             GameRecord r = rows.get(row);
             return switch (col) {
-                case 0 -> r.startedAt().format(FMT);
-                case 1 -> r.difficulty().displayName();
-                case 2 -> r.formattedDuration();
-                case 3 -> r.winnerName();
+                case 0 -> r.id();
+                case 1 -> r.startedAt().format(FMT);
+                case 2 -> r.difficulty().displayName();
+                case 3 -> r.formattedDuration();
+                case 4 -> r.winnerName();
                 default -> r.ranking().stream()
                         .map(p -> p.place() + ". " + p.name()
                                 + (p.color() == null ? "" : " (" + p.color().displayName()

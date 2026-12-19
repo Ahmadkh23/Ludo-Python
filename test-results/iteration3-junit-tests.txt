@@ -1,4 +1,4 @@
-﻿EduLudo Iteration 3 - JUnit 5 run of build.bat exe on 15/12/2026 (Windows 11, Temurin 21.0.11), branch feature/iteration3
+﻿EduLudo Iteration 3 - JUnit 5 run of build.bat exe on 19/12/2026 (Windows 11, Temurin 21.0.11), branch feature/iteration3
 ├─ JUnit Platform Suite ✔
 ├─ JUnit Jupiter ✔
 │  ├─ AiLevelTest ✔
@@ -39,6 +39,7 @@
 │  │  ├─ surpriseWeightsMatchTheSpecification() ✔
 │  │  ├─ tooBigARollMustBeUsedByAnotherPiece() ✔
 │  │  ├─ aPieceLeavesTheCastleOnlyWithASix() ✔
+│  │  ├─ aBlockedTokenCanStopBeforeTheBlockNextToAFullMove() ✔
 │  │  ├─ landingOnASingleOpponentPieceCapturesIt() ✔
 │  │  ├─ surpriseMoveOpponentPushesTheChosenPieceBackHalfARoll() ✔
 │  │  ├─ aDoubleBlockCannotBeLandedOn() ✔
@@ -47,6 +48,7 @@
 │  │  ├─ aWrongAnswerMovesBackByTheQuestionLevel() ✔
 │  │  ├─ aDoubleBlockIsBrokenWhenOnePieceMoves() ✔
 │  │  ├─ aSixWithBoostZeroStillEntersAPiece() ✔
+│  │  ├─ surpriseMoveOpponentNeverOffersATokenInItsHomeLane() ✔
 │  │  ├─ setupRulesAreEnforced() ✔
 │  │  ├─ aCorrectAnswerStopsAtTheFinish() ✔
 │  │  ├─ theThirdSixInARowIsCancelledAndTheTurnPasses() ✔
@@ -57,18 +59,18 @@
 │  │  ├─ aSixWithBoostOffersEnterOrTheMultipliedMove() ✔
 │  │  ├─ surpriseRocketSendsThePieceToTheFinish() ✔
 │  │  ├─ aCorrectAnswerMovesForwardByTheQuestionLevel() ✔
-│  │  ├─ enteringFromCastleTakesPriorityOverAPartialBlockedMove() ✔
 │  │  ├─ listenersReceiveEvents() ✔
+│  │  ├─ enteringAndStoppingBeforeABlockAreBothOffered() ✔
 │  │  ├─ actionsAreRejectedInTheWrongPhase() ✔
 │  │  ├─ piecesOnASafeSquareCannotBeCaptured() ✔
 │  │  ├─ whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen() ✔
 │  │  ├─ allPartialChoicesAreAvailableWhenNoFullMoveExists() ✔
 │  │  ├─ anAdjacentBlockDoesNotOfferAZeroLengthMove() ✔
-│  │  ├─ aFullMoveTakesPriorityOverAPartialBlockedMove() ✔
 │  │  ├─ boostMultipliesTheNormalDieByNMinusOne() ✔
 │  │  └─ onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed() ✔
 │  ├─ AppControllerTest ✔
 │  │  ├─ theStatisticsScreenOpensAndTheLevelFilterWorks() ✔
+│  │  ├─ deletingAProfileNeedsAConfirmationAndKeepsTheHistory() ✔
 │  │  ├─ aValidSetupStartsTheGame() ✔
 │  │  ├─ everyTableHasItsColumnHeaderBeforeTheWindowIsShown() ✔
 │  │  ├─ unreadableStatisticsAreReportedAndTheScreenStillOpens() ✔
@@ -88,6 +90,11 @@
 │  │  ├─ historyIsEmptyWhenNoGameWasPlayedYet() ✔
 │  │  ├─ theDataFolderCanBeOverriddenWithASystemProperty() ✔
 │  │  └─ dataFilesLiveInsideTheBaseFolder() ✔
+│  ├─ ProfileServiceTest ✔
+│  │  ├─ FR-1.2 name rules apply to profiles: 1-20 characters, no comma, quotation mark o... ✔
+│  │  ├─ FR-12.1 a profile is created, recoloured and deleted, and stays in the database ... ✔
+│  │  ├─ changing or deleting a profile that does not exist is refused ✔
+│  │  └─ FR-12.1 names are unique ignoring case ✔
 │  ├─ GameSnapshotTest ✔
 │  │  ├─ JU-M-02 the timer continues from the saved play time and the start date is kept ✔
 │  │  ├─ JU-M-10 a snapshot without a computer level resumes at Medium ✔
@@ -103,9 +110,12 @@
 │  │  └─ JU-M-04 a resumed game can be played to the end ✔
 │  ├─ Iteration3ViewTest ✔
 │  │  ├─ FR-10.6 the question list can be filtered by topic ✔
+│  │  ├─ FR-12.1 the profile screen creates, recolours and deletes profiles ✔
 │  │  ├─ FR-8.5 the history can be filtered by player name together with the level ✔
 │  │  ├─ FR-1.7 Start is disabled while the setup is invalid and says why ✔
-│  │  └─ FR-1.2 / FR-1.5 a computer seat is named Computer-<Colour> and the chosen level ... ✔
+│  │  ├─ FR-8.5 the history table shows gameID, date and time, level, duration and places ✔
+│  │  ├─ FR-1.2 / FR-1.5 a computer seat is named Computer-<Colour> and the chosen level ... ✔
+│  │  └─ FR-12.1 typing a profile name gives that seat the profile's preferred colour ✔
 │  ├─ Iteration1RegressionTest ✔
 │  │  ├─ surpriseBackThreeCanTriggerAQuestion() ✔
 │  │  ├─ homePathUsesNormalDieEvenWhenBoostIsZero() ✔
@@ -273,11 +283,13 @@
 │  ├─ AdminControllerTest ✔
 │  │  ├─ aRefusedChangeShowsTheReason() ✔
 │  │  ├─ thePasswordCanBeChanged() ✔
+│  │  ├─ aNewQuestionNeedsATopic() ✔
 │  │  ├─ anExpiredSessionSendsTheAdminBackToTheMenu() ✔
 │  │  ├─ aWrongPasswordKeepsTheManagerClosed() ✔
 │  │  ├─ deleteUndoRedoAndLogoutGoThroughTheCommandHistory() ✔
 │  │  ├─ aDeletedPasswordFileDoesNotGiveAccessToTheChangedQuestions() ✔
 │  │  ├─ deletingNeedsAConfirmation() ✔
+│  │  ├─ afterFiveIdleMinutesTheWizardClosesWithoutAClick() ✔
 │  │  ├─ aCancelledEditorChangesNothing() ✔
 │  │  ├─ theFirstVisitCreatesThePasswordAndOpensTheManager() ✔
 │  │  └─ addingAndEditingUseTheEditorAndCanBeUndone() ✔
@@ -353,17 +365,16 @@
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 18636 ms
-[        45 containers found      ]
+Test run finished after 21433 ms
+[        46 containers found      ]
 [         0 containers skipped    ]
-[        45 containers started    ]
+[        46 containers started    ]
 [         0 containers aborted    ]
-[        45 containers successful ]
+[        46 containers successful ]
 [         0 containers failed     ]
-[       308 tests found           ]
+[       319 tests found           ]
 [         0 tests skipped         ]
-[       308 tests started         ]
+[       319 tests started         ]
 [         0 tests aborted         ]
-[       308 tests successful      ]
+[       319 tests successful      ]
 [         0 tests failed          ]
-

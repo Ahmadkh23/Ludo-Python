@@ -13,6 +13,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -99,6 +100,33 @@ public final class QuestionEditorDialog extends JDialog {
                 }
             }
             List<String> opts = answers.stream().map(JTextField::getText).toList();
+            // SRS FR-10.4: invalid fields are marked (red border) and nothing is saved.
+            java.awt.Color bad = new java.awt.Color(0xD32F2F);
+            javax.swing.border.Border mark = BorderFactory.createLineBorder(bad, 2);
+            List<javax.swing.JComponent> fields = new ArrayList<>(answers);
+            fields.add(topic);
+            fields.add(text);
+            for (javax.swing.JComponent f : fields) {
+                f.setBorder(UIManager.getBorder(f instanceof JTextArea ? "TextArea.border" : "TextField.border"));
+            }
+            List<javax.swing.JComponent> invalid = new ArrayList<>();
+            if (topic.getText().isBlank()) invalid.add(topic);
+            if (text.getText().isBlank() || text.getText().strip().length() > Question.MAX_TEXT_LENGTH) invalid.add(text);
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (JTextField a : answers) {
+                String v = a.getText().strip();
+                if (v.isEmpty() || v.length() > Question.MAX_ANSWER_LENGTH
+                        || !seen.add(v.toLowerCase(java.util.Locale.ROOT))) {
+                    invalid.add(a);
+                }
+            }
+            if (!invalid.isEmpty()) {
+                invalid.forEach(f -> f.setBorder(mark));
+                error.setText(topic.getText().isBlank() ? "Topic must not be empty (invalid fields are marked)"
+                        : "Fix the marked fields: text 1-" + Question.MAX_TEXT_LENGTH + " characters, four different "
+                        + "answers of 1-" + Question.MAX_ANSWER_LENGTH + " characters");
+                return;
+            }
             try {
                 result = new Question(existing == null ? 0 : existing.id(), (QuestionLevel) level.getSelectedItem(),
                         topic.getText(), text.getText(), opts, idx);

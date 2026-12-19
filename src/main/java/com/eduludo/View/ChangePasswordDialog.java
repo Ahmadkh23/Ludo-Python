@@ -26,7 +26,7 @@ public final class ChangePasswordDialog {
         p.setOpaque(false);
         p.add(Theme.label("Current password", Theme.SMALL, Theme.MUTED));
         p.add(current);
-        p.add(Theme.label("New password (8+ characters, letters and digits)", Theme.SMALL, Theme.MUTED));
+        p.add(Theme.label("New password (8 to 64 characters)", Theme.SMALL, Theme.MUTED));
         p.add(fresh);
         p.add(Theme.label("Repeat new password", Theme.SMALL, Theme.MUTED));
         p.add(repeat);

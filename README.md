@@ -70,13 +70,19 @@ After a build, the coverage report is in `build/coverage/index.html` and its sum
 
 The full rules are in the game under **How to play**.
 
-On the board, Surprise squares use one neutral diamond marker. Board pieces have no numbers or decorative badges; stacked pieces are shown with offset positions.
+On the board, Surprise squares use one neutral diamond marker. Every piece has a small badge with its colour letter
+and number (for example R1, G3), so the colours are never the only cue; stacked pieces are shown with offset positions.
+
+**Profiles** (on the Setup screen) keep a player name with a preferred colour. Typing a profile's name on the Setup
+screen gives that seat the profile's colour, if no other seat uses it. Deleting a profile asks first and never
+changes the game history.
 
 ## Question manager (admin)
 
 The **Question manager** shows the answers, so it is protected by an admin password.
-The **first time** it is opened, the admin creates the password (at least 8 characters, letters and digits).
-After that it asks for the password. 5 wrong attempts lock the login for 60 seconds. See [SECURITY.md](SECURITY.md).
+The **first time** it is opened, the admin creates the password (8 to 64 characters).
+After that it asks for the password. 5 wrong attempts lock the login for 60 seconds. After 5 minutes without
+activity the manager closes itself and the password is needed again. See [SECURITY.md](SECURITY.md).
 Every add, edit and delete can be taken back with **Undo** (Ctrl+Z) and carried out again with **Redo** (Ctrl+Y)
 while the admin is logged in.
 
@@ -89,6 +95,7 @@ All data is saved in `<your home folder>/.eduludo/` (always writable, also when 
 | `eduludo.db` | question database (SQLite): table `questions`, answer keys encrypted with AES-GCM, created from the 76 built-in questions on first start. An Iteration 2 `questions.dat` is moved in. |
 | `history.csv` | finished games in the course CSV format (opens in Excel). Started from the lecturer's CSV on first run. Written through a temporary file. |
 | `history_pending.csv` | results that could not be written to the history yet; written automatically later |
+| `profiles.db` | player profiles (SQLite): name and preferred colour |
 | `admin.properties` | salted PBKDF2 hash of the admin password (never the password itself) |
 | `saves/save-<time>.json` | one file per saved game ("Save and quit"); "Resume saved game" lists them newest first |
 | `error.log` | written only if an unexpected error happens |
@@ -110,7 +117,7 @@ src/main/java/com/eduludo/
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
   persistence/          repositories (DAO): SQLite questions, CSV history (+ pending results), saved games (JSON)
 src/main/resources/     the 76 default questions + the lecturer's history CSV
-src/test/java/          308 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
+src/test/java/          319 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
 lib/                    sqlite-jdbc (packed into the JAR); JUnit 5 and JaCoCo (test tools only)
 ```
 

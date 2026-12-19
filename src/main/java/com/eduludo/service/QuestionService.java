@@ -112,6 +112,7 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
     /** Adds a question (its id is assigned automatically) and returns the stored copy. */
     public synchronized Question add(AdminSession session, Question question) {
         auth.requireValid(session);
+        requireTopic(question);
         int nextId = questions.stream().mapToInt(Question::id).max().orElse(0) + 1;
         Question stored = question.withId(nextId);
         List<Question> updated = new ArrayList<>(questions);
@@ -125,11 +126,21 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
         List<Question> updated = new ArrayList<>(questions);
         int idx = indexOf(question.id());
         Question old = updated.get(idx);
+        if (!old.topic().isBlank()) {
+            requireTopic(question); // an old question without a topic can still be edited (and undone)
+        }
         updated.set(idx, question);
         if (old.level() != question.level()) {
             checkLevelsStillCovered(updated);
         }
         commit(updated);
+    }
+
+    /** SRS FR-10.4: a question the admin adds or edits needs a topic. */
+    private static void requireTopic(Question question) {
+        if (question.topic().isBlank()) {
+            throw new IllegalArgumentException("Topic must not be empty");
+        }
     }
 
     /**

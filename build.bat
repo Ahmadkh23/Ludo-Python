@@ -18,7 +18,7 @@ for %%f in (%JUNIT% %JACOCO_AGENT% %JACOCO_CLI% %SQLITE%) do if not exist %%f (e
 
 echo === Cleaning
 if exist build rmdir /s /q build
-if exist dist\EduLudo.jar del /q dist\EduLudo.jar
+rem dist\EduLudo.jar is NOT deleted here: it is replaced only at the end, after every test and check has passed
 mkdir build\classes build\test-classes build\coverage 2>nul
 if not exist dist mkdir dist
 
@@ -56,7 +56,8 @@ for %%d in (FreeBSD Linux-Musl) do if exist org\sqlite\native\%%d rmdir /s /q or
 for %%d in (ppc64 x86 arm armv6 armv7 riscv64) do if exist org\sqlite\native\Linux\%%d rmdir /s /q org\sqlite\native\Linux\%%d
 if exist org\sqlite\native\Windows\armv7 rmdir /s /q org\sqlite\native\Windows\armv7
 popd
-jar --create --file dist\EduLudo.jar --main-class com.eduludo.App -C build\jar-content . || (echo [ERROR] jar failed & exit /b 1)
+jar --create --file build\EduLudo.jar --main-class com.eduludo.App -C build\jar-content . || (echo [ERROR] jar failed & exit /b 1)
+move /y build\EduLudo.jar dist\EduLudo.jar >nul || (echo [ERROR] could not replace dist\EduLudo.jar ^(is the game running?^) & exit /b 1)
 echo Done: dist\EduLudo.jar   (run with: java -jar dist\EduLudo.jar, or double-click it)
 
 if /i "%~1"=="exe" (

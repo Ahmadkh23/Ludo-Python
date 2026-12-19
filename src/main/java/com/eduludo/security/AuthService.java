@@ -22,7 +22,7 @@ import java.util.Properties;
  *
  * <ul>
  *   <li>The admin password is stored only as a salted PBKDF2 hash ({@link PasswordHasher}).</li>
- *   <li>On the first visit, the admin creates the password (at least 8 characters, letters and digits).</li>
+ *   <li>On the first visit, the admin creates the password (8 to 64 characters, SRS FR-10.2).</li>
  *   <li>Five wrong passwords lock the login for 60 seconds (brute-force protection).</li>
  *   <li>A successful login returns an {@link AdminSession} that expires after 15 minutes. The question
  *       service checks it on every protected operation, so the protection is in the logic layer and not
@@ -86,16 +86,7 @@ public final class AuthService {
         if (password.length > MAX_PASSWORD_LENGTH) {
             return "The password can have at most " + MAX_PASSWORD_LENGTH + " characters.";
         }
-        boolean letter = false;
-        boolean digit = false;
-        for (char c : password) {
-            letter |= Character.isLetter(c);
-            digit |= Character.isDigit(c);
-        }
-        if (!letter || !digit) {
-            return "The password must contain both letters and digits.";
-        }
-        return null;
+        return null; // SRS FR-10.2: 8-64 characters; nothing else is required
     }
 
     /** First-time setup. Only allowed while no admin password exists. */
@@ -186,6 +177,19 @@ public final class AuthService {
         }
         lastUse.put(session.token(), now); // every admin action keeps the session alive
         return true;
+    }
+
+    /**
+     * True if the session has ended (logged out, idle for {@link #IDLE_TIMEOUT}, or past its hard limit).
+     * Unlike {@link #isValid} this check does not count as activity, so a screen timer can call it.
+     */
+    public synchronized boolean hasExpired(AdminSession session) {
+        if (session == null || !sessions.containsKey(session.token())) {
+            return true;
+        }
+        Instant now = clock.instant();
+        Instant used = lastUse.getOrDefault(session.token(), now);
+        return !now.isBefore(sessions.get(session.token())) || !now.isBefore(used.plus(IDLE_TIMEOUT));
     }
 
     /** @throws SecurityException if the session is missing, expired or logged out */

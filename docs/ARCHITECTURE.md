@@ -22,9 +22,11 @@ flowchart LR
         AI[ComputerPlayer]
     end
     subgraph Services["Service / Security / Persistence"]
-        QS[QuestionService] --> QR[(EncryptedQuestionRepository)]
+        QS[QuestionService] --> QR[(SqliteQuestionRepository: eduludo.db)]
         QS --> AUTH[AuthService]
-        HR[(CsvHistoryRepository)]
+        HR[(PendingHistoryRepository -> CsvHistoryRepository: history.csv)]
+        SV[(SaveFolder: saves/*.json)]
+        PS[ProfileService] --> PR[(SqliteProfileRepository: profiles.db)]
     end
     View -- "user actions (Actions interfaces)" --> Controller
     Controller -- "calls" --> Model
@@ -39,10 +41,10 @@ flowchart LR
 | **Model** (`Model`) | Board geometry, all game rules, turn state machine, computer decisions. No Swing code. | nothing (pure Java) |
 | **View** (`View`) | Drawing and input. Each screen exposes an `Actions` interface for its user actions. Reads the model to draw. | model (read only) |
 | **Controller** (`Controller`) | Receives user actions, calls the model, plays the computer seats, switches screens, saves history. | model, view, services |
-| **Service / security / persistence** | Question access rules, admin login, encryption, files. | model records |
+| **Service / security / persistence** | Question access rules, admin login, encryption, the SQLite databases (questions, profiles), the history CSV and the save files. | model records |
 
-The model is fully tested without a UI (227 JUnit 5 tests, 13 Swing interaction checks and 8 real-dialog checks;
-95.6% line coverage of the model, services, persistence and security, 79.6% of all code). The views never change the
+The model is fully tested without a UI (Iteration 3: 319 JUnit 5 tests, 13 Swing interaction checks and 8
+real-dialog checks; 93.9% line coverage of the model, services, persistence and security, 78.8% of all code). The views never change the
 model directly. The controllers receive the window (`View/AppWindow`, implemented by `MainFrame`) and the dialogs
 (`View/Prompter`, `Prompter.SWING` in the game) from outside, so tests drive them with a window that needs no display
 and dialogs that answer automatically.
@@ -145,6 +147,9 @@ classDiagram
 ## 6. Error handling
 
 - Illegal game actions throw `IllegalStateException` / `IllegalArgumentException` (tested).
-- A damaged or tampered question file is detected on start; the user may restore the defaults.
+- A damaged or tampered question database is detected on start; the user may restore the defaults (the changed
+  file is kept as a backup).
+- A history write that fails offers Retry or Keep for later (`history_pending.csv`); the results screen says
+  whether the result was saved.
 - A damaged history line is skipped instead of losing the whole history.
 - Any unexpected error is written to `error.log` and shown in a message instead of a silent crash.
