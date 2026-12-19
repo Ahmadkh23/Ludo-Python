@@ -386,7 +386,9 @@ public final class Theme {
             if (Boolean.TRUE.equals(jc.getClientProperty("eduLudo.darkModeToggle"))
                     && jc instanceof JToggleButton toggle) {
                 toggle.setSelected(darkMode);
-                toggle.setText("Dark mode");
+                if (!toggle.getText().isEmpty()) { // the icon-only toggle of the game screen stays icon-only
+                    toggle.setText("Dark mode");
+                }
                 toggle.setIcon(new ModeIcon());
                 toggle.setBackground(darkMode ? PRIMARY : SECONDARY_BUTTON);
                 toggle.setForeground(darkMode ? WHITE : TEXT);

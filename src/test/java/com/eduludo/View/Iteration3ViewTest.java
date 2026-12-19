@@ -203,6 +203,79 @@ class Iteration3ViewTest {
     }
 
     @Test
+    @DisplayName("SRS 3.1.1 / FR-12.1 the main menu opens the player profiles")
+    void theMainMenuOpensTheProfiles() throws Exception {
+        int[] opened = {0};
+        onEdt(() -> {
+            StartPanel menu = new StartPanel(new StartPanel.Actions() {
+                @Override public void newGame() { }
+                @Override public void resumeGame() { }
+                @Override public void statistics() { }
+                @Override public void history() { }
+                @Override public void questionManager() { }
+                @Override public void rules() { }
+                @Override public void exit() { }
+                @Override public void manageProfiles() { opened[0]++; }
+            });
+            find(menu, AbstractButton.class).stream().filter(b -> "Player profiles".equals(b.getText()))
+                    .findFirst().orElseThrow().doClick();
+        });
+        assertEquals(1, opened[0]);
+    }
+
+    @Test
+    @DisplayName("SRS 3.1.1 the game screen has a Pause button that pauses the game")
+    void theGameScreenHasAPauseButton() throws Exception {
+        int[] paused = {0};
+        onEdt(() -> {
+            GamePanel panel = new GamePanel();
+            Game game = Game.builder()
+                    .board(com.eduludo.Model.BoardFactory.createLayout(Difficulty.EASY))
+                    .addPlayer("Ann", PlayerColor.RED, false)
+                    .addPlayer("Ben", PlayerColor.GREEN, false)
+                    .build();
+            panel.bind(game, new GamePanel.Actions() {
+                @Override public void roll() { }
+                @Override public void pieceClicked(com.eduludo.Model.Piece piece) { }
+                @Override public void quit() { }
+                @Override public void showRules() { }
+                @Override public void pause() { paused[0]++; }
+            });
+            AbstractButton pause = find(panel, AbstractButton.class).stream()
+                    .filter(b -> "Pause".equals(b.getText())).findFirst().orElseThrow();
+            pause.doClick();
+        });
+        assertEquals(1, paused[0]);
+    }
+
+    @Test
+    @DisplayName("FR-1.7 Start stays disabled while the question bank is too small")
+    void startIsDisabledWhileTheBankIsTooSmall() throws Exception {
+        String problem = "The question bank needs at least 30 questions and 10 per level (now 25; Hard: 5).";
+        SetupPanel.Actions actions = new SetupPanel.Actions() {
+            @Override
+            public void startGame(Difficulty d, List<Game.PlayerSpec> players) {
+            }
+
+            @Override
+            public void back() {
+            }
+
+            @Override
+            public String bankProblem() {
+                return problem;
+            }
+        };
+        onEdt(() -> {
+            SetupPanel panel = new SetupPanel(actions);
+            AbstractButton start = find(panel, AbstractButton.class).stream()
+                    .filter(b -> "Start game".equals(b.getText())).findFirst().orElseThrow();
+            assertFalse(start.isEnabled(), "a valid setup cannot start with a too small bank");
+            assertEquals(problem, start.getToolTipText());
+        });
+    }
+
+    @Test
     @DisplayName("FR-1.3 on a colour conflict the profile's seat gets the first free colour")
     void aColourConflictGivesTheFirstFreeColour() throws Exception {
         List<com.eduludo.Model.Profile> saved = List.of(new com.eduludo.Model.Profile("Dana", PlayerColor.GREEN));
@@ -266,7 +339,7 @@ class Iteration3ViewTest {
                     new com.eduludo.service.stats.PlayerStandingsReport(null).build(none));
             assertEquals("No games played yet", named(panel, javax.swing.JLabel.class, "noGames").getText());
             for (JTable t : find(panel, JTable.class)) {
-                assertTrue(t.getAutoCreateRowSorter() && t.getRowSorter() != null, "sortable: " + t.getName());
+                assertTrue(t.getRowSorter() != null, "sortable: " + t.getName());
             }
             List<GameRecord> games = List.of(record(Difficulty.EASY, "Dana", "Omar"),
                     record(Difficulty.EASY, "Omar", "Dana"), record(Difficulty.EASY, "Omar", "Kasem"));

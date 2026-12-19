@@ -117,26 +117,63 @@ public final class GameController implements GameListener, GamePanel.Actions {
      * @return true if the game may be left now, false if the player cancelled or saving failed
      */
     public boolean confirmLeave(String title) {
-        game.pauseClock(); // SRS FR-8.4: the time the dialog is open is not play time
+        return whilePaused(() -> leave(title));
+    }
+
+    /**
+     * SRS 3.1.1 / F11 "Pause": the clock and every pending computer step stop while the pause window is open; the
+     * player continues the game or saves it and returns to the main menu.
+     */
+    @Override
+    public void pause() {
+        if (whilePaused(() -> Dialogs.paused(view, game.canSave()) && saveForLater())) {
+            stop();
+            exit.gameQuit();
+        }
+    }
+
+    /**
+     * Runs a dialog while the game stands still: the play clock pauses (SRS FR-8.4) and the timers of pending
+     * computer steps are held, then restarted.
+     */
+    private boolean whilePaused(java.util.function.BooleanSupplier dialog) {
+        game.pauseClock();
+        List<Timer> held = new ArrayList<>();
+        for (Timer t : timers) {
+            if (t.isRunning()) {
+                t.stop();
+                held.add(t);
+            }
+        }
         try {
-            return leave(title);
+            return dialog.getAsBoolean();
         } finally {
             game.resumeClock();
+            for (Timer t : held) {
+                if (timers.contains(t)) {
+                    t.restart();
+                }
+            }
         }
+    }
+
+    /** Saves the game for "Resume saved game"; false (after an error message) if it could not be saved. */
+    private boolean saveForLater() {
+        try {
+            savedGames.save(game.createSnapshot());
+        } catch (RuntimeException e) {
+            Dialogs.error(view, e.getMessage());
+            return false;
+        }
+        Dialogs.info(view, "Game saved", "The game was saved. Choose \"Resume saved game\" on the main menu "
+                + "to continue it.");
+        return true;
     }
 
     private boolean leave(String title) {
         switch (Dialogs.leaveGame(view, title, game.canSave())) {
             case SAVE_AND_QUIT -> {
-                try {
-                    savedGames.save(game.createSnapshot());
-                } catch (RuntimeException e) {
-                    Dialogs.error(view, e.getMessage());
-                    return false;
-                }
-                Dialogs.info(view, "Game saved", "The game was saved. Choose \"Resume saved game\" on the main menu "
-                        + "to continue it.");
-                return true;
+                return saveForLater();
             }
             case QUIT_WITHOUT_SAVING -> {
                 discardResumedSave();
@@ -165,12 +202,10 @@ public final class GameController implements GameListener, GamePanel.Actions {
 
     @Override
     public void showRules() {
-        game.pauseClock(); // SRS FR-8.4
-        try {
+        whilePaused(() -> {
             Dialogs.rules(view);
-        } finally {
-            game.resumeClock();
-        }
+            return true;
+        });
     }
 
     private boolean canHumanAct(Phase phase) {

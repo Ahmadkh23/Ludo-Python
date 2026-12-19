@@ -97,6 +97,13 @@
 │  │  ├─ FR-12.1 a profile is created, recoloured and deleted, and stays in the database ... ✔
 │  │  ├─ changing or deleting a profile that does not exist is refused ✔
 │  │  └─ FR-12.1 names are unique ignoring case ✔
+│  ├─ TableSortingTest ✔
+│  │  ├─ FR-12.2 dates sort by year, month, day and time, not by the day of the month ✔
+│  │  ├─ FR-12.2 game IDs sort as numbers: 9 < 10 ✔
+│  │  ├─ FR-12.2 win rates sort as numbers: 9% < 33% < 100% ✔
+│  │  ├─ FR-12.2 names sort A to Z ignoring case ✔
+│  │  ├─ FR-12.2 a table with the sorter sorts the Win rate column by value on a header c... ✔
+│  │  └─ FR-12.2 durations sort by length and "-" (no value) comes first ✔
 │  ├─ GameSnapshotTest ✔
 │  │  ├─ JU-M-02 the timer continues from the saved play time and the start date is kept ✔
 │  │  ├─ JU-M-10 a snapshot without a computer level resumes at Medium ✔
@@ -113,13 +120,16 @@
 │  ├─ Iteration3ViewTest ✔
 │  │  ├─ FR-10.6 the question list can be filtered by topic ✔
 │  │  ├─ FR-12.1 the profile screen creates, recolours and deletes profiles ✔
+│  │  ├─ FR-1.7 Start stays disabled while the question bank is too small ✔
 │  │  ├─ FR-4.6 pieces walk at 4 to 8 squares per second ✔
 │  │  ├─ FR-8.5 the history can be filtered by player name together with the level ✔
+│  │  ├─ SRS 3.1.1 / FR-12.1 the main menu opens the player profiles ✔
 │  │  ├─ FR-12.2 Statistics tables can be sorted and an empty history says "No games play... ✔
 │  │  ├─ NFR-08 every token has a badge with its colour letter and number ✔
 │  │  ├─ FR-1.7 Start is disabled while the setup is invalid and says why ✔
 │  │  ├─ FR-8.5 the history table shows gameID, date and time, level, duration and places ✔
 │  │  ├─ FR-1.3 on a colour conflict the profile's seat gets the first free colour ✔
+│  │  ├─ SRS 3.1.1 the game screen has a Pause button that pauses the game ✔
 │  │  ├─ FR-1.2 / FR-1.5 a computer seat is named Computer-<Colour> and the chosen level ... ✔
 │  │  └─ FR-12.1 typing a profile name gives that seat the profile's preferred colour ✔
 │  ├─ Iteration1RegressionTest ✔
@@ -171,6 +181,7 @@
 │  ├─ QuestionServiceTest ✔
 │  │  ├─ aLevelAlreadyBelowTenCanStillBeEditedAndGrow() ✔
 │  │  ├─ drawReturnsTheRequestedLevelWithoutRepeatsUntilAllAreUsed() ✔
+│  │  ├─ aBankThatIsTooSmallIsReportedBeforeAGameStarts() ✔
 │  │  ├─ adminOperationsNeedAValidSession() ✔
 │  │  ├─ aLevelCannotGoBelowTenQuestions() ✔
 │  │  ├─ invalidQuestionsAreRejected() ✔
@@ -379,16 +390,16 @@
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 15725 ms
-[        47 containers found      ]
+Test run finished after 13113 ms
+[        48 containers found      ]
 [         0 containers skipped    ]
-[        47 containers started    ]
+[        48 containers started    ]
 [         0 containers aborted    ]
-[        47 containers successful ]
+[        48 containers successful ]
 [         0 containers failed     ]
-[       332 tests found           ]
+[       342 tests found           ]
 [         0 tests skipped         ]
-[       332 tests started         ]
+[       342 tests started         ]
 [         0 tests aborted         ]
-[       332 tests successful      ]
+[       342 tests successful      ]
 [         0 tests failed          ]

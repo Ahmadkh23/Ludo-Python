@@ -19,6 +19,8 @@ PASS  Resume a damaged saved game (listed as "Cannot be loaded")
 PASS  the damaged save is kept unchanged (FR-11.3)
 PASS  Game history that cannot be read
 PASS  Statistics when the history cannot be read
+PASS  Pause on the game screen (SRS 3.1.1, F11)
+PASS  after Continue the game goes on and its clock runs again
 PASS  Crash message without a window
 PASS  Tampered question bank at start-up
 PASS  the original questions were restored and the game can start

@@ -67,12 +67,13 @@ class CsvHistoryBranchTest {
                 "6,easy,01/12/2026;10:00:00,Ann,Bob,,,00:-1:00",     // negative minutes
                 "6,easy,01/12/2026;10:00:00,Ann,Bob,,,00:00:-1",     // negative seconds
                 "6,easy,01/12/2026;10:00:00,Ann,Bob,,,aa:00:00",     // hours not a number
+                "6,easy,01/12/2026;10:00:00,Ann,Bob,,,9223372036854775807:00:00", // too long: overflow
                 "7,easy,01/12/2026;10:00:00,Ann,Bob,,,10:00",        // not HH:MM:SS
                 "8,easy,01/12/2026;10:00:00,AVeryLongNameOfMoreThan20,Bob,,,00:10:00", // name too long
                 "9,impossible,01/12/2026;10:00:00,Ann,Bob,,,00:10:00");                // unknown level
         CsvHistoryRepository repo = new CsvHistoryRepository(file);
         assertEquals(1, repo.findAll().size(), "only the good row is read");
-        assertEquals(13, repo.skippedRows(), "each damaged row is counted, the blank line is not");
+        assertEquals(14, repo.skippedRows(), "each damaged row is counted, the blank line is not");
     }
 
     @Test

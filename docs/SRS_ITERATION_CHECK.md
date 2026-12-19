@@ -4,7 +4,7 @@ Every requirement of the SRS (file `SRS_python_v2.1.pdf`, document version 2.0) 
 against the code. Iteration 1 and 2 rows were checked on 14/12/2026 (branch `feature/iteration2-review-fixes`) and
 updated on 19/12/2026 where Iteration 3 (branch `feature/iteration3`) closed a gap, after an internal review of
 the Iteration 3 code and documents (findings fixed: FR-1.3, FR-1.7, FR-3.6, FR-4.4, FR-4.6, FR-5.3, FR-6.3, FR-8.3, FR-8.4, FR-8.5, FR-10.3, FR-10.4,
-FR-11.3, FR-12.2, NFR-08).
+FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 ✅ done · ⚠️ done differently from the SRS wording · ❌ not done.
 
 ## Iteration 1 (Exercise 4: 2–15 Nov; SDP plan 2–22 Nov): menu, setup, board, dice, legal moves, first turn rules — ✅ delivered
@@ -16,7 +16,8 @@ FR-11.3, FR-12.2, NFR-08).
 | FR-1.3 | Different colours; profile colour by default, first free colour on a conflict | ✅ | A profile's preferred colour is chosen when its name is typed; if another seat uses it, the first free colour (Iteration 3, aColourConflictGivesTheFirstFreeColour) |
 | FR-1.4 | Easy/Medium/Hard, default Easy, fixed in game | ✅ | `SetupPanel` |
 | FR-1.6 | First player chosen at random, then clockwise | ✅ | `Game.Builder.randomFirstPlayer` (Iteration 3, Iteration3RulesTest: every seat can start) |
-| FR-1.7 | Start disabled while a field is invalid or the question bank is invalid | ✅ | Start disabled with the reason shown, also for a comma or quotation mark in a name (Iteration 3, startIsDisabledWhileTheSetupIsInvalid). An invalid or changed bank is caught at start-up, before the menu opens (AppStartupTest) |
+| SRS 3.1.1 Pause | Pause on the board screen (F11 "Pause → Save and exit") | ✅ | Pause button: the clock and pending computer steps stop; Continue, or Save and exit (Iteration 3, `GameController.pause`, theGameScreenHasAPauseButton, DialogDisplayCheck "Pause on the game screen") |
+| FR-1.7 | Start disabled while a field is invalid or the question bank is invalid | ✅ | Start disabled with the reason shown, also for a comma or quotation mark in a name (startIsDisabledWhileTheSetupIsInvalid) and while the bank has fewer than 30 questions or fewer than 10 of a level (`QuestionService.bankProblem`, checked each time the Setup screen opens; startIsDisabledWhileTheBankIsTooSmall, aBankThatIsTooSmallIsReportedBeforeAGameStarts). A bank changed outside the game is caught at start-up (seal check) |
 | FR-2.1–2.3 | Rings, counts, dice, random special squares, own arrows | ✅ | `BoardFactory`, BoardFactoryTest, BoardInvariantTest |
 | FR-2.4 | Board checked before it opens | ✅ | `BoardFactory` checks, BoardInvariantTest |
 | FR-3.1–3.5 | Dice, D×(N−1), leave castle with 6, exact finish, extra roll / third 6 | ✅ | GameRulesTest |
@@ -24,7 +25,7 @@ FR-11.3, FR-12.2, NFR-08).
 | FR-3.7 | Current player shown; Roll only for the current human | ✅ | Iteration1CasesTest case 7 |
 | FR-4.1–4.5 | Highlight legal tokens, capture, Double Block, stop before block, entering | ✅ | GameRulesTest, ReviewRegressionTest. Since Iteration 3 the stop before a block is offered next to the full moves of other tokens (aBlockedTokenCanStopBeforeTheBlockNextToAFullMove) |
 | FR-4.6 | Moves animated at 4–8 squares per second, effects finish before next roll | ✅ | Since Iteration 3 one square per 150 ms (6.7 squares/s; it was 20/s), drawn smoothly at 60 fps; `GameController.next` waits for the animation (piecesWalkAtFourToEightSquaresPerSecond) |
-| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 332 JUnit tests |
+| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 342 JUnit tests |
 
 ## Iteration 2 (Exercise 5: 16 Nov–6 Dec; SDP plan 23 Nov–13 Dec): full rules, questions, surprises, save/resume, history CSV, JUnit ≥ 80 % — ✅ delivered; the gaps were closed in Iteration 3
 
@@ -45,7 +46,7 @@ FR-11.3, FR-12.2, NFR-08).
 | FR-11.1–11.2 | Save only while waiting for a roll; exact resume | ✅ | GameSnapshotTest |
 | FR-11.3 | At least 10 saves, newest first, delete with confirmation | ✅ | `SaveFolder` (one file per game); the list is shown for one save too; a damaged save is shown as "Cannot be loaded" and kept unchanged (Iteration 3, SavedGamesListTest, DialogDisplayCheck) |
 | FR-11.4 | Save deleted when the resumed game is recorded | ✅ | AppControllerTest; kept when the result could be neither written nor kept for later (Iteration 3) |
-| NFR-06 | Every write via a temporary file | ✅ | `history.csv` too since Iteration 3; fault-injection test anInterruptedWriteLeavesTheOldFileWhole |
+| NFR-06 | Every write via a temporary file | ✅ | `history.csv` too since Iteration 3 (fault-injection test anInterruptedWriteLeavesTheOldFileWhole); `history_pending.csv` is rewritten through a temporary file and one move. Only the append-only `error.log` is written directly |
 | NFR-10 | Rule logic ≥ 80 % line coverage | ✅ | Iteration 3: see `test-results/iteration3-coverage.txt` (93.9% of lines, 90.5% of branches; Iteration 2: 95.6 %) |
 
 ## Iteration 3 (Exercise 6: 7–20 Dec; SDP plan 14 Dec–10 Jan): delivered on 19/12/2026
@@ -65,10 +66,10 @@ Evidence: all JUnit tests pass (`test-results/iteration3-junit-tests.txt`), Swin
 | FR-10.2 | Password 8–64 characters | ✅ | AdminRulesIteration3Test (7, 8, 64, 65) |
 | FR-10.3 | Session ends after 5 min without activity | ✅ | Sliding 5-minute idle timeout (15-minute safety cap); the wizard closes itself and hides the answers without a click (`AdminController.checkIdle`, afterFiveIdleMinutesTheWizardClosesWithoutAClick) |
 | FR-10.4 | Level, topic, text 1–1,000 chars, answers 1–300 and all different; invalid fields marked | ✅ | `Question` limits, topic required (`QuestionService`), red border on invalid fields in the editor; AdminRulesIteration3Test, aNewQuestionNeedsATopic |
-| FR-10.5 | Refuse leaving < 30 questions or < 10 at a level | ✅ | `QuestionService.checkLevelsStillCovered`; aLevelCannotGoBelowTenQuestions, BB-K |
+| FR-10.5 | Refuse leaving < 30 questions or < 10 at a level | ✅ | `QuestionService.checkLevelsStillCovered`; aLevelCannotGoBelowTenQuestions, aLevelAlreadyBelowTenCanStillBeEditedAndGrow, WB-K1 |
 | FR-10.6 | List with search, filter by level and topic | ✅ | Topic filter in `AdminPanel`; Iteration3ViewTest |
-| FR-12.1 | Player profiles (name, preferred colour) | ✅ | Profiles button on the Setup screen: create, change colour, delete with confirmation; SQLite `profiles.db`; the history is never changed (Iteration 3, ProfileServiceTest, AppControllerTest) |
-| FR-12.2 | Statistics per name: games, wins, win rate, average place; level filter; sortable; skipped rows counted; "No games played yet" | ✅ | PlayerStandingsReport since Iteration 2; sorting, the empty message and the skipped-row count added in Iteration 3 (statisticsAreSortableAndSayWhenEmpty, statisticsCountSkippedRows) |
+| FR-12.1 | Player profiles (name, preferred colour) | ✅ | "Player profiles" on the main menu and Profiles on the Setup screen: create, change colour, delete with confirmation; SQLite `profiles.db`; the history is never changed (Iteration 3, ProfileServiceTest, theMainMenuOpensTheProfiles) |
+| FR-12.2 | Statistics per name: games, wins, win rate, average place; level filter; sortable; skipped rows counted; "No games played yet" | ✅ | PlayerStandingsReport since Iteration 2; in Iteration 3 header-click sorting by value (9% < 33% < 100%, dates by time, IDs as numbers; also on the History screen, `TableSorting`, TableSortingTest), the empty message and the skipped-row count (statisticsAreSortableAndSayWhenEmpty, statisticsCountSkippedRows) |
 | SDP | Strategy, Observer, Factory patterns documented | ✅ | In the code since Iteration 1 (ARCHITECTURE.md) |
 | SDP | User manual, release notes, tagged GitHub release | ❌ | Due with the final release (10/01/2027); README and How to play exist |
 | NFR-01 | Main menu within 5 s | ✅ | 10/10, see `test-results/iteration3-measurements.txt` (after fixing an 8 s start-up found by this measurement) |

@@ -193,6 +193,58 @@ public final class Dialogs {
         return choice[0];
     }
 
+    /**
+     * The pause window (SRS 3.1.1, F11). The game stands still while it is open.
+     *
+     * @return true if the player chose "Save and exit", false to continue the game
+     */
+    public static boolean paused(Component parent, boolean canSave) {
+        String text = canSave
+                ? "The game is paused. The play time and the computer players wait until you continue.\n\n"
+                        + "\"Save and exit\" keeps the game for \"Resume saved game\" on the main menu."
+                : "The game is paused. The play time and the computer players wait until you continue.\n\n"
+                        + "A game can be saved only between turns, before the dice are rolled.";
+        Window owner = Theme.windowOf(parent);
+        JDialog dialog = new JDialog(owner, "Game paused", JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setName("pauseDialog");
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));
+        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));
+        JTextArea body = new JTextArea(text);
+        body.setEditable(false);
+        body.setFocusable(false);
+        body.setLineWrap(true);
+        body.setWrapStyleWord(true);
+        body.setOpaque(false);
+        body.setFont(Theme.BODY);
+        body.setForeground(Theme.TEXT);
+        body.setRows(4);
+        root.add(body, BorderLayout.CENTER);
+        boolean[] saveAndExit = {false};
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));
+        actions.setOpaque(false);
+        if (canSave) {
+            RoundButton save = RoundButton.secondary("Save and exit");
+            save.setName("saveAndExit");
+            save.addActionListener(e -> {
+                saveAndExit[0] = true;
+                dialog.dispose();
+            });
+            actions.add(save);
+        }
+        RoundButton resume = RoundButton.primary("Continue");
+        resume.setName("continue");
+        resume.addActionListener(e -> dialog.dispose());
+        actions.add(resume);
+        dialog.getRootPane().setDefaultButton(resume);
+        root.add(actions, BorderLayout.SOUTH);
+        dialog.setContentPane(root);
+        dialog.setSize(560, 240);
+        dialog.setLocationRelativeTo(owner);
+        Theme.showDimmed(owner, dialog);
+        return saveAndExit[0];
+    }
+
     /** A custom themed message/confirmation window avoids platform-native white-on-white buttons. */
     private static boolean message(Component parent, String title, String text, boolean confirmation) {
         Window owner = Theme.windowOf(parent);

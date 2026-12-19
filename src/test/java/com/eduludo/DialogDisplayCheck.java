@@ -80,6 +80,26 @@ public final class DialogDisplayCheck {
                 "the damaged save is kept unchanged (FR-11.3)");
         check("Game history that cannot be read", "EduLudo", "OK", () -> app[0].history());
         check("Statistics when the history cannot be read", "EduLudo", "OK", () -> app[0].statistics());
+        com.eduludo.Model.Game game = com.eduludo.Model.Game.builder()
+                .board(com.eduludo.Model.BoardFactory.createLayout(com.eduludo.Model.Difficulty.EASY))
+                .addPlayer("Ann", com.eduludo.Model.PlayerColor.RED, false)
+                .addPlayer("Ben", com.eduludo.Model.PlayerColor.GREEN, false)
+                .build();
+        boolean[] quit = {false};
+        com.eduludo.Controller.GameController[] play = new com.eduludo.Controller.GameController[1];
+        SwingUtilities.invokeAndWait(() -> {
+            play[0] = new com.eduludo.Controller.GameController(game, new com.eduludo.View.GamePanel(),
+                    new com.eduludo.Model.ai.ComputerPlayer(new java.util.Random(1)), brokenHistory, saves,
+                    new com.eduludo.Controller.GameController.Exit() {
+                        @Override public void gameEnded(boolean playAgain) { }
+                        @Override public void gameQuit() { quit[0] = true; }
+                    });
+            play[0].start();
+        });
+        check("Pause on the game screen (SRS 3.1.1, F11)", "Game paused", "Continue", () -> play[0].pause());
+        require(!quit[0] && !game.isClockPaused(), "after Continue the game goes on and its clock runs again");
+        SwingUtilities.invokeAndWait(() -> play[0].stop());
+
         check("Crash message without a window", "EduLudo", "OK",
                 () -> Dialogs.error(null, "Unexpected error (display check)"));
 

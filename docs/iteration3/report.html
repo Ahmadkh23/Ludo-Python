@@ -96,9 +96,9 @@ The test documentation (white-box, black-box and unit tests) is in <code>python_
 
 <div class="box"><b>Results of the final Iteration 3 build:</b>
 <ul>
-  <li><b>332 JUnit 5 tests</b>, 13 headless Swing interaction checks and 8 real-dialog checks pass.</li>
+  <li><b>342 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
   <li>JaCoCo line coverage is <b>93.9%</b> of the model, services, persistence and security code (NFR-10 target 80%;
-  branches 90.5%), and 79.5% of all code.</li>
+  branches 90.6%), and 79.6% of all code.</li>
   <li>Every SRS performance target was measured 10 times and met (section 5): NFR-01 by starting the final JAR,
   NFR-02/03/04 with the program <code>PerformanceCheck</code> on the same compiled code.</li>
   <li>The Hard computer beat the Easy computer in <b>182 of 200 (91%)</b> of the games (target 60%).</li>
@@ -294,7 +294,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <figure><img src="img/results-kept-for-later.png" style="max-width:60%"><figcaption>The results screen says what happened to the result (here: kept for later)</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (332, all passing)</h3>
+<h3>Automated tests: JUnit 5 (342, all passing)</h3>
 <p>All tests run in every build. If one fails, <code>build.bat</code> stops and keeps the old JAR. The output is in <code>test-results/iteration3-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
@@ -310,13 +310,13 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>Line and branch coverage (JaCoCo 0.8.12)</h3>
 <table>
   <tr><th>Package</th><th>Lines</th><th>Branches</th><th>Package</th><th>Lines</th><th>Branches</th></tr>
-  <tr><td>Model</td><td>98.5% (931/945)</td><td>93.8% (511/545)</td><td>service</td><td>99.0% (101/102)</td><td>93.2% (41/44)</td></tr>
+  <tr><td>Model</td><td>98.5% (931/945)</td><td>93.9% (512/545)</td><td>service</td><td>99.1% (110/111)</td><td>91.1% (51/56)</td></tr>
   <tr><td>Model.ai</td><td>97.3% (73/75)</td><td>98.0% (48/49)</td><td>service.command</td><td>100.0% (66/66)</td><td>100.0% (20/20)</td></tr>
   <tr><td>Model.dice</td><td>100.0% (20/20)</td><td>100.0% (12/12)</td><td>service.stats</td><td>99.2% (118/119)</td><td>90.0% (45/50)</td></tr>
-  <tr><td>persistence</td><td>88.0% (812/923)</td><td>85.5% (341/399)</td><td>View (Swing screens)</td><td>71.0% (2659/3745)</td><td>54.1% (604/1117)</td></tr>
-  <tr><td>security</td><td>90.7% (204/225)</td><td>84.2% (64/76)</td><td>Controller</td><td>76.0% (364/479)</td><td>64.4% (114/177)</td></tr>
+  <tr><td>persistence</td><td>87.9% (819/932)</td><td>85.5% (343/401)</td><td>View (Swing screens)</td><td>71.5% (2746/3840)</td><td>55.0% (636/1157)</td></tr>
+  <tr><td>security</td><td>90.7% (204/225)</td><td>84.2% (64/76)</td><td>Controller</td><td>75.3% (374/497)</td><td>61.8% (118/191)</td></tr>
   <tr><td>App (entry point)</td><td>40.0% (26/65)</td><td>44.4% (8/18)</td><td></td><td></td><td></td></tr>
-  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.5% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.5% of lines (5374/6764), 72.1% of branches</b></td></tr>
+  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.6% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.6% of lines (5487/6895), 72.1% of branches</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together. The HTML report is <code>test-results/coverage-html/index.html</code>.</p>
 
@@ -336,7 +336,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>White-box testing of the rules engine (Iteration 2, kept)</h3>
 <p>Black-box tests come from the rules (the cases below); white-box tests come from the code: JaCoCo marks every
 <code>if</code>, loop and <code>&amp;&amp;</code>/<code>||</code> condition that was taken only one way, and we wrote a test for the other way.
-In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.5%). The decisions of the rules engine and the test that takes each side:</p>
+In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.6%). The decisions of the rules engine and the test that takes each side:</p>
 <table>
   <tr><th>Decision in the code</th><th>Both sides tested by</th></tr>
   <tr><td><code>Game.computeOptions</code>: piece in the castle needs a 6; home path uses only the normal die; full move or stop before a block</td><td>aPieceLeavesTheCastleOnlyWithASix, onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed, aBlockedTokenCanStopBeforeTheBlockNextToAFullMove, allPartialChoicesAreAvailableWhenNoFullMoveExists, anAdjacentBlockDoesNotOfferAZeroLengthMove</td></tr>
@@ -346,7 +346,7 @@ In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.
   <tr><td><code>Game.chooseOpponentPiece</code>: offered piece or not; odd roll rounded up; pushed piece captures but does not trigger its square</td><td>whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen, oddOpponentSurpriseRoundsUp, aPieceMovedBackBySabotageStillCaptures, aPieceMovedBackBySabotageDoesNotTriggerItsNewSquare</td></tr>
   <tr><td><code>Game.Builder.build</code>: 2–4 players, colour and name present and unique</td><td>setupRulesAreEnforced, whiteBoxSetupRefusesMoreThanFourPlayersAndAMissingColour</td></tr>
   <tr><td><code>Game.restore</code>: each rule a saved game must follow</td><td>SnapshotValidationTest (5), aDamagedSnapshotIsRefused</td></tr>
-  <tr><td><code>CsvHistoryRepository</code>: quoted fields, each kind of damaged row, invalid places and names, missing line break</td><td>CsvHistoryBranchTest (4), PersistenceTest</td></tr>
+  <tr><td><code>CsvHistoryRepository</code>: quoted fields, each kind of damaged row, invalid places and names, missing line break</td><td>CsvHistoryBranchTest (4 in Iteration 2; 11 now), PersistenceTest</td></tr>
   <tr><td><code>MiniJson</code>: every value type, escape, error and the nesting limit</td><td>MiniJsonTest (10)</td></tr>
   <tr><td><code>AuthService</code>: right/wrong password, lockout, expiry, binding to the bank</td><td>SecurityTest (7), AdminBindingTest (5)</td></tr>
 </table>
@@ -386,7 +386,7 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
 <p class="small">The raw values are in <code>test-results/iteration3-measurements.txt</code>. NFR-01 was measured on the final JAR. NFR-02, NFR-03 and NFR-04 were measured by the program <code>PerformanceCheck</code> (in the test sources) on the same compiled classes: NFR-02 and NFR-03 run the game model without the window (the drawing is not included), and NFR-04 fills the real History screen and computes all Statistics reports (the Statistics screen itself is not drawn). Computer: Windows 11, Java 21.0.11, SSD.</p>
 
 <h3>Executed test cases (Iterations 1, 2 and 3)</h3>
-<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–50 are new in Iteration 3.
+<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–55 are new in Iteration 3.
 The “JUnit test” column names the test that checks the case in every build.</p>
 <table class="cases">
   <colgroup><col style="width:4%"><col style="width:28%"><col style="width:28%"><col style="width:30%"><col style="width:10%"></colgroup>
@@ -406,7 +406,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>13</td><td>Roll a 6, then try to save</td><td>Save refused in the middle of a turn</td><td class="small">aGameCanOnlyBeSavedBetweenTurns</td><td class="pass">Pass</td></tr>
   <tr><td>14</td><td>Resume a Hard game and let the computer finish it</td><td>The game reaches game over with every player ranked</td><td class="small">aResumedGameCanBePlayedToTheEnd</td><td class="pass">Pass</td></tr>
   <tr><td>15</td><td>Load damaged save files (bad JSON, missing fields, unknown level, wrong version, bad squares)</td><td>Clear “damaged” message; nothing restored</td><td class="small">aDamagedFileIsReportedClearly, aDamagedSnapshotIsRefused, SnapshotValidationTest</td><td class="pass">Pass</td></tr>
-  <tr><td>16</td><td>Statistics of 4 games on 3 levels</td><td>Wins, win rate, average place, fastest win, per-level and per-month numbers as computed by hand</td><td class="small">StatisticsReportTest (7)</td><td class="pass">Pass</td></tr>
+  <tr><td>16</td><td>Statistics of 4 games on 3 levels</td><td>Wins, win rate, average place, fastest win, per-level and per-month numbers as computed by hand</td><td class="small">StatisticsReportTest (7 in Iteration 2; 11 now)</td><td class="pass">Pass</td></tr>
   <tr><td>17</td><td>Choose a level in the statistics filter</td><td>The controller recomputes for that level only</td><td class="small">theLevelHookSelectsOnlyGamesOfThatLevel, theStatisticsScreenOpensAndTheLevelFilterWorks; Iteration2Check T2.3</td><td class="pass">Pass</td></tr>
   <tr><td>18</td><td>Add a question, Undo, Redo</td><td>Removed, then back with the same number (#34)</td><td class="small">addCanBeUndoneAndRedoneWithTheSameNumber</td><td class="pass">Pass</td></tr>
   <tr><td>19</td><td>Delete question #12, Undo</td><td>Back with its number and answers, list still in number order</td><td class="small">deleteCanBeUndoneAndTheQuestionKeepsItsNumber</td><td class="pass">Pass</td></tr>
@@ -441,6 +441,11 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>48</td><td>Exactly one saved game: Resume saved game, Delete, Yes</td><td>The list is shown for one save too; the save is deleted after Yes</td><td class="small">aSingleSaveCanBeDeleted</td><td class="pass">Pass</td></tr>
   <tr><td>49</td><td>Statistics with no games; then 3 games, click a column header</td><td>“No games played yet”; the column is sorted (A–Z, then Z–A); unreadable history rows are counted in a message</td><td class="small">statisticsAreSortableAndSayWhenEmpty; statisticsCountSkippedRows</td><td class="pass">Pass</td></tr>
   <tr><td>50</td><td>Tokens of Red and Blue on the board</td><td>Badges R1–R4 and B1–B4</td><td class="small">everyTokenHasALetterBadge; screenshot</td><td class="pass">Pass</td></tr>
+  <tr><td>51</td><td>Press Pause during a game, then Continue</td><td>“Game paused”; the clock and the computer players wait; after Continue the game goes on. With “Save and exit” (between turns) the game is saved and the main menu opens</td><td class="small">theGameScreenHasAPauseButton; DialogDisplayCheck “Pause on the game screen”</td><td class="pass">Pass</td></tr>
+  <tr><td>52</td><td>Statistics: click “Win rate” with 100%, 9%, 33%; History: click the date and Game ID headers</td><td>9% → 33% → 100%; dates by time (31/12/2025 before 01/12/2026); ID 9 before 10</td><td class="small">TableSortingTest (6)</td><td class="pass">Pass</td></tr>
+  <tr><td>53</td><td>A bank with 15 easy, 15 medium, 5 hard questions; open New game</td><td>Start disabled: “The question bank needs at least 30 questions and 10 per level (now 35; Hard: 5)…”</td><td class="small">aBankThatIsTooSmallIsReportedBeforeAGameStarts; startIsDisabledWhileTheBankIsTooSmall</td><td class="pass">Pass</td></tr>
+  <tr><td>54</td><td>Main menu → Player profiles</td><td>The profile manager opens</td><td class="small">theMainMenuOpensTheProfiles</td><td class="pass">Pass</td></tr>
+  <tr><td>55</td><td>A history row with the duration 9223372036854775807:00:00</td><td>The row is skipped and counted; the other games are read</td><td class="small">CsvHistoryBranchTest JU-O-02 (14 damaged rows)</td><td class="pass">Pass</td></tr>
 </table>
 
 <h3>Defects found and fixed</h3>
@@ -493,6 +498,11 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>FR-8.4: the time while the Quit or Rules dialog was open counted as play time</td><td>The clock pauses while these dialogs are open. Test: pausedTimeIsNotPlayTime.</td></tr>
   <tr><td>FR-1.3: on a colour conflict the profile's seat kept its colour instead of the first free one</td><td>The first free colour is assigned. Test: aColourConflictGivesTheFirstFreeColour.</td></tr>
   <tr><td>FR-11.3: a single saved game could not be deleted from the menu; a damaged save was offered for deletion right away</td><td>The list is shown for one save too; a damaged save is listed as “Cannot be loaded” and kept unchanged. Test: aSingleSaveCanBeDeleted; DialogDisplayCheck.</td></tr>
+  <tr><td>SRS 3.1.1 / F11: the board screen had no Pause</td><td>Pause button: the clock and pending computer steps stop; Continue, or Save and exit. Tests: theGameScreenHasAPauseButton, DialogDisplayCheck.</td></tr>
+  <tr><td>FR-12.2: header-click sorting compared text (“100%” before “9%”, “10” before “9”, dates by day of the month)</td><td>All Statistics and History columns sort by value (<code>TableSorting</code>). Test: TableSortingTest.</td></tr>
+  <tr><td>FR-1.7 / FR-5.1: a bank with fewer than 30 questions or 10 of a level was only refused when edited, not before a game</td><td>Start is disabled with the reason while the bank is too small. Tests: aBankThatIsTooSmallIsReportedBeforeAGameStarts, startIsDisabledWhileTheBankIsTooSmall.</td></tr>
+  <tr><td>SRS 3.1.1: Player profiles could be opened only from the Setup screen</td><td>“Player profiles” on the main menu. Test: theMainMenuOpensTheProfiles.</td></tr>
+  <tr><td>NFR-06 / FR-9.4: the pending results file was deleted and then written again</td><td>Written to a temporary file that replaces the old one in one step.</td></tr>
   <tr><td>FR-12.2: Statistics tables could not be sorted, showed no “No games played yet” and did not count unreadable rows</td><td>Every column sorts; the empty state and the number of skipped rows are shown. Tests: statisticsAreSortableAndSayWhenEmpty, statisticsCountSkippedRows.</td></tr>
   <tr><td><code>build.bat</code> deleted the JAR before the tests, so a failed build left no JAR</td><td>The new JAR replaces the old one only after every test and check has passed.</td></tr>
 </table>
@@ -518,7 +528,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>T3.1 Question database (SQLite), moving the old file in, change detection</td><td>Kasem Hilf</td><td>SqliteQuestionRepositoryTest (14), AppStartupTest, DialogDisplayCheck</td></tr>
   <tr><td>T3.2 34 new questions and the 40-question file</td><td>All</td><td><code>questions_python.xlsx</code>; a bank of 76 questions</td></tr>
   <tr><td>T3.3 Computer levels Easy, Medium and Hard</td><td>Ahmad Khawalid</td><td>AiLevelTest, ComputerPlayerTest, the Hard vs Easy measurement</td></tr>
-  <tr><td>T3.4 List of saves; AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (12), SavedGamesListTest (6), Iteration3RulesTest</td></tr>
+  <tr><td>T3.4 List of saves; AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (12), SavedGamesListTest (7), Iteration3RulesTest</td></tr>
   <tr><td>T3.5 History name filter, pending results, safe writes</td><td>Omar Ahmad</td><td>CsvHistoryBranchTest (11), PendingHistoryRepositoryTest (5)</td></tr>
   <tr><td>T3.6 Admin limits and the topic filter</td><td>Kasem Hilf</td><td>AdminRulesIteration3Test, QuestionServiceTest, Iteration3ViewTest</td></tr>
   <tr><td>T3.7 Setup screen rules, Computer-&lt;Colour&gt; names, board letters</td><td>Kasem Hilf</td><td>Iteration3ViewTest, Iteration1Check, screenshots</td></tr>
@@ -528,7 +538,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>T3.11 Statistics per player (FR-12.2)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest (11)</td></tr>
   <tr><td>T3.12 Submission package</td><td>All (Scrum Master: Mohamad Amara)</td><td>This report, the tests document, the Scrum report, the JAR and the EXE; case 35</td></tr>
   <tr><td>T3.14 Player profiles (FR-12.1)</td><td>Mohamad Amara</td><td>ProfileServiceTest (4), Iteration3ViewTest, AppControllerTest</td></tr>
-  <tr><td>T3.15 Fixes from the Iteration 3 reviews</td><td>All</td><td>Cases 36–50 and the defects table above</td></tr>
+  <tr><td>T3.15 Fixes from the Iteration 3 reviews</td><td>All</td><td>Cases 36–55 and the defects table above</td></tr>
 </table>
 
 <h3>Known limitations</h3>

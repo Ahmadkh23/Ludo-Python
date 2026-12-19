@@ -53,6 +53,10 @@ public final class GamePanel extends JPanel {
         void quit();
 
         void showRules();
+
+        /** Pauses the game (SRS 3.1.1, F11): continue, or save and exit. */
+        default void pause() {
+        }
     }
 
     private final BoardCanvas board = new BoardCanvas();
@@ -148,8 +152,16 @@ public final class GamePanel extends JPanel {
 
         JPanel bottom = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
         bottom.setOpaque(false);
-        JPanel buttonRow = new JPanel(new GridLayout(1, 2, Theme.SPACE_8, 0));
+        JPanel buttonRow = new JPanel(new GridLayout(1, 3, Theme.SPACE_8, 0));
         buttonRow.setOpaque(false);
+        RoundButton pause = RoundButton.secondary("Pause");
+        pause.setName("pause");
+        pause.setPreferredSize(new Dimension(0, 44));
+        pause.addActionListener(e -> {
+            if (actions != null) {
+                actions.pause();
+            }
+        });
         RoundButton rules = RoundButton.secondary("Rules");
         RoundButton quit = RoundButton.danger("Quit game");
         rules.setPreferredSize(new Dimension(0, 44));
@@ -164,8 +176,12 @@ public final class GamePanel extends JPanel {
                 actions.quit();
             }
         });
+        buttonRow.add(pause);
         buttonRow.add(rules);
         buttonRow.add(quit);
+        // Icon-only here (tooltip and screen-reader name still say "Dark mode"), so Pause, Rules and Quit game fit.
+        darkModeToggle.setText("");
+        darkModeToggle.setPreferredSize(new Dimension(48, 44));
         bottom.add(darkModeToggle, BorderLayout.WEST);
         bottom.add(buttonRow, BorderLayout.CENTER);
         sidebar.add(side, BorderLayout.NORTH);

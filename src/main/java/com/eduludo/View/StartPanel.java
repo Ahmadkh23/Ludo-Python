@@ -35,6 +35,10 @@ public final class StartPanel extends JPanel {
         void questionManager();
         void rules();
         void exit();
+
+        /** Opens the player profiles (SRS 3.1.1 main menu, FR-12.1). */
+        default void manageProfiles() {
+        }
     }
 
     public StartPanel(Actions actions) {
@@ -101,11 +105,11 @@ public final class StartPanel extends JPanel {
         menu.add(playRow);
         menu.add(Box.createVerticalStrut(16));
 
-        JPanel shortcuts = new JPanel(new GridLayout(3, 2, 12, 12));
+        JPanel shortcuts = new JPanel(new GridLayout(4, 2, 12, 10));
         shortcuts.setOpaque(false);
         shortcuts.setAlignmentX(Component.LEFT_ALIGNMENT);
-        shortcuts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 168));
-        shortcuts.setPreferredSize(new Dimension(380, 168));
+        shortcuts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 218));
+        shortcuts.setPreferredSize(new Dimension(380, 218));
         resume = menuButton("Resume saved game", "resume", false, actions::resumeGame);
         resume.setEnabled(false);
         resume.setToolTipText("No saved game. Quit a game with \"Save and quit\" to continue it later.");
@@ -113,6 +117,7 @@ public final class StartPanel extends JPanel {
         shortcuts.add(menuButton("Statistics", "stats", false, actions::statistics));
         shortcuts.add(menuButton("Game history", "history", false, actions::history));
         shortcuts.add(menuButton("How to play", "rules", false, actions::rules));
+        shortcuts.add(menuButton("Player profiles", "pawn", false, actions::manageProfiles));
         shortcuts.add(menuButton("Question manager", "admin", false, actions::questionManager));
 
         RoundButton exit = menuButton("Exit", "exit", false, actions::exit);

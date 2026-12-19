@@ -85,30 +85,47 @@ public final class PendingHistoryRepository implements HistoryRepository {
 <span class="fc bfc" id="L85" title="All 2 branches covered.">                .equals(b.ranking().stream().map(GameRecord.RankedPlayer::name).toList());</span>
     }
 
+    /**
+     * Replaces the pending file with the records that are still waiting (NFR-06): they are first written to a
+     * temporary file next to it, which then replaces the old file in one step. A crash in between leaves the old
+     * file with every result in it, so no result is lost (FR-9.4).
+     */
     private void rewritePending(List&lt;GameRecord&gt; left) {
+<span class="fc" id="L94">        Path temp = pendingFile.resolveSibling(pendingFile.getFileName() + &quot;.new&quot;);</span>
         try {
-<span class="fc" id="L90">            Files.deleteIfExists(pendingFile);</span>
-<span class="nc" id="L91">        } catch (IOException e) {</span>
-<span class="nc" id="L92">            throw new UncheckedIOException(&quot;Could not update &quot; + pendingFile.getFileName(), e);</span>
-<span class="fc" id="L93">        }</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        for (GameRecord r : left) {</span>
-<span class="fc" id="L95">            pending.save(r);</span>
-<span class="fc" id="L96">        }</span>
-<span class="fc" id="L97">    }</span>
+<span class="fc" id="L96">            Files.deleteIfExists(temp);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (left.isEmpty()) {</span>
+<span class="fc" id="L98">                Files.deleteIfExists(pendingFile);</span>
+<span class="fc" id="L99">                return;</span>
+            }
+<span class="fc" id="L101">            CsvHistoryRepository next = new CsvHistoryRepository(temp);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            for (GameRecord r : left) {</span>
+<span class="fc" id="L103">                next.save(r);</span>
+<span class="fc" id="L104">            }</span>
+            try {
+<span class="fc" id="L106">                Files.move(temp, pendingFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING,</span>
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+<span class="nc" id="L108">            } catch (java.nio.file.AtomicMoveNotSupportedException e) {</span>
+<span class="nc" id="L109">                Files.move(temp, pendingFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="fc" id="L110">            }</span>
+<span class="nc" id="L111">        } catch (IOException e) {</span>
+<span class="nc" id="L112">            throw new UncheckedIOException(&quot;Could not update &quot; + pendingFile.getFileName(), e);</span>
+<span class="fc" id="L113">        }</span>
+<span class="fc" id="L114">    }</span>
 
     @Override
     public List&lt;GameRecord&gt; findAll() {
-<span class="nc" id="L101">        return history.findAll();</span>
+<span class="nc" id="L118">        return history.findAll();</span>
     }
 
     @Override
     public List&lt;GameRecord&gt; findPlayed() {
-<span class="nc" id="L106">        return history.findPlayed();</span>
+<span class="nc" id="L123">        return history.findPlayed();</span>
     }
 
     @Override
     public int skippedRows() {
-<span class="nc" id="L111">        return history.skippedRows();</span>
+<span class="nc" id="L128">        return history.skippedRows();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

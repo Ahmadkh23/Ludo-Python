@@ -30,6 +30,7 @@ PRIORITY = {"High": "P1", "Medium": "P2", "Low": "P3"}
 
 def tidy(text):
     """'DONE — x' -> 'Done: x'; 'DONE' -> 'Done.'"""
+    text = text.replace("walkthough", "walkthrough").replace("completed.walk", "completed. Walk")
     text = re.sub(r"^DONE\s*—\s*", "Done: ", text.strip())
     text = re.sub(r"^DONE$", "Done.", text)
     text = re.sub(r"^NOT IN THIS ITERATION\s*—\s*", "Not in this iteration: ", text)
@@ -118,6 +119,12 @@ rows3.append(("Iteration03", "Sprint review: check the increment against the SRS
               "checked requirement by requirement; every finding (FR-1.3, 1.7, 3.6, 4.4, 4.6, 5.3, 6.3, 8.3, 8.4, 8.5, "
               "10.3, 10.4, 11.3, 12.2, NFR-08 and the documents) was fixed with a test (T3.15). Open items for the "
               "release: NFR-07 user test (T3.13) and the run on a second computer (NFR-11)."))
+rows3.append(("Iteration03", "Sprint retrospective", "P2", "Scrum master", "Mohamad Amara", "Completed",
+              "Scrum Master with the whole team, 19 Dec 2026. Went well: every SRS rule has a JUnit test and the "
+              "build stops on any failure; the reviews found real gaps early. To improve: check the SRS screen "
+              "descriptions (3.1.1) against the screens at sprint start, not only the FR list; keep the test counts in "
+              "the documents generated from the build; plan the NFR-07 user test and the second-computer run "
+              "(NFR-11) as sprint tasks with dates."))
 rows3.append(("Iteration03", "Record changes to the SDP plan", "P3", "Scrum master", "Mohamad Amara", "Completed",
               "Dates: the SDP (5.1) planned Iteration 3 for 14 Dec 2026 – 10 Jan 2027; the sprint followed the "
               "Exercise 6 dates (7–20 Dec). Strategy, Observer and Factory are documented in docs/ARCHITECTURE.md "

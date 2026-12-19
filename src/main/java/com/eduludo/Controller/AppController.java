@@ -228,7 +228,13 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     @Override
     public void newGame() {
+        setupPanel.refreshStart(); // the bank may have changed in Question management (FR-1.7)
         frame.show(MainFrame.SETUP);
+    }
+
+    @Override
+    public String bankProblem() {
+        return questions.bankProblem();
     }
 
     @Override

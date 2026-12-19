@@ -89,7 +89,7 @@ public final class HistoryPanel extends JPanel {
 <span class="fc" id="L89">        table.getTableHeader().setForeground(Theme.readableText(Theme.PRIMARY, Theme.WHITE));</span>
 <span class="fc" id="L90">        table.getTableHeader().setOpaque(true);</span>
 <span class="fc" id="L91">        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
-<span class="fc" id="L92">        table.setAutoCreateRowSorter(true);</span>
+<span class="fc" id="L92">        TableSorting.install(table); // header click sorts numbers, dates and durations by value</span>
 <span class="fc" id="L93">        table.getColumnModel().getColumn(0).setPreferredWidth(130);</span>
 <span class="fc" id="L94">        table.getColumnModel().getColumn(1).setPreferredWidth(70);</span>
 <span class="fc" id="L95">        table.getColumnModel().getColumn(2).setPreferredWidth(70);</span>

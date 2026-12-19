@@ -63,6 +63,27 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
         return bag.remove(bag.size() - 1);
     }
 
+    /**
+     * Why no game can start with this bank (SRS FR-1.7, FR-5.1), or null when it has at least {@value #MIN_TOTAL}
+     * questions and at least {@value #MIN_PER_LEVEL} of every level. Checked whenever the Setup screen is shown, so an
+     * imported or damaged bank that is too small is caught before a game starts.
+     */
+    public synchronized String bankProblem() {
+        Map<QuestionLevel, Integer> counts = countByLevel();
+        StringBuilder missing = new StringBuilder();
+        for (QuestionLevel l : QuestionLevel.values()) {
+            if (counts.get(l) < MIN_PER_LEVEL) {
+                missing.append(missing.length() == 0 ? "" : ", ").append(l.displayName()).append(": ").append(counts.get(l));
+            }
+        }
+        if (questions.size() >= MIN_TOTAL && missing.length() == 0) {
+            return null;
+        }
+        return "The question bank needs at least " + MIN_TOTAL + " questions and " + MIN_PER_LEVEL
+                + " per level (now " + questions.size() + (missing.length() == 0 ? "" : "; " + missing)
+                + "). Add questions in Question management.";
+    }
+
     /** Number of questions per level (no answers revealed), shown on the start screen. */
     public synchronized Map<QuestionLevel, Integer> countByLevel() {
         Map<QuestionLevel, Integer> counts = new EnumMap<>(QuestionLevel.class);

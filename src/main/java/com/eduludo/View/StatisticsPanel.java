@@ -205,7 +205,7 @@ public final class StatisticsPanel extends JPanel {
         JTable table = new JTable(adapter);
         table.setName("reportTable");
         // SRS FR-12.2: every column can be sorted by clicking its header (numbers sort as numbers).
-        table.setAutoCreateRowSorter(true);
+        TableSorting.install(table); // header click sorts numbers, dates and durations by value
         table.setRowHeight(28);
         table.setFont(Theme.BODY);
         table.setForeground(Theme.TEXT);

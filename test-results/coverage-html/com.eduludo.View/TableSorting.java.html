@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TableSorting.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">TableSorting.java</span></div><h1>TableSorting.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import javax.swing.JTable;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
+import java.util.Comparator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Header-click sorting by value (SRS FR-12.2): numbers, percentages (&quot;9%&quot; before &quot;33%&quot;), durations (HH:MM:SS),
+ * dates (dd/MM/yyyy HH:mm) and IDs sort as values, not as text. &quot;-&quot; (no value) sorts first; text ignores case.
+ */
+public final class TableSorting {
+
+<span class="fc" id="L16">    private static final Pattern NUMBER = Pattern.compile(&quot;#?(-?\\d+(?:\\.\\d+)?)\\s*%?&quot;);</span>
+<span class="fc" id="L17">    private static final Pattern DURATION = Pattern.compile(&quot;(\\d+):(\\d{2}):(\\d{2})&quot;);</span>
+<span class="fc" id="L18">    private static final Pattern DATE = Pattern.compile(&quot;(\\d{2})/(\\d{2})/(\\d{4})(?:[ ;](\\d{2}):(\\d{2})(?::(\\d{2}))?)?&quot;);</span>
+
+    /** Compares two cell values as described above. */
+<span class="fc" id="L21">    public static final Comparator&lt;Object&gt; BY_VALUE = (a, b) -&gt; {</span>
+<span class="fc" id="L22">        Double x = numeric(a);</span>
+<span class="fc" id="L23">        Double y = numeric(b);</span>
+<span class="pc bpc" id="L24" title="1 of 4 branches missed.">        if (x != null &amp;&amp; y != null) {</span>
+<span class="fc" id="L25">            return Double.compare(x, y);</span>
+        }
+<span class="pc bpc" id="L27" title="2 of 4 branches missed.">        if (x != null || y != null) {</span>
+<span class="nc bnc" id="L28" title="All 2 branches missed.">            return x != null ? -1 : 1; // values before free text</span>
+        }
+<span class="fc" id="L30">        return String.valueOf(a).compareToIgnoreCase(String.valueOf(b));</span>
+    };
+
+    private TableSorting() {
+    }
+
+    /** Installs a row sorter that uses {@link #BY_VALUE} for every column. */
+    public static void install(JTable table) {
+<span class="fc" id="L38">        TableRowSorter&lt;TableModel&gt; sorter = new TableRowSorter&lt;&gt;(table.getModel());</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        for (int c = 0; c &lt; table.getModel().getColumnCount(); c++) {</span>
+<span class="fc" id="L40">            sorter.setComparator(c, BY_VALUE);</span>
+        }
+<span class="fc" id="L42">        table.setRowSorter(sorter);</span>
+<span class="fc" id="L43">    }</span>
+
+    /** The value of a cell as a number, or null for free text. &quot;-&quot; and empty cells are the smallest value. */
+    static Double numeric(Object value) {
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        if (value == null) {</span>
+<span class="nc" id="L48">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        if (value instanceof Number n) {</span>
+<span class="nc" id="L51">            return n.doubleValue();</span>
+        }
+<span class="fc" id="L53">        String s = value.toString().strip();</span>
+<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (s.isEmpty() || s.equals(&quot;-&quot;)) {</span>
+<span class="fc" id="L55">            return Double.NEGATIVE_INFINITY;</span>
+        }
+<span class="fc" id="L57">        Matcher m = NUMBER.matcher(s);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (m.matches()) {</span>
+<span class="fc" id="L59">            return Double.parseDouble(m.group(1));</span>
+        }
+<span class="fc" id="L61">        m = DURATION.matcher(s);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (m.matches()) {</span>
+<span class="fc" id="L63">            return Double.parseDouble(m.group(1)) * 3600 + Integer.parseInt(m.group(2)) * 60 + Integer.parseInt(m.group(3));</span>
+        }
+<span class="fc" id="L65">        m = DATE.matcher(s);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (m.matches()) {</span>
+<span class="fc" id="L67">            long key = Long.parseLong(m.group(3)) * 10_000 + Long.parseLong(m.group(2)) * 100 + Long.parseLong(m.group(1));</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">            key = key * 10_000 + (m.group(4) == null ? 0 : Long.parseLong(m.group(4)) * 100 + Long.parseLong(m.group(5)));</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">            key = key * 100 + (m.group(6) == null ? 0 : Long.parseLong(m.group(6)));</span>
+<span class="fc" id="L70">            return (double) key;</span>
+        }
+<span class="fc" id="L72">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

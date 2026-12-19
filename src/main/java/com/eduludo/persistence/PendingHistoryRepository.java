@@ -85,14 +85,31 @@ public final class PendingHistoryRepository implements HistoryRepository {
                 .equals(b.ranking().stream().map(GameRecord.RankedPlayer::name).toList());
     }
 
+    /**
+     * Replaces the pending file with the records that are still waiting (NFR-06): they are first written to a
+     * temporary file next to it, which then replaces the old file in one step. A crash in between leaves the old
+     * file with every result in it, so no result is lost (FR-9.4).
+     */
     private void rewritePending(List<GameRecord> left) {
+        Path temp = pendingFile.resolveSibling(pendingFile.getFileName() + ".new");
         try {
-            Files.deleteIfExists(pendingFile);
+            Files.deleteIfExists(temp);
+            if (left.isEmpty()) {
+                Files.deleteIfExists(pendingFile);
+                return;
+            }
+            CsvHistoryRepository next = new CsvHistoryRepository(temp);
+            for (GameRecord r : left) {
+                next.save(r);
+            }
+            try {
+                Files.move(temp, pendingFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(temp, pendingFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not update " + pendingFile.getFileName(), e);
-        }
-        for (GameRecord r : left) {
-            pending.save(r);
         }
     }
 

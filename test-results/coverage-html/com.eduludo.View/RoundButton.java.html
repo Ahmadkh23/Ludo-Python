@@ -99,9 +99,9 @@ public final class RoundButton extends JButton {
 <span class="fc" id="L99">        g2.fillRoundRect(0, 2, getWidth() - 1, getHeight() - 2, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);</span>
 <span class="fc" id="L100">        g2.setColor(fill);</span>
 <span class="fc" id="L101">        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (isFocusOwner()) {</span>
-<span class="fc" id="L103">            g2.setColor(Theme.mix(fill, Theme.PRIMARY_DARK, Theme.BUTTON_FOCUS_MIX));</span>
-<span class="fc" id="L104">            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, Theme.RADIUS_SMALL, Theme.RADIUS_SMALL);</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        if (isFocusOwner()) {</span>
+<span class="nc" id="L103">            g2.setColor(Theme.mix(fill, Theme.PRIMARY_DARK, Theme.BUTTON_FOCUS_MIX));</span>
+<span class="nc" id="L104">            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, Theme.RADIUS_SMALL, Theme.RADIUS_SMALL);</span>
         }
 <span class="fc" id="L106">        g2.setFont(getFont());</span>
 <span class="fc" id="L107">        FontMetrics fm = g2.getFontMetrics();</span>

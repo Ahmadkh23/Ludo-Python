@@ -112,8 +112,8 @@ WB.append(dict(
     legend=[("1", "if (turnsToMiss &lt; 0)"), ("2", "throw new IllegalArgumentException(…)"),
             ("3", "if (skipNextTurn &amp;&amp; turnsToMiss == 0)"), ("4", "turnsToMiss = 1;"),
             ("5", "skipNextTurn = turnsToMiss &gt; 0;"), ("E", "end of the checked part (or exception)")],
-    coverage="Branch coverage. The segment has 2 decisions with 4 branches (e1, e2, e3, e4) and 1 logical "
-             "operation (<code>&amp;&amp;</code>).",
+    coverage="Branch coverage. The segment has 2 decisions with 4 branches (e1, e2, e3, e4). Logical "
+             "operations: 3 (the two <code>if</code> and the <code>&amp;&amp;</code>).",
     case=("<code>new PlayerState(\"Dana\", RED, false, <b>skipNextTurn = true</b>, [-1,-1,-1,-1], "
           "<b>turnsToMiss = 0</b>)</code>",
           "turnsToMiss = 1, skipNextTurn = true (no exception)",
@@ -125,24 +125,24 @@ e = [("1", "2", "", True, 0), ("2", "3", "T", True, 0), ("2", "8", "F", False, 0
      ("6", "2", "continue", True, 150), ("5", "7", "F", True, 0), ("7", "E", "", True, 0), ("8", "E", "", False, 0)]
 WB.append(dict(
     id="WB-M2", dev=MOHAMAD, title="Passing the turn skips a player who must miss a turn",
-    desc="The end of <code>Game.nextTurn()</code>: it walks around the table and skips finished players and players "
+    desc="The end of <code>Game.nextPlayer()</code> (called when a turn is over): it walks around the table and skips finished players and players "
          "who still have a turn to miss (SRS FR-6.5). The loop limit grows with the number of turns still to miss.",
     seg=segment("Model/Game.java", "int bound = n * (2 +", 'throw new IllegalStateException("No player can take a turn");'),
     nodes={"1": (190, 30), "2": (190, 95), "8": (55, 165), "3": (190, 165), "4": (190, 235), "5": (190, 305),
            "6": (330, 375), "7": (120, 375), "E": (120, 445)},
     edges=e, width=470,
-    legend=[("1", "int bound = …; for (int i = 0; …)"), ("2", "i &lt; bound"),
+    legend=[("1", "int bound = …; for (int i = 0; …)"), ("2", "i &lt; bound (the loop; i++ belongs to this node)"),
             ("3", "idx = (idx + 1) % n; candidate = players.get(idx);"), ("4", "if (candidate.hasFinished())"),
             ("5", "if (candidate.isSkipNextTurn())"), ("6", "candidate.missTurn(); fire(TURN_SKIPPED, text ? \"(N more to miss)\" : \".\"); continue;"),
             ("7", "currentIndex = idx; phase = WAITING_FOR_ROLL; fire(TURN_CHANGED…); return;"),
             ("8", "throw new IllegalStateException(\"No player can take a turn\")"), ("E", "exit")],
-    coverage="Branch coverage of the decisions: node 2 (loop), node 4 and node 5 (3 logical operations; the "
-             "<code>?:</code> inside node 6 only chooses the text of the log line and is not drawn as a decision). The test case covers both branches "
+    coverage="Branch coverage of the decisions: node 2 (loop), node 4 and node 5 (4 logical operations: the loop, the two <code>if</code> and the <code>?:</code> inside node 6; that "
+             "<code>?:</code> only chooses the text of the log line, so it is not drawn as a separate decision). The test case covers both branches "
              "of node 5 (e7, e9) and the true branch of the loop (e2) in one run; e3, e5 and e11 need a finished "
              "player or no playable player (covered by <code>GameRulesTest</code>).",
     case=("Easy board; players Red (RED, person) and Green (GREEN, person); the normal die gives 2, 2; every "
           "token in its castle. Red rolls 2 (no move → Green's turn). Red gets one turn to miss "
-          "(<code>surpriseLoseNextTurn(Red)</code>). Green rolls 2 (no move) → <code>nextTurn()</code>.",
+          "(<code>surpriseLoseNextTurn(Red)</code>). Green rolls 2 (no move) → <code>nextPlayer()</code>.",
           "Red is skipped: current player = Green, Red's turns to miss = 0",
           "1 → 2 → 3 → 4 → 5 → 6 → 2 → 3 → 4 → 5 → 7 → E"),
     junit="Iteration3DocumentedTestsTest.wbM2"))
@@ -188,7 +188,7 @@ WB.append(dict(
             ("8", "for (Map.Entry group : groups.entrySet())"), ("9", "rows.add(summarize(key, games));"),
             ("10", "rows.sort(order()); return List.copyOf(rows);")],
     coverage="Statement coverage: all 10 nodes (every statement) in one run. 4 logical operations: the "
-             "<code>!</code> of node 3 and the three loops (nodes 2, 5 and 8).",
+             "<code>if</code> of node 3 and the three loops (nodes 2, 5 and 8).",
     case=("<code>new PlayerStandingsReport(EASY).build(games)</code> with games = [#x, HARD, 01/12/2026 10:00, "
           "300 s: 1. Carol, 2. Dan; #x, EASY, 01/12/2026 10:00, 300 s: 1. Alice, 2. Bob]",
           "rows = [Alice (1 win), Bob (0 wins)]; Carol and Dan are not counted",
@@ -197,7 +197,7 @@ WB.append(dict(
 
 e = [("1", "2", "", True, 0), ("2", "3", "T", False, 0), ("2", "4", "F", True, 0), ("4", "5", "", True, 0),
      ("5", "6", "T", True, 0), ("5", "7", "F", False, 0), ("3", "E", "", False, 70), ("6", "E", "", True, 40),
-     ("7", "E", "", False, 0), ("4", "E", "not a number", False, -70)]
+     ("7", "E", "", False, 0), ("4", "E", "not a number", False, -70), ("7", "E", "overflow", False, 60)]
 WB.append(dict(
     id="WB-O1", dev=OMAR, title="Reading a game duration from the history file",
     desc="<code>CsvHistoryRepository.parseDuration()</code> reads the HH:MM:SS duration of a history row. A wrong "
@@ -209,12 +209,13 @@ WB.append(dict(
     legend=[("1", "parts = text.split(\":\", -1)"), ("2", "if (parts.length != 3)"),
             ("3", "throw … \"must use HH:MM:SS\""), ("4", "hours = …; minutes = …; seconds = … (a part that is not a number throws)"),
             ("5", "if (hours &lt; 0 || minutes &lt; 0 || minutes &gt; 59 || seconds &lt; 0 || seconds &gt; 59)"),
-            ("6", "throw … \"Invalid HH:MM:SS\""), ("7", "return hours·3600 + minutes·60 + seconds"),
+            ("6", "throw … \"Invalid HH:MM:SS\""), ("7", "return hours·3600 + minutes·60 + seconds (multiplyExact/addExact throw ArithmeticException on overflow)"),
             ("E", "exit (value or exception)")],
-    coverage="Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6), plus the exception edge e10 of node 4 "
-             "(a part that is not a number). Logical operations: 1 at node 2 and 5 conditions joined by 4 "
+    coverage="Branch coverage: 2 decisions, 4 branches (e2, e3, e5, e6), plus the exception edges e10 of node 4 "
+             "(a part that is not a number) and e11 of node 7 (a duration too large for a long, e.g. hours = "
+             "9223372036854775807). Logical operations: 1 at node 2 and 5 conditions joined by 4 "
              "<code>||</code> at node 5 (6 in all, one above the recommended 5; the range check is one line and is "
-             "drawn as one decision). Each of its 5 conditions, and e10, is made true by its own damaged row in "
+             "drawn as one decision). Each of its 5 conditions, e10 and e11 is made true by its own damaged row in "
              "<code>CsvHistoryBranchTest</code> (JU-O-02).",
     case=("history row <code>1,easy,01/12/2026;10:00:00,Ann,Bob,,,<b>00:61:00</b></code> read by findAll()",
           "IllegalArgumentException inside the reader → 0 games read, 1 row skipped", "1 → 2 → 4 → 5 → 6 → E"),
@@ -239,7 +240,8 @@ WB.append(dict(
     coverage="Branch coverage: 13 of the 14 edges are covered by this one test case. The remaining edge e6 "
              "(<code>fields.isEmpty()</code> true) can never be taken: <code>parseCsvLine</code> always returns at "
              "least one field and blank lines were already skipped at node 3. <b>White-box finding:</b> the check at "
-             "node 5 is dead code (kept as a harmless guard).",
+             "node 5 is dead code (kept as a harmless guard). Logical operations: 5 (the loop, the three <code>if</code> "
+             "and the <code>catch</code>).",
     case=("history.csv = the course header line, then<br><code>7,easy,01/12/2026;10:00:00,Ann,Bob,,,00:10:00</code>"
           "<br>(a blank line)<br><code>x,damaged</code><br><code>3,easy,01/12/2026;11:00:00,Ann,Bob,,,00:10:00</code>"
           "<br>then an EASY game of 01/12/2026 10:00, 60 s (1. Cy, 2. Dee) is saved", "the new last row starts with <code>8,easy,</code>",
@@ -263,8 +265,9 @@ WB.append(dict(
             ("5", "throw new IllegalStateException(\"At least 10 … must remain …\")"), ("E", "return (allowed)")],
     coverage="Branch coverage: 3 decisions (loop, the two parts of <code>&amp;&amp;</code>), 6 branches (e1 and e7 of "
              "the loop, e3/e4 and e5/e6 of the two conditions); e8 is the exit of the thrown exception. The test case "
-             "takes e1, e3, e4, e5 and e8; e6 and e7 are taken by <code>QuestionServiceTest."
-             "aLevelAlreadyBelowTenCanStillBeEditedAndGrow</code>. 1 logical operation (<code>&amp;&amp;</code>).",
+             "takes the branches e1, e3, e4 and e5 (and the edges e2 and e8 on its path); e6 and e7 are taken by <code>QuestionServiceTest."
+             "aLevelAlreadyBelowTenCanStillBeEditedAndGrow</code>. Logical operations: 3 (the loop, the <code>if</code> "
+             "and the <code>&amp;&amp;</code>).",
     case=("bank: 10 easy, 10 medium, 15 hard. The admin changes question #11 from MEDIUM to EASY.",
           "IllegalStateException \"At least 10 Medium questions must remain (there would be 9).\"; question #11 is "
           "still MEDIUM (nothing saved)",
@@ -287,8 +290,9 @@ WB.append(dict(
             ("4", "if (expires == null)"), ("5", "return false"), ("6", "now = clock.instant(); used = lastUse…"),
             ("7", "if (!now.isBefore(expires) || !now.isBefore(used.plus(5 min)))"),
             ("8", "remove the session; return false"), ("9", "lastUse.put(token, now); return true"), ("E", "exit")],
-    coverage="Branch coverage: 3 decisions, 6 branches (e1, e2, e4, e5, e7, e8). Node 7 has 3 logical operations "
-             "(two <code>!</code>, one <code>||</code>).",
+    coverage="Branch coverage: 3 decisions, 6 branches (e1, e2, e4, e5, e7, e8). Logical operations: 4 (the three "
+             "<code>if</code> and the <code>||</code> of node 7). The 15-minute limit is an extra safety limit of "
+             "the code; the SRS (FR-10.3) asks only for log-out and 5 idle minutes.",
     case=("password <code>secret123</code>; login at 10:00, last admin action at 10:04, next action at 10:09",
           "isValid = false and the session is removed (5 minutes without activity)", "1 → 3 → 4 → 6 → 7 → 8 → E"),
     junit="Iteration3DocumentedTestsTest.wbK2 (and AdminRulesIteration3Test)"))
@@ -442,7 +446,7 @@ UNIT = [
         "11": "Kasem: 100%, place 1.0, fastest 1234 s; Omar: 0%, place 2.0"}),
     (OMAR, "persistence/CsvHistoryBranchTest.java", "CsvHistoryRepository (history.csv)", "JU-O", {
         "01": "[a] [b,c] [d\"e] [] and [plain]",
-        "02": "1 game read, 13 damaged rows skipped and counted (the blank line is not counted)",
+        "02": "1 game read, 14 damaged rows skipped and counted (the blank line is not counted)",
         "03": "every invalid ranking, duration and name → IllegalArgumentException; 0 games written",
         "04": "the old last row is unchanged; new row \"8,easy,01/12/2026;10:00:00,Cy,Dee,Eve,,01:02:05\"",
         "05": "HARD, 01/12/2026 10:00, 3725 s, Omar then Dana, gameID 1",
@@ -484,6 +488,10 @@ def results():
     return out
 
 
+IT2_TESTS = set(re.findall(r"(\w+)\(\) ✔", open(os.path.join(ROOT, "test-results", "iteration2-junit-tests.txt"),
+                                                      encoding="utf-8").read()))
+
+
 def unit_rows(rel, prefix):
     """(id, description, method) of every test in the class, in source order."""
     text = open(os.path.join(TEST, *rel.split("/")), encoding="utf-8").read()
@@ -498,6 +506,8 @@ body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #1d2a
 h1 { font-size: 21pt; margin: 0 0 2px; color: #1f3b8a; }
 h2 { font-size: 14pt; color: #1f3b8a; border-bottom: 2px solid #c9d6f2; padding-bottom: 3px; margin: 20px 0 8px;
      break-after: avoid; }
+.newtag { display: inline-block; font-size: 7pt; background: #fff1b8; color: #6b4e00; border-radius: 3px;
+          padding: 0 3px; }
 h3 { font-size: 11.5pt; margin: 0 0 6px; color: #1f3b8a; break-after: avoid; }
 .sub { color: #51607d; margin: 0 0 12px; }
 table { border-collapse: collapse; width: 100%; margin: 5px 0 9px; }
@@ -529,7 +539,8 @@ def main():
          "<br>Mohamad Amara · Ahmad Khawalid · Kasem Hilf · Omar Ahmad</p>",
          '<div class="box"><b>Contents.</b> (a) 8 white-box tests and (b) 8 black-box tests, two per team member, '
          "on features of the game (most of the code was written or changed in Iteration 3); the number of logical "
-         "operations is given for each segment (the course recommends at most 5; WB-O1 has 6 and is marked); "
+         "operations is given for each segment (the course recommends at most 5; WB-O1 has 6 and is marked). "
+         "<b>Counting rule for logical operations</b> (the same for all 8 segments): every decision (<code>if</code>, loop, <code>?:</code>, <code>catch</code>) counts 1 and every <code>&amp;&amp;</code> or <code>||</code> counts 1; a <code>!</code> is part of its condition and is not counted on its own. "
          "(c) one JUnit class of at least 10 tests per member with its results table. Every test case of (a) and "
          "(b) is also an automated JUnit test (class <code>Iteration3DocumentedTestsTest</code>, test IDs in the "
          "test names), so its result is checked at every build. Requirements are quoted from the team's SRS "
@@ -596,7 +607,9 @@ def main():
 
     p.append('<h2 class="test">(c) Unit tests: one JUnit class per member</h2>'
              "<p>The code of each class is in <code>src/test/java</code> (path below). The expected value is what "
-             "the assertions of the test require. The actual value is what the code returned in the last build: "
+             "the assertions of the test require. Tests marked <i>new in Iteration 3</i> were written in this iteration; "
+             "the others were already in the class in Iteration 2 and were kept, as regression tests, because the "
+             "class was extended. The actual value is what the code returned in the last build: "
              "JUnit compares the two, so a passing test means they are equal, and a failing test shows JUnit's "
              "message instead.</p>")
     for dev, rel, what, prefix, expected in UNIT:
@@ -613,7 +626,8 @@ def main():
             actual = (esc(exp) if ok else (esc(msg) if ok is not None else "not run"))
             result = '<span class="pass">Pass</span>' if ok else ('<span class="fail">Fail</span>' if ok is not None
                                                                   else "–")
-            p.append(f"<tr><td>{tid}</td><td>{esc(desc)}</td><td>{esc(exp)}</td><td>{actual}</td><td>{result}</td>"
+            new = "" if method in IT2_TESTS else ' <span class="newtag">new in Iteration 3</span>'
+            p.append(f"<tr><td>{tid}{new}</td><td>{esc(desc)}</td><td>{esc(exp)}</td><td>{actual}</td><td>{result}</td>"
                      f"<td>{dev}</td></tr>")
         p.append("</table>")
     p.append("</body></html>")

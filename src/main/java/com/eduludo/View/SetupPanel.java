@@ -62,7 +62,17 @@ public final class SetupPanel extends JPanel {
         /** Opens the profile manager. */
         default void manageProfiles() {
         }
+
+        /**
+         * Why no game can start with the current question bank (SRS FR-1.7, FR-5.1: at least 30 questions and at
+         * least 10 per level), or null when the bank is usable.
+         */
+        default String bankProblem() {
+            return null;
+        }
     }
+
+    private final transient Actions actions;
 
     private final JComboBox<Integer> count = new JComboBox<>(new Integer[] {2, 3, 4});
     private final JRadioButton[] levels = new JRadioButton[Difficulty.values().length];
@@ -76,6 +86,7 @@ public final class SetupPanel extends JPanel {
 
     public SetupPanel(Actions actions) {
         super(new GridBagLayout());
+        this.actions = actions;
         setOpaque(false);
         JPanel card = new JPanel(new BorderLayout(0, 16));
         card.setBackground(Theme.PANEL);
@@ -411,7 +422,12 @@ public final class SetupPanel extends JPanel {
         if (list.stream().allMatch(Game.PlayerSpec::computer)) {
             return "At least one player must be a person.";
         }
-        return null;
+        return actions == null ? null : actions.bankProblem();
+    }
+
+    /** Checks the setup again, e.g. after the question bank was changed in Question management. */
+    public void refreshStart() {
+        updateStart();
     }
 
     /** Restores the previous setup (used by "Play again"). */

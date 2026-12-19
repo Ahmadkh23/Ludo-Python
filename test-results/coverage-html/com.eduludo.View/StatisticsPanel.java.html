@@ -205,7 +205,7 @@ public final class StatisticsPanel extends JPanel {
 <span class="fc" id="L205">        JTable table = new JTable(adapter);</span>
 <span class="fc" id="L206">        table.setName(&quot;reportTable&quot;);</span>
         // SRS FR-12.2: every column can be sorted by clicking its header (numbers sort as numbers).
-<span class="fc" id="L208">        table.setAutoCreateRowSorter(true);</span>
+<span class="fc" id="L208">        TableSorting.install(table); // header click sorts numbers, dates and durations by value</span>
 <span class="fc" id="L209">        table.setRowHeight(28);</span>
 <span class="fc" id="L210">        table.setFont(Theme.BODY);</span>
 <span class="fc" id="L211">        table.setForeground(Theme.TEXT);</span>

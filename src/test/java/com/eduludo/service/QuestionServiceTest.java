@@ -116,6 +116,16 @@ public class QuestionServiceTest {
     }
 
     @Test
+    void aBankThatIsTooSmallIsReportedBeforeAGameStarts() throws IOException {
+        // SRS FR-1.7 / FR-5.1: at least 30 questions and at least 10 of every level.
+        assertEquals(null, service(10, 10, 10).bankProblem(), "30 questions, 10 per level: usable");
+        String fewHard = service(15, 15, 5).bankProblem();
+        assertTrue(fewHard != null && fewHard.contains("Hard: 5"), fewHard);
+        String tooFew = service(9, 10, 10).bankProblem();
+        assertTrue(tooFew != null && tooFew.contains("now 29") && tooFew.contains("Easy: 9"), tooFew);
+    }
+
+    @Test
     void aLevelAlreadyBelowTenCanStillBeEditedAndGrow() throws IOException {
         // SRS FR-10.5 (white-box WB-K1, edge e6): a level that already has fewer than 10 questions is not refused
         // when the change does not make it smaller.
