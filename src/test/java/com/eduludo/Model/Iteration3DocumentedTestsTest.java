@@ -173,6 +173,7 @@ class Iteration3DocumentedTestsTest {
         new CsvHistoryRepository(file).save(new GameRecord("x", START, Difficulty.EASY, 60, List.of(
                 new GameRecord.RankedPlayer(1, "Cy", null, false), new GameRecord.RankedPlayer(2, "Dee", null, false))));
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+        com.eduludo.Observed.record("new last row: " + lines.get(lines.size() - 1));
         assertTrue(lines.get(lines.size() - 1).startsWith("8,easy,"), lines.get(lines.size() - 1));
     }
 
@@ -199,7 +200,9 @@ class Iteration3DocumentedTestsTest {
         clock.now = clock.now.plus(Duration.ofMinutes(4));
         assertTrue(auth.isValid(s), "10:04 last action");
         clock.now = clock.now.plus(Duration.ofMinutes(5));
-        assertFalse(auth.isValid(s), "10:09: 5 minutes without activity");
+        boolean at1009 = auth.isValid(s);
+        com.eduludo.Observed.record("isValid at 10:09 = " + at1009 + ", session removed = " + auth.hasExpired(s));
+        assertFalse(at1009, "10:09: 5 minutes without activity");
         assertTrue(auth.hasExpired(s), "the session was removed");
         clock.now = clock.now.minus(Duration.ofMinutes(5));
         assertFalse(auth.isValid(s), "a removed session stays closed, even at 10:04 again");
@@ -281,6 +284,7 @@ class Iteration3DocumentedTestsTest {
     void bbO1() throws Exception {
         Path file = history();
         new CsvHistoryRepository(file).save(game(Difficulty.MEDIUM, "Ann", "Bob"));
+        com.eduludo.Observed.record("new row: " + Files.readAllLines(file, StandardCharsets.UTF_8).get(1));
         assertTrue(Files.readAllLines(file, StandardCharsets.UTF_8).get(1).startsWith("1,medium,"));
     }
 

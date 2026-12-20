@@ -564,10 +564,10 @@
     "topic": "Agile Manifesto",
     "text": "Two days before the sprint ends, a team can either finish the save-game screen so it runs, or write a 30-page design document for it. Which choice follows a value of the Agile Manifesto?",
     "options": [
-      "Write the long document first, because processes and tools come before individuals and interactions",
-      "Keep strictly to the original plan, because following a plan matters more than responding to change",
+      "Write the design document first, because the next team will need it to maintain the screen",
+      "Do half of each, so that some working software and some documentation are ready",
       "Finish the working screen: working software over comprehensive documentation",
-      "Ask the customer to sign a contract change before any more work is done"
+      "Write the document, because a full plan makes responding to change easier later"
     ],
     "correct": 2
   },
@@ -705,12 +705,12 @@
     "id": 55,
     "level": "HARD",
     "topic": "MoSCoW prioritisation",
-    "text": "In MoSCoW prioritisation a requirement is marked \"W\". What does that mean for the current release?",
+    "text": "Only 3 of 4 requirements fit in the release. The customer marked R1 Must, R2 Should, R3 Could and R4 Won't. A developer finished R4 first because it was easy, and R3 was not done. In MoSCoW terms, what went wrong?",
     "options": [
-      "It will be done first in this release, because it is the requirement that the users want most.",
-      "It is a wish of the developers that the customer has not seen or approved yet, so it is kept hidden.",
-      "It is out of scope for this release (\"Won't have this time\"), though it may come later.",
-      "It must be done in this release, or the release is not accepted by the customer at all."
+      "Nothing: once the Must haves are planned, any requirement may be done, including the Won't haves",
+      "R2 should have been dropped instead, because Should haves are cut before Could haves",
+      "R4 was agreed to be out of scope for this release (Won't have this time), so time went to work nobody planned",
+      "R4 should have been done first, because the easiest requirements are always done first"
     ],
     "correct": 2
   },
@@ -874,12 +874,12 @@
     "id": 68,
     "level": "HARD",
     "topic": "Integration testing",
-    "text": "In top-down integration testing, the high-level modules are tested first. What replaces the lower-level modules that are not ready yet?",
+    "text": "The team tests GameController top-down, but QuestionService and the SQLite repository below it are not written yet. What does the test use in their place, and what would bottom-up integration need instead?",
     "options": [
-      "Drivers that call the modules under test",
-      "The final users, who try the program by hand",
-      "Stubs that stand in for the missing modules",
-      "Nothing; the tests wait until all modules are ready"
+      "Drivers in place of the missing services now; bottom-up integration would need stubs instead",
+      "A copy of another project's database now; bottom-up integration would need nothing extra",
+      "Stubs that return fixed questions in place of the missing services; bottom-up would need drivers",
+      "Nothing until every module is written; then one big-bang test of the whole game is run"
     ],
     "correct": 2
   },
@@ -965,12 +965,12 @@
     "id": 75,
     "level": "HARD",
     "topic": "Laws of software evolution",
-    "text": "According to Lehman's laws, what happens to the structure of a system that is used in the real world and keeps being changed?",
+    "text": "Over three iterations every new feature of a game was added to the same class, which now has 950 lines, and each change takes longer than the last. Which of Lehman's laws describes this, and what does it imply?",
     "options": [
-      "Its complexity grows unless work is done to reduce it.",
-      "It becomes simpler with every release, because old features are removed.",
-      "It stops needing changes after the first year of use in the real world.",
-      "Its size stays the same, because new code only replaces old code."
+      "Increasing complexity: an evolving system's structure degrades, so time must be planned to refactor it",
+      "Continuing growth only: the size grows but the complexity stays the same, so nothing has to be done",
+      "Self-regulation: the system will simplify itself in the next releases if it is left alone",
+      "Declining quality: it only affects systems without tests, so the JUnit tests already prevent it"
     ],
     "correct": 0
   },

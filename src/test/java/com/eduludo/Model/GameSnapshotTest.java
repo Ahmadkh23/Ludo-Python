@@ -193,6 +193,7 @@ class GameSnapshotTest {
         List<String> log = new ArrayList<>();
         resumed.addListener((g, e) -> log.add(e.message()));
         resumed.start();
+        com.eduludo.Observed.record(log.get(0));
         assertTrue(log.get(0).startsWith("Saved game resumed"), log.get(0));
     }
 

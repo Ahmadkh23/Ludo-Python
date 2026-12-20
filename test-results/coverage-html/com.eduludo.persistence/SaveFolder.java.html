@@ -50,7 +50,7 @@ public final class SaveFolder implements SaveSlots {
 <span class="fc" id="L50">        }</span>
         // Newest first by the time of the last save, so a resumed game that is saved again moves to the top;
         // the file name (the time of the first save) breaks ties.
-<span class="pc" id="L53">        files.sort(Comparator.comparing(SaveFolder::lastSaved).thenComparing(p -&gt; p.getFileName().toString()).reversed());</span>
+<span class="fc" id="L53">        files.sort(Comparator.comparing(SaveFolder::lastSaved).thenComparing(p -&gt; p.getFileName().toString()).reversed());</span>
 <span class="fc" id="L54">        List&lt;Entry&gt; entries = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L55" title="All 2 branches covered.">        for (Path p : files) {</span>
 <span class="fc" id="L56">            String id = p.getFileName().toString();</span>

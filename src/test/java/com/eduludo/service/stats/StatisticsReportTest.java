@@ -132,6 +132,8 @@ class StatisticsReportTest {
     @DisplayName("JU-A-07 the template method cannot be overridden")
     void theTemplateMethodCannotBeOverridden() throws NoSuchMethodException {
         Method build = StatisticsReport.class.getMethod("build", List.class);
+        com.eduludo.Observed.record("build(): " + Modifier.toString(build.getModifiers()) + "; StatisticsReport: "
+                + Modifier.toString(StatisticsReport.class.getModifiers()));
         assertTrue(Modifier.isFinal(build.getModifiers()), "build() fixes the order of the steps");
         assertTrue(Modifier.isAbstract(StatisticsReport.class.getModifiers()), "reports fill in the steps");
     }
