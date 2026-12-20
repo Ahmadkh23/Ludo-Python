@@ -327,122 +327,137 @@ public final class SetupPanel extends JPanel {
 <span class="fc bfc" id="L327" title="All 2 branches covered.">        start.setEnabled(problem == null);</span>
 <span class="fc" id="L328">        start.setToolTipText(problem);</span>
 <span class="fc bfc" id="L329" title="All 2 branches covered.">        error.setText(problem == null ? &quot; &quot; : problem);</span>
-<span class="fc" id="L330">    }</span>
+<span class="fc" id="L330">        updateAiLevel();</span>
+<span class="fc" id="L331">    }</span>
+
+    /** The computer level only matters when at least one playing seat is a computer. */
+    private void updateAiLevel() {
+<span class="fc" id="L335">        int n = (Integer) count.getSelectedItem();</span>
+<span class="fc" id="L336">        boolean anyComputer = false;</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        for (int i = 0; i &lt; n; i++) {</span>
+<span class="fc" id="L338">            anyComputer |= computer[i].isSelected();</span>
+        }
+<span class="fc" id="L340">        aiLevel.setEnabled(anyComputer);</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">        aiLevel.setToolTipText(anyComputer</span>
+<span class="fc" id="L342">                ? &quot;Easy: random moves, 50% correct answers. Medium: simple priorities, 70%. Hard: scores every move, 90%.&quot;</span>
+<span class="fc" id="L343">                : &quot;Tick AI for a seat to choose how strong the computer plays.&quot;);</span>
+<span class="fc" id="L344">    }</span>
 
     @Override
     protected void paintComponent(java.awt.Graphics graphics) {
-<span class="fc" id="L334">        java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();</span>
-<span class="fc" id="L335">        Theme.paintTabletop(g, this);</span>
-<span class="fc" id="L336">        g.dispose();</span>
-<span class="fc" id="L337">    }</span>
+<span class="fc" id="L348">        java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();</span>
+<span class="fc" id="L349">        Theme.paintTabletop(g, this);</span>
+<span class="fc" id="L350">        g.dispose();</span>
+<span class="fc" id="L351">    }</span>
 
     private static JPanel row(Component name, Component color, Component bot) {
-<span class="fc" id="L340">        JPanel p = new JPanel(new GridBagLayout());</span>
-<span class="fc" id="L341">        p.setOpaque(false);</span>
-<span class="fc" id="L342">        GridBagConstraints c = new GridBagConstraints();</span>
-<span class="fc" id="L343">        c.insets = new Insets(0, 0, 0, 10);</span>
-<span class="fc" id="L344">        c.fill = GridBagConstraints.HORIZONTAL;</span>
-<span class="fc" id="L345">        c.weightx = 1;</span>
-<span class="fc" id="L346">        name.setPreferredSize(new Dimension(260, 32));</span>
-<span class="fc" id="L347">        p.add(name, c);</span>
-<span class="fc" id="L348">        c.weightx = 0;</span>
-<span class="fc" id="L349">        color.setPreferredSize(new Dimension(150, 32));</span>
-<span class="fc" id="L350">        p.add(color, c);</span>
-<span class="fc" id="L351">        bot.setPreferredSize(new Dimension(80, 32));</span>
-<span class="fc" id="L352">        p.add(bot, c);</span>
-<span class="fc" id="L353">        return p;</span>
+<span class="fc" id="L354">        JPanel p = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L355">        p.setOpaque(false);</span>
+<span class="fc" id="L356">        GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L357">        c.insets = new Insets(0, 0, 0, 10);</span>
+<span class="fc" id="L358">        c.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="fc" id="L359">        c.weightx = 1;</span>
+<span class="fc" id="L360">        name.setPreferredSize(new Dimension(260, 32));</span>
+<span class="fc" id="L361">        p.add(name, c);</span>
+<span class="fc" id="L362">        c.weightx = 0;</span>
+<span class="fc" id="L363">        color.setPreferredSize(new Dimension(150, 32));</span>
+<span class="fc" id="L364">        p.add(color, c);</span>
+<span class="fc" id="L365">        bot.setPreferredSize(new Dimension(80, 32));</span>
+<span class="fc" id="L366">        p.add(bot, c);</span>
+<span class="fc" id="L367">        return p;</span>
     }
 
     private void updateRows() {
-<span class="fc" id="L357">        int n = (Integer) count.getSelectedItem();</span>
-<span class="fc bfc" id="L358" title="All 2 branches covered.">        for (int i = 0; i &lt; 4; i++) {</span>
-<span class="fc bfc" id="L359" title="All 2 branches covered.">            boolean on = i &lt; n;</span>
-<span class="fc" id="L360">            names[i].setEnabled(on);</span>
-<span class="fc" id="L361">            colors.get(i).setEnabled(on);</span>
-<span class="fc" id="L362">            computer[i].setEnabled(on);</span>
+<span class="fc" id="L371">        int n = (Integer) count.getSelectedItem();</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">        for (int i = 0; i &lt; 4; i++) {</span>
+<span class="fc bfc" id="L373" title="All 2 branches covered.">            boolean on = i &lt; n;</span>
+<span class="fc" id="L374">            names[i].setEnabled(on);</span>
+<span class="fc" id="L375">            colors.get(i).setEnabled(on);</span>
+<span class="fc" id="L376">            computer[i].setEnabled(on);</span>
         }
-<span class="fc" id="L364">    }</span>
+<span class="fc" id="L378">    }</span>
 
     /** SRS FR-1.2: a computer seat is called &quot;Computer-&amp;lt;Colour&amp;gt;&quot;; unticking gives back an editable name. */
     private void nameComputerSeat(int seat) {
-<span class="fc" id="L368">        boolean ai = computer[seat].isSelected();</span>
-<span class="fc" id="L369">        String current = names[seat].getText().strip();</span>
-<span class="fc bfc" id="L370" title="All 2 branches covered.">        if (ai) {</span>
-<span class="fc" id="L371">            names[seat].setText(computerName((PlayerColor) colors.get(seat).getSelectedItem()));</span>
-<span class="fc bfc" id="L372" title="All 2 branches covered.">        } else if (current.startsWith(&quot;Computer-&quot;)) {</span>
-<span class="fc" id="L373">            names[seat].setText(&quot;Player &quot; + (seat + 1));</span>
+<span class="fc" id="L382">        boolean ai = computer[seat].isSelected();</span>
+<span class="fc" id="L383">        String current = names[seat].getText().strip();</span>
+<span class="fc bfc" id="L384" title="All 2 branches covered.">        if (ai) {</span>
+<span class="fc" id="L385">            names[seat].setText(computerName((PlayerColor) colors.get(seat).getSelectedItem()));</span>
+<span class="fc bfc" id="L386" title="All 2 branches covered.">        } else if (current.startsWith(&quot;Computer-&quot;)) {</span>
+<span class="fc" id="L387">            names[seat].setText(&quot;Player &quot; + (seat + 1));</span>
         }
-<span class="fc bfc" id="L375" title="All 2 branches covered.">        names[seat].setEditable(!ai);</span>
-<span class="fc" id="L376">    }</span>
+<span class="fc bfc" id="L389" title="All 2 branches covered.">        names[seat].setEditable(!ai);</span>
+<span class="fc" id="L390">    }</span>
 
     /** The name of a computer seat, for example &quot;Computer-Red&quot;. */
     public static String computerName(PlayerColor color) {
-<span class="fc" id="L380">        return &quot;Computer-&quot; + color.displayName();</span>
+<span class="fc" id="L394">        return &quot;Computer-&quot; + color.displayName();</span>
     }
 
     private Difficulty selectedDifficulty() {
-<span class="pc bpc" id="L384" title="1 of 2 branches missed.">        for (Difficulty d : Difficulty.values()) {</span>
-<span class="pc bpc" id="L385" title="1 of 2 branches missed.">            if (levels[d.ordinal()].isSelected()) {</span>
-<span class="fc" id="L386">                return d;</span>
+<span class="pc bpc" id="L398" title="1 of 2 branches missed.">        for (Difficulty d : Difficulty.values()) {</span>
+<span class="pc bpc" id="L399" title="1 of 2 branches missed.">            if (levels[d.ordinal()].isSelected()) {</span>
+<span class="fc" id="L400">                return d;</span>
             }
         }
-<span class="nc" id="L389">        return Difficulty.EASY;</span>
+<span class="nc" id="L403">        return Difficulty.EASY;</span>
     }
 
     private List&lt;Game.PlayerSpec&gt; players() {
-<span class="fc" id="L393">        int n = (Integer) count.getSelectedItem();</span>
-<span class="fc" id="L394">        List&lt;Game.PlayerSpec&gt; list = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L395" title="All 2 branches covered.">        for (int i = 0; i &lt; n; i++) {</span>
-<span class="fc" id="L396">            list.add(new Game.PlayerSpec(names[i].getText().strip(), (PlayerColor) colors.get(i).getSelectedItem(),</span>
-<span class="fc" id="L397">                    computer[i].isSelected()));</span>
+<span class="fc" id="L407">        int n = (Integer) count.getSelectedItem();</span>
+<span class="fc" id="L408">        List&lt;Game.PlayerSpec&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">        for (int i = 0; i &lt; n; i++) {</span>
+<span class="fc" id="L410">            list.add(new Game.PlayerSpec(names[i].getText().strip(), (PlayerColor) colors.get(i).getSelectedItem(),</span>
+<span class="fc" id="L411">                    computer[i].isSelected()));</span>
         }
-<span class="fc" id="L399">        return list;</span>
+<span class="fc" id="L413">        return list;</span>
     }
 
     /** Returns null when the setup is valid, otherwise a message for the user. */
     String validateInput() {
-<span class="fc" id="L404">        List&lt;Game.PlayerSpec&gt; list = players();</span>
-<span class="fc" id="L405">        Set&lt;PlayerColor&gt; used = EnumSet.noneOf(PlayerColor.class);</span>
-<span class="fc" id="L406">        Set&lt;String&gt; usedNames = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L407" title="All 2 branches covered.">        for (Game.PlayerSpec p : list) {</span>
-<span class="fc bfc" id="L408" title="All 2 branches covered.">            if (p.name().isEmpty()) {</span>
-<span class="fc" id="L409">                return &quot;Every player needs a name.&quot;;</span>
+<span class="fc" id="L418">        List&lt;Game.PlayerSpec&gt; list = players();</span>
+<span class="fc" id="L419">        Set&lt;PlayerColor&gt; used = EnumSet.noneOf(PlayerColor.class);</span>
+<span class="fc" id="L420">        Set&lt;String&gt; usedNames = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L421" title="All 2 branches covered.">        for (Game.PlayerSpec p : list) {</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">            if (p.name().isEmpty()) {</span>
+<span class="fc" id="L423">                return &quot;Every player needs a name.&quot;;</span>
             }
-<span class="fc bfc" id="L411" title="All 4 branches covered.">            if (p.name().indexOf(',') &gt;= 0 || p.name().indexOf('&quot;') &gt;= 0</span>
-<span class="pc bpc" id="L412" title="2 of 4 branches missed.">                    || p.name().indexOf('\n') &gt;= 0 || p.name().indexOf('\r') &gt;= 0) {</span>
-<span class="fc" id="L413">                return &quot;Names cannot contain commas, quotation marks or line breaks.&quot;;</span>
+<span class="fc bfc" id="L425" title="All 4 branches covered.">            if (p.name().indexOf(',') &gt;= 0 || p.name().indexOf('&quot;') &gt;= 0</span>
+<span class="pc bpc" id="L426" title="2 of 4 branches missed.">                    || p.name().indexOf('\n') &gt;= 0 || p.name().indexOf('\r') &gt;= 0) {</span>
+<span class="fc" id="L427">                return &quot;Names cannot contain commas, quotation marks or line breaks.&quot;;</span>
             }
-<span class="fc bfc" id="L415" title="All 2 branches covered.">            if (!usedNames.add(p.name().toLowerCase(Locale.ROOT))) {</span>
-<span class="fc" id="L416">                return &quot;Two players have the same name: &quot; + p.name();</span>
+<span class="fc bfc" id="L429" title="All 2 branches covered.">            if (!usedNames.add(p.name().toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L430">                return &quot;Two players have the same name: &quot; + p.name();</span>
             }
-<span class="fc bfc" id="L418" title="All 2 branches covered.">            if (!used.add(p.color())) {</span>
-<span class="fc" id="L419">                return &quot;Each player must choose a different colour.&quot;;</span>
+<span class="fc bfc" id="L432" title="All 2 branches covered.">            if (!used.add(p.color())) {</span>
+<span class="fc" id="L433">                return &quot;Each player must choose a different colour.&quot;;</span>
             }
-<span class="fc" id="L421">        }</span>
-<span class="fc bfc" id="L422" title="All 2 branches covered.">        if (list.stream().allMatch(Game.PlayerSpec::computer)) {</span>
-<span class="fc" id="L423">            return &quot;At least one player must be a person.&quot;;</span>
+<span class="fc" id="L435">        }</span>
+<span class="fc bfc" id="L436" title="All 2 branches covered.">        if (list.stream().allMatch(Game.PlayerSpec::computer)) {</span>
+<span class="fc" id="L437">            return &quot;At least one player must be a person.&quot;;</span>
         }
-<span class="pc bpc" id="L425" title="1 of 2 branches missed.">        return actions == null ? null : actions.bankProblem();</span>
+<span class="pc bpc" id="L439" title="1 of 2 branches missed.">        return actions == null ? null : actions.bankProblem();</span>
     }
 
     /** Checks the setup again, e.g. after the question bank was changed in Question management. */
     public void refreshStart() {
-<span class="fc" id="L430">        updateStart();</span>
-<span class="fc" id="L431">    }</span>
+<span class="fc" id="L444">        updateStart();</span>
+<span class="fc" id="L445">    }</span>
 
     /** Restores the previous setup (used by &quot;Play again&quot;). */
     public void prefill(Difficulty difficulty, AiLevel computerLevel, List&lt;Game.PlayerSpec&gt; players) {
-<span class="nc" id="L435">        levels[difficulty.ordinal()].setSelected(true);</span>
-<span class="nc" id="L436">        aiLevel.setSelectedItem(computerLevel);</span>
-<span class="nc" id="L437">        count.setSelectedItem(players.size());</span>
-<span class="nc bnc" id="L438" title="All 2 branches missed.">        for (int i = 0; i &lt; players.size(); i++) {</span>
-<span class="nc" id="L439">            names[i].setText(players.get(i).name());</span>
-<span class="nc" id="L440">            colors.get(i).setSelectedItem(players.get(i).color());</span>
-<span class="nc" id="L441">            computer[i].setSelected(players.get(i).computer());</span>
-<span class="nc bnc" id="L442" title="All 2 branches missed.">            names[i].setEditable(!players.get(i).computer());</span>
+<span class="nc" id="L449">        levels[difficulty.ordinal()].setSelected(true);</span>
+<span class="nc" id="L450">        aiLevel.setSelectedItem(computerLevel);</span>
+<span class="nc" id="L451">        count.setSelectedItem(players.size());</span>
+<span class="nc bnc" id="L452" title="All 2 branches missed.">        for (int i = 0; i &lt; players.size(); i++) {</span>
+<span class="nc" id="L453">            names[i].setText(players.get(i).name());</span>
+<span class="nc" id="L454">            colors.get(i).setSelectedItem(players.get(i).color());</span>
+<span class="nc" id="L455">            computer[i].setSelected(players.get(i).computer());</span>
+<span class="nc bnc" id="L456" title="All 2 branches missed.">            names[i].setEditable(!players.get(i).computer());</span>
         }
-<span class="nc" id="L444">        updateRows();</span>
-<span class="nc" id="L445">    }</span>
+<span class="nc" id="L458">        updateRows();</span>
+<span class="nc" id="L459">        updateStart();</span>
+<span class="nc" id="L460">    }</span>
 
     /** Shows the colour name with a coloured square. */
     private static final class ColorRenderer extends DefaultListCellRenderer {
@@ -451,30 +466,30 @@ public final class SetupPanel extends JPanel {
         @Override
         public Component getListCellRendererComponent(JList&lt;?&gt; list, Object value, int index, boolean selected,
                                                       boolean focus) {
-<span class="fc" id="L454">            JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);</span>
-<span class="pc bpc" id="L455" title="1 of 2 branches missed.">            if (value instanceof PlayerColor pc) {</span>
-<span class="fc" id="L456">                l.setText(pc.displayName());</span>
-<span class="fc" id="L457">                l.setIcon(new javax.swing.Icon() {</span>
+<span class="fc" id="L469">            JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);</span>
+<span class="pc bpc" id="L470" title="1 of 2 branches missed.">            if (value instanceof PlayerColor pc) {</span>
+<span class="fc" id="L471">                l.setText(pc.displayName());</span>
+<span class="fc" id="L472">                l.setIcon(new javax.swing.Icon() {</span>
                     @Override
                     public void paintIcon(Component c, java.awt.Graphics g, int x, int y) {
-<span class="fc" id="L460">                        g.setColor(Theme.color(pc));</span>
-<span class="fc" id="L461">                        g.fillRoundRect(x, y, 14, 14, 4, 4);</span>
-<span class="fc" id="L462">                        g.setColor(Color.DARK_GRAY);</span>
-<span class="fc" id="L463">                        g.drawRoundRect(x, y, 14, 14, 4, 4);</span>
-<span class="fc" id="L464">                    }</span>
+<span class="fc" id="L475">                        g.setColor(Theme.color(pc));</span>
+<span class="fc" id="L476">                        g.fillRoundRect(x, y, 14, 14, 4, 4);</span>
+<span class="fc" id="L477">                        g.setColor(Color.DARK_GRAY);</span>
+<span class="fc" id="L478">                        g.drawRoundRect(x, y, 14, 14, 4, 4);</span>
+<span class="fc" id="L479">                    }</span>
 
                     @Override
                     public int getIconWidth() {
-<span class="fc" id="L468">                        return 16;</span>
+<span class="fc" id="L483">                        return 16;</span>
                     }
 
                     @Override
                     public int getIconHeight() {
-<span class="fc" id="L473">                        return 15;</span>
+<span class="fc" id="L488">                        return 15;</span>
                     }
                 });
             }
-<span class="fc" id="L477">            return l;</span>
+<span class="fc" id="L492">            return l;</span>
         }
     }
 
@@ -482,25 +497,25 @@ public final class SetupPanel extends JPanel {
     static final class MaxLength extends DocumentFilter {
         private final int max;
 
-<span class="fc" id="L485">        MaxLength(int max) {</span>
-<span class="fc" id="L486">            this.max = max;</span>
-<span class="fc" id="L487">        }</span>
+<span class="fc" id="L500">        MaxLength(int max) {</span>
+<span class="fc" id="L501">            this.max = max;</span>
+<span class="fc" id="L502">        }</span>
 
         @Override
         public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr) throws BadLocationException {
-<span class="nc" id="L491">            replace(fb, offset, 0, text, attr);</span>
-<span class="nc" id="L492">        }</span>
+<span class="nc" id="L506">            replace(fb, offset, 0, text, attr);</span>
+<span class="nc" id="L507">        }</span>
 
         @Override
         public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
                 throws BadLocationException {
-<span class="pc bpc" id="L497" title="1 of 2 branches missed.">            String t = text == null ? &quot;&quot; : text;</span>
-<span class="fc" id="L498">            int allowed = max - (fb.getDocument().getLength() - length);</span>
-<span class="pc bpc" id="L499" title="1 of 2 branches missed.">            if (allowed &lt;= 0) {</span>
-<span class="nc" id="L500">                return;</span>
+<span class="pc bpc" id="L512" title="1 of 2 branches missed.">            String t = text == null ? &quot;&quot; : text;</span>
+<span class="fc" id="L513">            int allowed = max - (fb.getDocument().getLength() - length);</span>
+<span class="pc bpc" id="L514" title="1 of 2 branches missed.">            if (allowed &lt;= 0) {</span>
+<span class="nc" id="L515">                return;</span>
             }
-<span class="fc bfc" id="L502" title="All 2 branches covered.">            super.replace(fb, offset, length, t.length() &gt; allowed ? t.substring(0, allowed) : t, attrs);</span>
-<span class="fc" id="L503">        }</span>
+<span class="fc bfc" id="L517" title="All 2 branches covered.">            super.replace(fb, offset, length, t.length() &gt; allowed ? t.substring(0, allowed) : t, attrs);</span>
+<span class="fc" id="L518">        }</span>
     }
 }
 

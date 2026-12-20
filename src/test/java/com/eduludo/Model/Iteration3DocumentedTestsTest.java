@@ -23,9 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static com.eduludo.Observed.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static com.eduludo.Observed.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -307,5 +307,59 @@ class Iteration3DocumentedTestsTest {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new Question(1,
                 QuestionLevel.EASY, "Testing", "x".repeat(1001), List.of("a", "b", "c", "d"), 0));
         assertEquals("The question text can have at most 1000 characters", e.getMessage());
+    }
+
+    // ------------------------------------------------------------------ the other classes of BB-M2, BB-A2, BB-K2
+
+    @Test
+    @DisplayName("BB-M2 EC1, EC2, EC4: no miss plays normally, one miss skips one turn, a negative count is refused")
+    void bbM2OtherClasses() {
+        Game g = Game.builder().board(BoardFactory.createLayout(Difficulty.EASY))
+                .normalDie(new ScriptedDice(6, "Normal").then(2, 2, 2, 2)).clock(() -> 0L)
+                .addPlayer("Red", PlayerColor.RED, false).addPlayer("Green", PlayerColor.GREEN, false).build();
+        Player red = g.players().get(0);
+        Player green = g.players().get(1);
+        g.roll();                                   // EC1: Red has 0 turns to miss, so Green is next
+        assertEquals(green, g.currentPlayer());
+        g.surpriseLoseNextTurn(red);                // EC2: one turn to miss
+        g.roll();                                   // Green
+        assertEquals(green, g.currentPlayer(), "Red's turn is skipped once");
+        g.roll();
+        assertEquals(red, g.currentPlayer(), "then Red plays again");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,   // EC4
+                () -> new GameSnapshot.PlayerState("Red", PlayerColor.RED, false, false, List.of(-1, -1, -1, -1), -1));
+        assertEquals("Turns to miss cannot be negative", e.getMessage());
+    }
+
+    @Test
+    @DisplayName("BB-A2 EC1, EC3, EC4, EC5: same name one player, other names two players, damaged rows skipped")
+    void bbA2OtherClasses() throws Exception {
+        List<PlayerStandingsReport.Row> rows = new PlayerStandingsReport(null).build(List.of(
+                game(Difficulty.EASY, "dana", "Omar"), game(Difficulty.EASY, "dana", "Kasem")));
+        assertEquals(3, rows.size(), "EC1 dana twice is one player; EC3 Omar and Kasem are two more");
+        assertEquals(2, rows.stream().filter(r -> r.player().equals("dana")).findFirst().orElseThrow().games());
+        Path file = history("1,easy,01/12/2026;10:00:00,dana,Omar,,,00:05:00",       // EC4 readable
+                "2,easy,not-a-date,dana,Omar,,,00:05:00");                          // EC5 damaged
+        CsvHistoryRepository repo = new CsvHistoryRepository(file);
+        assertEquals(1, repo.findAll().size(), "the readable row is counted");
+        assertEquals(1, repo.skippedRows(), "the damaged row is skipped and counted");
+    }
+
+    @Test
+    @DisplayName("BB-K2 EC1, EC4, EC6, EC8, EC10: empty text, empty or long answer, equal answers and empty topic are refused")
+    void bbK2OtherClasses() throws Exception {
+        assertEquals("Question text must not be empty", assertThrows(IllegalArgumentException.class,
+                () -> new Question(1, QuestionLevel.EASY, "Testing", "", List.of("a", "b", "c", "d"), 0)).getMessage());
+        assertEquals("Answers must not be empty", assertThrows(IllegalArgumentException.class,
+                () -> new Question(1, QuestionLevel.EASY, "Testing", "Q?", List.of("", "b", "c", "d"), 0)).getMessage());
+        assertEquals("An answer can have at most 300 characters", assertThrows(IllegalArgumentException.class,
+                () -> new Question(1, QuestionLevel.EASY, "Testing", "Q?", List.of("a".repeat(301), "b", "c", "d"), 0))
+                .getMessage());
+        assertEquals("The 4 answers must be different from each other", assertThrows(IllegalArgumentException.class,
+                () -> new Question(1, QuestionLevel.EASY, "Testing", "Q?", List.of("a", "A", "c", "d"), 0)).getMessage());
+        Bank bank = new Bank(10, 10, 10);
+        assertEquals("Topic must not be empty", assertThrows(IllegalArgumentException.class,
+                () -> bank.service.add(bank.session, new Question(0, QuestionLevel.EASY, "", "Q?",
+                        List.of("a", "b", "c", "d"), 0))).getMessage());
     }
 }

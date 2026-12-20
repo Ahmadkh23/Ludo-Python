@@ -25,7 +25,7 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-3.7 | Current player shown; Roll only for the current human | ✅ | Iteration1CasesTest case 7 |
 | FR-4.1–4.5 | Highlight legal tokens, capture, Double Block, stop before block, entering | ✅ | GameRulesTest, ReviewRegressionTest. Since Iteration 3 the stop before a block is offered next to the full moves of other tokens (aBlockedTokenCanStopBeforeTheBlockNextToAFullMove) |
 | FR-4.6 | Moves animated at 4–8 squares per second, effects finish before next roll | ✅ | Since Iteration 3 one square per 150 ms (6.7 squares/s; it was 20/s), drawn smoothly at 60 fps; `GameController.next` waits for the animation (piecesWalkAtFourToEightSquaresPerSecond) |
-| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 342 JUnit tests |
+| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 347 JUnit tests |
 
 ## Iteration 2 (Exercise 5: 16 Nov–6 Dec; SDP plan 23 Nov–13 Dec): full rules, questions, surprises, save/resume, history CSV, JUnit ≥ 80 % — ✅ delivered; the gaps were closed in Iteration 3
 
@@ -44,7 +44,7 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-9.1–9.3 | One record per finished game, exact header, next gameID | ⚠️ | PersistenceTest, CsvHistoryBranchTest. A new file is started from the lecturer's course CSV (exact header + one sample game) instead of the header alone (team decision, Iteration 1 defect D3); Statistics leaves the sample game out |
 | FR-9.4–9.5 | Write failure → Retry / keep in `history_pending.csv` | ✅ | `Dialogs.retryHistory`, `PendingHistoryRepository`, no duplicates (Iteration 3, PendingHistoryRepositoryTest) |
 | FR-11.1–11.2 | Save only while waiting for a roll; exact resume | ✅ | GameSnapshotTest |
-| FR-11.3 | At least 10 saves, newest first, delete with confirmation | ✅ | `SaveFolder` (one file per game); the list is shown for one save too; a damaged save is shown as "Cannot be loaded" and kept unchanged (Iteration 3, SavedGamesListTest, DialogDisplayCheck) |
+| FR-11.3 | At least 10 saves, newest first, delete with confirmation | ✅ | `SaveFolder` (one file per game); the list is shown for one save too; a damaged save is shown as "Cannot be loaded" and kept unchanged; the list is ordered by the last save, so a re-saved game is first (Iteration 3, SavedGamesListTest, DialogDisplayCheck) |
 | FR-11.4 | Save deleted when the resumed game is recorded | ✅ | AppControllerTest; kept when the result could be neither written nor kept for later (Iteration 3) |
 | NFR-06 | Every write via a temporary file | ✅ | `history.csv` too since Iteration 3 (fault-injection test anInterruptedWriteLeavesTheOldFileWhole); `history_pending.csv` is rewritten through a temporary file and one move. Only the append-only `error.log` is written directly |
 | NFR-10 | Rule logic ≥ 80 % line coverage | ✅ | Iteration 3: see `test-results/iteration3-coverage.txt` (93.9% of lines, 90.5% of branches; Iteration 2: 95.6 %) |
@@ -61,8 +61,8 @@ Evidence: all JUnit tests pass (`test-results/iteration3-junit-tests.txt`), Swin
 | Exercise 6 | 8 white-box + 8 black-box tests, 4 unit-test classes of ≥ 10 tests | ✅ | `docs/iteration3/python_tests_3iteration.pdf`; Iteration3DocumentedTestsTest (16); GameSnapshotTest (12), StatisticsReportTest (11), CsvHistoryBranchTest (11), SqliteQuestionRepositoryTest (14) |
 | Exercise 6 | Report and Scrum report continued | ✅ | `docs/iteration3/python_report_3iteration.pdf`, `python_scrumReport_3iteration.xlsx` |
 | FR-7.1 | Computer plays its turn alone, 0.5–1.5 s pause | ✅ | Since Iteration 1 |
-| FR-1.5, FR-7.2–7.5, FR-5.8 | AI level Easy / Medium / Hard, 50 / 70 / 90 % correct answers, Hard wins ≥ 60 % of 200 games | ✅ | `AiLevel`, `ComputerPlayer`; AiLevelTest, ComputerPlayerTest; measured 182 / 200 = 91 % |
-| FR-10.1, 10.3 | Admin login, 5 wrong → 60 s lock | ✅ | SecurityTest |
+| FR-1.5, FR-7.2–7.5, FR-5.8 | AI level Easy / Medium / Hard, 50 / 70 / 90 % correct answers, Hard wins ≥ 60 % of 200 games | ✅ | `AiLevel`, `ComputerPlayer`; the level box is enabled only with a computer seat; AiLevelTest, ComputerPlayerTest, Iteration3ViewTest; measured 182 / 200 = 91 % |
+| FR-10.1, 10.3 | Admin login, 5 wrong → 60 s lock | ✅ | SecurityTest; a wrong current password in Change password counts toward the same lockout (wrongCurrentPasswordsCountTowardTheLockout) |
 | FR-10.2 | Password 8–64 characters | ✅ | AdminRulesIteration3Test (7, 8, 64, 65) |
 | FR-10.3 | Session ends after 5 min without activity | ✅ | Sliding 5-minute idle timeout (15-minute safety cap); the wizard closes itself and hides the answers without a click (`AdminController.checkIdle`, afterFiveIdleMinutesTheWizardClosesWithoutAClick) |
 | FR-10.4 | Level, topic, text 1–1,000 chars, answers 1–300 and all different; invalid fields marked | ✅ | `Question` limits, topic required (`QuestionService`), red border on invalid fields in the editor; AdminRulesIteration3Test, aNewQuestionNeedsATopic |

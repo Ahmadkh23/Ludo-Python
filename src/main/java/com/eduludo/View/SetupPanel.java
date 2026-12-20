@@ -327,6 +327,20 @@ public final class SetupPanel extends JPanel {
         start.setEnabled(problem == null);
         start.setToolTipText(problem);
         error.setText(problem == null ? " " : problem);
+        updateAiLevel();
+    }
+
+    /** The computer level only matters when at least one playing seat is a computer. */
+    private void updateAiLevel() {
+        int n = (Integer) count.getSelectedItem();
+        boolean anyComputer = false;
+        for (int i = 0; i < n; i++) {
+            anyComputer |= computer[i].isSelected();
+        }
+        aiLevel.setEnabled(anyComputer);
+        aiLevel.setToolTipText(anyComputer
+                ? "Easy: random moves, 50% correct answers. Medium: simple priorities, 70%. Hard: scores every move, 90%."
+                : "Tick AI for a seat to choose how strong the computer plays.");
     }
 
     @Override
@@ -442,6 +456,7 @@ public final class SetupPanel extends JPanel {
             names[i].setEditable(!players.get(i).computer());
         }
         updateRows();
+        updateStart();
     }
 
     /** Shows the colour name with a coloured square. */

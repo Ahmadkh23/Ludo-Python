@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.LongSupplier;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static com.eduludo.Observed.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static com.eduludo.Observed.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Iteration 2, F1: save and resume (Memento pattern) - Game is the originator, GameSnapshot the memento. */

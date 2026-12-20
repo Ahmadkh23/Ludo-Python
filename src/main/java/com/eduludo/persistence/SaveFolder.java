@@ -15,8 +15,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Saved games as JSON files in the {@code saves} folder ({@code save-<yyyyMMdd-HHmmss-SSS>.json}), newest first
- * (SRS FR-11.3). Saves are never removed automatically: only when the player deletes one after confirming, or
+ * Saved games as JSON files in the {@code saves} folder ({@code save-<yyyyMMdd-HHmmss-SSS>.json}), the most
+ * recently saved first (SRS FR-11.3). Saves are never removed automatically: only when the player deletes one after confirming, or
  * when a resumed game ends (FR-11.4). The single {@code saved-game.json} of Iteration 2 is moved in on first use.
  */
 public final class SaveFolder implements SaveSlots {
@@ -48,7 +48,9 @@ public final class SaveFolder implements SaveSlots {
         } catch (IOException e) {
             throw new UncheckedIOException("The saved games could not be listed", e);
         }
-        files.sort(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed()); // newest first
+        // Newest first by the time of the last save, so a resumed game that is saved again moves to the top;
+        // the file name (the time of the first save) breaks ties.
+        files.sort(Comparator.comparing(SaveFolder::lastSaved).thenComparing(p -> p.getFileName().toString()).reversed());
         List<Entry> entries = new ArrayList<>();
         for (Path p : files) {
             String id = p.getFileName().toString();
@@ -100,6 +102,14 @@ public final class SaveFolder implements SaveSlots {
                 }
             }
         };
+    }
+
+    private static long lastSaved(Path p) {
+        try {
+            return Files.getLastModifiedTime(p).toMillis();
+        } catch (IOException e) {
+            return 0;
+        }
     }
 
     private Path uniqueFile(LocalDateTime when) {

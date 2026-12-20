@@ -12,9 +12,9 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static com.eduludo.Observed.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static com.eduludo.Observed.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**

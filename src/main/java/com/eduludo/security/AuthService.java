@@ -214,7 +214,22 @@ public final class AuthService {
         byte[] hash = Base64.getDecoder().decode(p.getProperty("hash"));
         int iters = Integer.parseInt(p.getProperty("iterations"));
         if (!PasswordHasher.verify(currentPassword, salt, iters, hash)) {
-            throw new SecurityException("The current password is wrong");
+            // A wrong current password counts toward the same lockout as a wrong login (SRS FR-10.1).
+            int failedAttempts = Integer.parseInt(p.getProperty("failedAttempts", "0")) + 1;
+            if (failedAttempts >= MAX_ATTEMPTS) {
+                p.setProperty("failedAttempts", "0");
+                p.setProperty("lockedUntil", Long.toString(clock.instant().plus(LOCKOUT).toEpochMilli()));
+                save(p);
+                logout(session);
+                throw new SecurityException("The current password is wrong. You were logged out and login is locked for "
+                        + LOCKOUT.toSeconds() + " seconds.");
+            }
+            p.setProperty("failedAttempts", Integer.toString(failedAttempts));
+            save(p);
+            throw new SecurityException("The current password is wrong (" + (MAX_ATTEMPTS - failedAttempts) + " attempts left).");
+        }
+        if (p.getProperty("failedAttempts") != null) {
+            p.remove("failedAttempts");
         }
         String problem = validateNewPassword(newPassword);
         if (problem != null) {

@@ -16,6 +16,7 @@ SRC = os.path.join(ROOT, "src", "main", "java", "com", "eduludo")
 TEST = os.path.join(ROOT, "src", "test", "java", "com", "eduludo")
 XML = os.path.join(ROOT, "build", "test-reports", "TEST-junit-jupiter.xml")
 OUT = os.path.join(os.path.dirname(__file__), "tests.html")
+OBSERVED = os.path.join(ROOT, "build", "observed-values.tsv")
 
 MOHAMAD, AHMAD, OMAR, KASEM = "Mohamad Amara", "Ahmad Khawalid", "Omar Ahmad", "Kasem Hilf"
 
@@ -322,8 +323,12 @@ BB = [
                    "EC4: below 0 (invalid – refused when a save is loaded)")],
          case=("Easy board; Red (RED) and Green (GREEN), every token in its castle; the normal die gives 2, 2, 2, 2. "
                "Red rolls 2 (no move), then Red gets the surprise twice; Green rolls 2, 2, 2",
-               "Green plays 3 times in a row, then it is Red's turn again", "2 turns to miss → EC3"),
-         junit="Iteration3DocumentedTestsTest.bbM2; Iteration3RulesTest"),
+               "Green plays 3 times in a row, then it is Red's turn again",
+               "2 turns to miss → EC3. The other classes have their own inputs in "
+               "<code>bbM2OtherClasses</code>: EC1 (Red rolls 2 with 0 turns to miss → Green is next), EC2 (one "
+               "surprise → Green plays twice, then Red) and EC4 (a saved seat with −1 turns to miss → \"Turns to miss "
+               "cannot be negative\")"),
+         junit="Iteration3DocumentedTestsTest.bbM2; Iteration3DocumentedTestsTest.bbM2OtherClasses; Iteration3RulesTest"),
     dict(id="BB-A1", dev=AHMAD, req="FR-8.5",
          text="The History screen shall list every stored game, newest first, with gameID, difficulty, date and "
               "time, places and duration, and allow filtering by difficulty and player name. Priority 3 – High: "
@@ -348,8 +353,11 @@ BB = [
                    "EC3: different names (valid – two players)"),
                   ("History row", "EC4: readable (valid – counted)", "EC5: damaged (invalid – skipped and counted)")],
          case=("2 games, each EASY, 01/12/2026 10:00, 300 s: [1. dana, 2. Omar], [1. Omar, 2. DANA]",
-               "2 rows; dana: 2 games, 1 win, 50%, average place 1.5", "dana / DANA → EC2"),
-         junit="Iteration3DocumentedTestsTest.bbA2; StatisticsReportTest JU-A-08"),
+               "2 rows; dana: 2 games, 1 win, 50%, average place 1.5",
+               "dana / DANA → EC2; both rows readable → EC4. The other classes have their own inputs in "
+               "<code>bbA2OtherClasses</code>: EC1 and EC3 ([1. dana, 2. Omar], [1. dana, 2. Kasem] → 3 rows, dana "
+               "2 games) and EC5 (a row with the date <code>not-a-date</code> → 1 game read, 1 row skipped)"),
+         junit="Iteration3DocumentedTestsTest.bbA2; Iteration3DocumentedTestsTest.bbA2OtherClasses; StatisticsReportTest JU-A-08"),
     dict(id="BB-O1", dev=OMAR, req="FR-9.3",
          text="gameID shall be one more than the largest gameID in the file (1 for an empty file), assigned at the "
               "moment the record is appended. Priority 3 – High: Unique game IDs.",
@@ -405,8 +413,13 @@ BB = [
          case=("level EASY, topic <code>Testing</code>, text = 1,001 times <code>x</code> "
                "(<code>\"x\".repeat(1001)</code>), answers <code>a</code>, <code>b</code>, <code>c</code>, "
                "<code>d</code>, correct = a", "refused: \"The question text can have at most 1000 "
-               "characters\"", "text → EC3; answers → EC5 and EC7; topic → EC9"),
-         junit="Iteration3DocumentedTestsTest.bbK2; AdminRulesIteration3Test"),
+               "characters\"",
+               "text → EC3; answers → EC5 and EC7; topic → EC9. The other classes have their own inputs in "
+               "<code>bbK2OtherClasses</code>: EC1 (empty text), EC4 (an empty answer), EC6 (an answer of 301 "
+               "characters), EC8 (answers <code>a</code> and <code>A</code>) and EC10 (empty topic, added by the "
+               "admin) – each refused with its own message; EC2 and EC5 at the limits (1,000 and 300) in "
+               "<code>AdminRulesIteration3Test.questionLengthLimits</code>"),
+         junit="Iteration3DocumentedTestsTest.bbK2; Iteration3DocumentedTestsTest.bbK2OtherClasses; AdminRulesIteration3Test"),
 ]
 
 # ------------------------------------------------------------------ unit-test classes (part c)
@@ -429,7 +442,8 @@ UNIT = [
         "11": "player 3 still has 2 turns to miss; player 1 has 0",
         "12": "play time −1, one player, three tokens → IllegalArgumentException each"}),
     (AHMAD, "service/stats/StatisticsReportTest.java",
-     "Statistics reports: the abstract class StatisticsReport and its 3 report classes (Template Method)", "JU-A", {
+     "Statistics reports: the abstract class StatisticsReport, its 3 report classes (Template Method) and "
+     "StatisticsService, which builds the overview from them (JU-A-05, 06 and 09 test StatisticsService)", "JU-A", {
         "01": "order Alice, Bob, Carol, Dan; Alice: 4 games, 2 wins, 50%, place 1.5, fastest win 600 s; Dan: "
               "0 wins, fastest −1",
         "02": "easy only: Alice, Bob, Carol; a level with no games: no rows",
@@ -492,6 +506,32 @@ IT2_TESTS = set(re.findall(r"(\w+)\(\) ✔", open(os.path.join(ROOT, "test-resul
                                                       encoding="utf-8").read()))
 
 
+def observed():
+    """(test class, method) -> the values the code returned in the last build, in order (see Observed.java)."""
+    out = {}
+    if os.path.exists(OBSERVED):
+        for line in open(OBSERVED, encoding="utf-8"):
+            parts = line.rstrip("\n").split("\t", 2)
+            if len(parts) == 3:
+                out.setdefault((parts[0], parts[1]), []).append(parts[2])
+    return out
+
+
+def shown(values, limit=230):
+    """The observed values of one test, shortened for the table."""
+    if not values:
+        return ""
+    distinct = []
+    for v in values:
+        v = v if len(v) <= 90 else v[:87] + "…"
+        if v not in distinct:
+            distinct.append(v)
+    text = "; ".join(distinct)
+    if len(text) > limit:
+        text = text[:limit - 1] + "…"
+    return text + f" <span class=\"small\">({len(values)} value{'s' if len(values) != 1 else ''} checked)</span>"
+
+
 def unit_rows(rel, prefix):
     """(id, description, method) of every test in the class, in source order."""
     text = open(os.path.join(TEST, *rel.split("/")), encoding="utf-8").read()
@@ -530,8 +570,23 @@ table.unit td { font-size: 8.8pt; }
 """
 
 
+def actual_of(t, res, obs):
+    """What the automated test case observed in the last build."""
+    key = t["junit"].split(" ")[0].split(";")[0]
+    cls, method = key.split(".")
+    ok, msg = res.get(key, (None, ""))
+    if ok is None:
+        return "not run"
+    if not ok:
+        return '<span class="fail">' + esc(msg) + "</span>"
+    values = shown(obs.get((cls, method), []))
+    return (values + " — equal to the expected output") if values else ("as expected (the test checks it with "
+                                                                         "assertTrue/assertFalse, which return no value)")
+
+
 def main():
     res = results()
+    obs = observed()
     p = ['<!doctype html><html lang="en"><head><meta charset="utf-8"><title>EduLudo Iteration 3 Tests</title>',
          f"<style>{CSS}</style></head><body>",
          "<h1>EduLudo — Iteration 3 Tests Document</h1>",
@@ -582,6 +637,7 @@ def main():
                  f"(not covered: {not_covered(t['edges'])})</td></tr>"
                  f"<tr><td class=\"k\">Test case – input</td><td>{t['case'][0]}</td></tr>"
                  f"<tr><td class=\"k\">Expected output</td><td>{t['case'][1]}</td></tr>"
+                 f"<tr><td class=\"k\">Actual output (last build)</td><td>{actual_of(t, res, obs)}</td></tr>"
                  f"<tr><td class=\"k\">Path (nodes)</td><td>{t['case'][2]}</td></tr>"
                  f"<tr><td class=\"k\">Automated as</td><td><code>{esc(t['junit'])}</code>{status}</td></tr>"
                  f"<tr><td class=\"k\">Developer</td><td>{t['dev']}</td></tr></table></div>")
@@ -601,6 +657,7 @@ def main():
                  f"{classes}</table></td></tr>"
                  f"<tr><td class=\"k\">Test case – input</td><td>{t['case'][0]}</td></tr>"
                  f"<tr><td class=\"k\">Expected output</td><td>{t['case'][1]}</td></tr>"
+                 f"<tr><td class=\"k\">Actual output (last build)</td><td>{actual_of(t, res, obs)}</td></tr>"
                  f"<tr><td class=\"k\">Class of each input</td><td>{t['case'][2]}</td></tr>"
                  f"<tr><td class=\"k\">Automated as</td><td><code>{esc(t['junit'])}</code>{status}</td></tr>"
                  f"<tr><td class=\"k\">Developer</td><td>{t['dev']}</td></tr></table></div>")
@@ -610,8 +667,10 @@ def main():
              "the assertions of the test require. Tests marked <i>new in Iteration 3</i> were written in this iteration; "
              "the others were already in the class in Iteration 2 and were kept, as regression tests, because the "
              "class was extended. The actual value is what the code returned in the last build: "
-             "JUnit compares the two, so a passing test means they are equal, and a failing test shows JUnit's "
-             "message instead.</p>")
+             "each <code>assertEquals</code> and <code>assertThrows</code> of these classes also writes the value it "
+             "received to <code>build/observed-values.tsv</code> (helper <code>src/test/java/com/eduludo/Observed.java</code>), "
+             "and this column lists those values as they were observed (the number of checked values is in brackets). "
+             "A failing test shows JUnit's message instead.</p>")
     for dev, rel, what, prefix, expected in UNIT:
         rows = unit_rows(rel, prefix)
         cls = rel.split("/")[-1][:-5]
@@ -623,7 +682,13 @@ def main():
         for tid, desc, method in rows:
             ok, msg = res.get(f"{cls}.{method}", (None, ""))
             exp = expected.get(tid.split("-")[-1], "")
-            actual = (esc(exp) if ok else (esc(msg) if ok is not None else "not run"))
+            values = shown(obs.get((cls, method), []))
+            if ok is None:
+                actual = "not run"
+            elif not ok:
+                actual = esc(msg)
+            else:
+                actual = values or "the expected result (checked with assertTrue/assertFalse, no value to show)"
             result = '<span class="pass">Pass</span>' if ok else ('<span class="fail">Fail</span>' if ok is not None
                                                                   else "–")
             new = "" if method in IT2_TESTS else ' <span class="newtag">new in Iteration 3</span>'

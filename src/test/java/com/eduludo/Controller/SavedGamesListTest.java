@@ -82,6 +82,25 @@ class SavedGamesListTest {
     }
 
     @Test
+    @DisplayName("FR-11.3 a game that is saved again moves to the top of the list")
+    void aGameSavedAgainMovesToTheTop() throws Exception {
+        saveNewGame("Older");
+        saveNewGame("Newer");
+        List<SaveSlots.Entry> before = folder.list();
+        String olderId = before.get(1).id();
+        // Both saves are an hour old, the older one a minute older.
+        Path saves = dir.resolve("saves");
+        long now = System.currentTimeMillis();
+        Files.setLastModifiedTime(saves.resolve(olderId), java.nio.file.attribute.FileTime.fromMillis(now - 3_660_000));
+        Files.setLastModifiedTime(saves.resolve(before.get(0).id()), java.nio.file.attribute.FileTime.fromMillis(now - 3_600_000));
+        assertEquals("Newer", folder.list().get(0).snapshot().orElseThrow().players().get(0).name());
+        folder.slot(olderId).save(game("Older").createSnapshot());   // the resumed game is saved again
+        List<SaveSlots.Entry> after = folder.list();
+        assertEquals(olderId, after.get(0).id(), "the save made last is first");
+        assertEquals(2, after.size(), "saving again does not add a save");
+    }
+
+    @Test
     @DisplayName("FR-11.3 the player picks a save from the list and it is resumed")
     void thePlayerPicksASaveFromTheList() {
         saveNewGame("Old");

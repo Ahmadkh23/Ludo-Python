@@ -96,7 +96,7 @@ The test documentation (white-box, black-box and unit tests) is in <code>python_
 
 <div class="box"><b>Results of the final Iteration 3 build:</b>
 <ul>
-  <li><b>342 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
+  <li><b>347 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
   <li>JaCoCo line coverage is <b>93.9%</b> of the model, services, persistence and security code (NFR-10 target 80%;
   branches 90.6%), and 79.6% of all code.</li>
   <li>Every SRS performance target was measured 10 times and met (section 5): NFR-01 by starting the final JAR,
@@ -294,7 +294,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <figure><img src="img/results-kept-for-later.png" style="max-width:60%"><figcaption>The results screen says what happened to the result (here: kept for later)</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (342, all passing)</h3>
+<h3>Automated tests: JUnit 5 (347, all passing)</h3>
 <p>All tests run in every build. If one fails, <code>build.bat</code> stops and keeps the old JAR. The output is in <code>test-results/iteration3-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
@@ -313,10 +313,10 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
   <tr><td>Model</td><td>98.5% (931/945)</td><td>93.9% (512/545)</td><td>service</td><td>99.1% (110/111)</td><td>91.1% (51/56)</td></tr>
   <tr><td>Model.ai</td><td>97.3% (73/75)</td><td>98.0% (48/49)</td><td>service.command</td><td>100.0% (66/66)</td><td>100.0% (20/20)</td></tr>
   <tr><td>Model.dice</td><td>100.0% (20/20)</td><td>100.0% (12/12)</td><td>service.stats</td><td>99.2% (118/119)</td><td>90.0% (45/50)</td></tr>
-  <tr><td>persistence</td><td>87.9% (819/932)</td><td>85.5% (343/401)</td><td>View (Swing screens)</td><td>71.5% (2746/3840)</td><td>55.0% (636/1157)</td></tr>
-  <tr><td>security</td><td>90.7% (204/225)</td><td>84.2% (64/76)</td><td>Controller</td><td>75.3% (374/497)</td><td>61.8% (118/191)</td></tr>
+  <tr><td>persistence</td><td>87.7% (820/935)</td><td>85.5% (343/401)</td><td>View (Swing screens)</td><td>71.6% (2758/3851)</td><td>55.0% (638/1161)</td></tr>
+  <tr><td>security</td><td>91.1% (216/237)</td><td>85.0% (68/80)</td><td>Controller</td><td>75.3% (374/497)</td><td>61.8% (118/191)</td></tr>
   <tr><td>App (entry point)</td><td>40.0% (26/65)</td><td>44.4% (8/18)</td><td></td><td></td><td></td></tr>
-  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.6% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.6% of lines (5487/6895), 72.1% of branches</b></td></tr>
+  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.6% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.6% of lines (5512/6921), 72.1% of branches</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together. The HTML report is <code>test-results/coverage-html/index.html</code>.</p>
 
@@ -386,7 +386,7 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
 <p class="small">The raw values are in <code>test-results/iteration3-measurements.txt</code>. NFR-01 was measured on the final JAR. NFR-02, NFR-03 and NFR-04 were measured by the program <code>PerformanceCheck</code> (in the test sources) on the same compiled classes: NFR-02 and NFR-03 run the game model without the window (the drawing is not included), and NFR-04 fills the real History screen and computes all Statistics reports (the Statistics screen itself is not drawn). Computer: Windows 11, Java 21.0.11, SSD.</p>
 
 <h3>Executed test cases (Iterations 1, 2 and 3)</h3>
-<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–55 are new in Iteration 3.
+<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–58 are new in Iteration 3.
 The “JUnit test” column names the test that checks the case in every build.</p>
 <table class="cases">
   <colgroup><col style="width:4%"><col style="width:28%"><col style="width:28%"><col style="width:30%"><col style="width:10%"></colgroup>
@@ -446,6 +446,9 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>53</td><td>A bank with 15 easy, 15 medium, 5 hard questions; open New game</td><td>Start disabled: “The question bank needs at least 30 questions and 10 per level (now 35; Hard: 5)…”</td><td class="small">aBankThatIsTooSmallIsReportedBeforeAGameStarts; startIsDisabledWhileTheBankIsTooSmall</td><td class="pass">Pass</td></tr>
   <tr><td>54</td><td>Main menu → Player profiles</td><td>The profile manager opens</td><td class="small">theMainMenuOpensTheProfiles</td><td class="pass">Pass</td></tr>
   <tr><td>55</td><td>A history row with the duration 9223372036854775807:00:00</td><td>The row is skipped and counted; the other games are read</td><td class="small">CsvHistoryBranchTest JU-O-02 (14 damaged rows)</td><td class="pass">Pass</td></tr>
+  <tr><td>56</td><td>Question management → Change password; type a wrong current password 5 times</td><td>“4 attempts left” … then “You were logged out and login is locked for 60 seconds”</td><td class="small">wrongCurrentPasswordsCountTowardTheLockout</td><td class="pass">Pass</td></tr>
+  <tr><td>57</td><td>Two saves; resume the older one and save it again</td><td>The re-saved game is first in the list; still 2 saves</td><td class="small">aGameSavedAgainMovesToTheTop</td><td class="pass">Pass</td></tr>
+  <tr><td>58</td><td>New game with only human seats, then tick AI for seat 3</td><td>Computer level is disabled, then enabled</td><td class="small">computerSeatsAreNamedAfterTheirColourAndTheLevelIsPassedOn</td><td class="pass">Pass</td></tr>
 </table>
 
 <h3>Defects found and fixed</h3>
@@ -503,6 +506,12 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>FR-1.7 / FR-5.1: a bank with fewer than 30 questions or 10 of a level was only refused when edited, not before a game</td><td>Start is disabled with the reason while the bank is too small. Tests: aBankThatIsTooSmallIsReportedBeforeAGameStarts, startIsDisabledWhileTheBankIsTooSmall.</td></tr>
   <tr><td>SRS 3.1.1: Player profiles could be opened only from the Setup screen</td><td>“Player profiles” on the main menu. Test: theMainMenuOpensTheProfiles.</td></tr>
   <tr><td>NFR-06 / FR-9.4: the pending results file was deleted and then written again</td><td>Written to a temporary file that replaces the old one in one step.</td></tr>
+  <tr><th colspan="2">Found by the second review panel (20/12/2026), and fixed</th></tr>
+  <tr><td>FR-10.1: a wrong current password in “Change password” did not count toward the 5-attempt lockout</td><td>It now counts like a wrong login; at the limit the session ends and login is locked for 60 s. Test: wrongCurrentPasswordsCountTowardTheLockout.</td></tr>
+  <tr><td>FR-11.3: a resumed game that was saved again kept its old place in the list of saves</td><td>Saves are listed by the time of the last save. Test: aGameSavedAgainMovesToTheTop.</td></tr>
+  <tr><td>FR-1.5: the Computer level box could be changed with no computer seat</td><td>The box is enabled only while at least one seat is a computer. Test: computerSeatsAreNamedAfterTheirColourAndTheLevelIsPassedOn.</td></tr>
+  <tr><td>Questions file: in 26 of the 40 questions the correct answer was the longest option</td><td>The wrong answers were rewritten as plausible alternatives of similar length (now 5 of 40), and 25 source links were added.</td></tr>
+  <tr><td>Tests document: the Actual column repeated the expected value; some black-box classes had no test input</td><td>The Actual column shows the values recorded by the last build (<code>Observed.java</code>); BB-M2, BB-A2 and BB-K2 have a test input for every class (<code>bb…OtherClasses</code>).</td></tr>
   <tr><td>FR-12.2: Statistics tables could not be sorted, showed no “No games played yet” and did not count unreadable rows</td><td>Every column sorts; the empty state and the number of skipped rows are shown. Tests: statisticsAreSortableAndSayWhenEmpty, statisticsCountSkippedRows.</td></tr>
   <tr><td><code>build.bat</code> deleted the JAR before the tests, so a failed build left no JAR</td><td>The new JAR replaces the old one only after every test and check has passed.</td></tr>
 </table>
@@ -528,7 +537,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>T3.1 Question database (SQLite), moving the old file in, change detection</td><td>Kasem Hilf</td><td>SqliteQuestionRepositoryTest (14), AppStartupTest, DialogDisplayCheck</td></tr>
   <tr><td>T3.2 34 new questions and the 40-question file</td><td>All</td><td><code>questions_python.xlsx</code>; a bank of 76 questions</td></tr>
   <tr><td>T3.3 Computer levels Easy, Medium and Hard</td><td>Ahmad Khawalid</td><td>AiLevelTest, ComputerPlayerTest, the Hard vs Easy measurement</td></tr>
-  <tr><td>T3.4 List of saves; AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (12), SavedGamesListTest (7), Iteration3RulesTest</td></tr>
+  <tr><td>T3.4 List of saves; AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (12), SavedGamesListTest (8), Iteration3RulesTest</td></tr>
   <tr><td>T3.5 History name filter, pending results, safe writes</td><td>Omar Ahmad</td><td>CsvHistoryBranchTest (11), PendingHistoryRepositoryTest (5)</td></tr>
   <tr><td>T3.6 Admin limits and the topic filter</td><td>Kasem Hilf</td><td>AdminRulesIteration3Test, QuestionServiceTest, Iteration3ViewTest</td></tr>
   <tr><td>T3.7 Setup screen rules, Computer-&lt;Colour&gt; names, board letters</td><td>Kasem Hilf</td><td>Iteration3ViewTest, Iteration1Check, screenshots</td></tr>
@@ -538,7 +547,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>T3.11 Statistics per player (FR-12.2)</td><td>Ahmad Khawalid</td><td>StatisticsReportTest (11)</td></tr>
   <tr><td>T3.12 Submission package</td><td>All (Scrum Master: Mohamad Amara)</td><td>This report, the tests document, the Scrum report, the JAR and the EXE; case 35</td></tr>
   <tr><td>T3.14 Player profiles (FR-12.1)</td><td>Mohamad Amara</td><td>ProfileServiceTest (4), Iteration3ViewTest, AppControllerTest</td></tr>
-  <tr><td>T3.15 Fixes from the Iteration 3 reviews</td><td>All</td><td>Cases 36–55 and the defects table above</td></tr>
+  <tr><td>T3.15 Fixes from the Iteration 3 reviews</td><td>All</td><td>Cases 36–58 and the defects table above</td></tr>
 </table>
 
 <h3>Known limitations</h3>
@@ -550,6 +559,8 @@ The “JUnit test” column names the test that checks the case in every build.<
   <li><b>FR-9.2</b>: a new <code>history.csv</code> is started from the lecturer's course CSV (header and one sample game) instead of
   the header alone, so every group's file starts the same (team decision, Iteration 1 defect D3). The History screen shows
   this sample game; Statistics leaves it out, because it was not played in this installation.</li>
+  <li><b>FR-10.3</b>: besides the 5-minute idle limit of the SRS, an admin session also ends 15 minutes after the login,
+  even when it is active. This extra safety limit is not in the SRS; the admin simply logs in again (WB-K2).</li>
   <li><b>FR-5.7</b>: an opponent token pushed back by a Surprise can capture, but it does not trigger its new square. This
   is a team decision from Iteration 1 (defect D2), so that no player answers a question during another player's turn.</li>
   <li>The 76 built-in questions are inside the JAR (<code>questions-default.json</code>), to fill a new database. Questions

@@ -13,7 +13,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static com.eduludo.Observed.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Iteration 2, F2: statistics from the history, built with the Template Method pattern. */

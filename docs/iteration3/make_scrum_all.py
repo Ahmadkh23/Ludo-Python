@@ -117,7 +117,8 @@ rows3.append(("Iteration03", "Sprint review: check the increment against the SRS
               "Scrum master", "Mohamad Amara", "Completed",
               "Scrum Master with the whole team, 19 Dec 2026. The code, the test results and the four documents were "
               "checked requirement by requirement; every finding (FR-1.3, 1.7, 3.6, 4.4, 4.6, 5.3, 6.3, 8.3, 8.4, 8.5, "
-              "10.3, 10.4, 11.3, 12.2, NFR-08 and the documents) was fixed with a test (T3.15). Open items for the "
+              "10.3, 10.4, 11.3, 12.2, NFR-08 and the documents) was fixed with a test (T3.15). A second review on 20 Dec "
+              "(FR-1.5, 10.1, 11.3, the questions file and the tests document) was fixed the same way. Open items for the "
               "release: NFR-07 user test (T3.13) and the run on a second computer (NFR-11)."))
 rows3.append(("Iteration03", "Sprint retrospective", "P2", "Scrum master", "Mohamad Amara", "Completed",
               "Scrum Master with the whole team, 19 Dec 2026. Went well: every SRS rule has a JUnit test and the "
@@ -134,7 +135,7 @@ rows3.append(("Iteration03", "Review priorities and accept the Iteration 3 incre
               "Omar Ahmad", "Completed",
               "Product Owner. Priorities: questions in a database, tests document and computer levels first (P1); "
               "FR-12.1 profiles (Low) last. Acceptance checked against the SRS check list "
-              "(docs/SRS_ITERATION_CHECK.md) and the system report cases 1-50."))
+              "(docs/SRS_ITERATION_CHECK.md) and the system report cases 1-58."))
 
 # ------------------------------------------------------------------ write the workbook
 with zipfile.ZipFile(SRC1) as z:

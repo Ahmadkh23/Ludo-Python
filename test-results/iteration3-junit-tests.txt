@@ -1,4 +1,4 @@
-﻿EduLudo Iteration 3 - JUnit 5 run of build.bat exe on 19/12/2026 (Windows 11, Temurin 21.0.11), branch feature/iteration3
+﻿EduLudo Iteration 3 - JUnit 5 run of build.bat exe on 20/12/2026 (Windows 11, Temurin 21.0.11), branch feature/iteration3
 ├─ JUnit Platform Suite ✔
 ├─ JUnit Jupiter ✔
 │  ├─ AiLevelTest ✔
@@ -165,7 +165,8 @@
 │  │  ├─ thePasswordCanBeChanged() ✔
 │  │  ├─ loginWorksOnlyWithTheRightPassword() ✔
 │  │  ├─ fiveWrongPasswordsLockTheLogin() ✔
-│  │  └─ sessionsExpire() ✔
+│  │  ├─ sessionsExpire() ✔
+│  │  └─ wrongCurrentPasswordsCountTowardTheLockout() ✔
 │  ├─ ReviewRegressionTest ✔
 │  │  ├─ blockedOnlyMoveMustStopBeforeBlock() ✔
 │  │  ├─ homeLaneUsesNormalWhenMultiplierZero() ✔
@@ -277,6 +278,7 @@
 │  │  ├─ FR-11.3 the save of the previous version is moved into the list ✔
 │  │  ├─ FR-11.3 the player picks a save from the list and it is resumed ✔
 │  │  ├─ FR-11.3 saving a slot again replaces it instead of adding a save ✔
+│  │  ├─ FR-11.3 a game that is saved again moves to the top of the list ✔
 │  │  ├─ FR-11.3 a save is deleted only after the player confirms ✔
 │  │  └─ FR-11.3 twelve games are all kept, newest first ✔
 │  ├─ BoardFactoryTest ✔
@@ -321,6 +323,8 @@
 │  ├─ ReliabilityTest ✔
 │  │  └─ NFR-05 50 complete games (17/17/16 per level, 2-4 seats, every Surprise) end wit... ✔
 │  ├─ Iteration3DocumentedTestsTest ✔
+│  │  ├─ BB-M2 EC1, EC2, EC4: no miss plays normally, one miss skips one turn, a negative... ✔
+│  │  ├─ BB-K2 EC1, EC4, EC6, EC8, EC10: empty text, empty or long answer, equal answers ... ✔
 │  │  ├─ BB-A1 FR-8.5 the History filter 'DANA' shows the 2 games of Dana and dana2 ✔
 │  │  ├─ BB-A2 FR-12.2 'dana' and 'DANA' are one player with 2 games ✔
 │  │  ├─ BB-K1 FR-10.2 a 65-character password is refused ✔
@@ -336,7 +340,8 @@
 │  │  ├─ WB-M1 a seat saved with the flag but no count misses one turn (path 1-3-4-5-E) ✔
 │  │  ├─ WB-M2 a player with one missed turn is skipped once (path 1-2-3-4-5-6-2-3-4-5-7-... ✔
 │  │  ├─ WB-O1 the duration 00:61:00 is refused and the row skipped (path 1-2-4-5-6) ✔
-│  │  └─ WB-O2 ids 7, a blank line, x and 3 give the next id 8 ✔
+│  │  ├─ WB-O2 ids 7, a blank line, x and 3 give the next id 8 ✔
+│  │  └─ BB-A2 EC1, EC3, EC4, EC5: same name one player, other names two players, damaged... ✔
 │  ├─ CsvHistoryBranchTest ✔
 │  │  ├─ JU-O-08 the course file is copied only once ✔
 │  │  ├─ JU-O-06 a missing file is an empty history and the first save writes the header ✔
@@ -390,16 +395,16 @@
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 13113 ms
+Test run finished after 13127 ms
 [        48 containers found      ]
 [         0 containers skipped    ]
 [        48 containers started    ]
 [         0 containers aborted    ]
 [        48 containers successful ]
 [         0 containers failed     ]
-[       342 tests found           ]
+[       347 tests found           ]
 [         0 tests skipped         ]
-[       342 tests started         ]
+[       347 tests started         ]
 [         0 tests aborted         ]
-[       342 tests successful      ]
+[       347 tests successful      ]
 [         0 tests failed          ]

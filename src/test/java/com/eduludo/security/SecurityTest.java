@@ -119,6 +119,27 @@ public class SecurityTest {
     }
 
     @Test
+    void wrongCurrentPasswordsCountTowardTheLockout() throws IOException {
+        MutableClock clock = new MutableClock();
+        AuthService auth = new AuthService(tempFile(), clock, 1000);
+        auth.createAdmin("secret123".toCharArray());
+        AdminSession s = auth.login("secret123".toCharArray());
+        for (int i = 1; i < AuthService.MAX_ATTEMPTS; i++) {
+            SecurityException e = assertThrows(SecurityException.class,
+                    () -> auth.changePassword(s, "wrong999".toCharArray(), "newpass123".toCharArray()));
+            assertTrue(e.getMessage().contains((AuthService.MAX_ATTEMPTS - i) + " attempts left"), e.getMessage());
+            assertTrue(auth.isValid(s), "still logged in before the limit");
+        }
+        SecurityException last = assertThrows(SecurityException.class,
+                () -> auth.changePassword(s, "wrong999".toCharArray(), "newpass123".toCharArray()));
+        assertTrue(last.getMessage().contains("locked"), last.getMessage());
+        assertFalse(auth.isValid(s), "the session ends at the limit");
+        assertThrows(SecurityException.class, () -> auth.login("secret123".toCharArray()), "login is locked");
+        clock.advance(AuthService.LOCKOUT.plusSeconds(1));
+        assertTrue(auth.isValid(auth.login("secret123".toCharArray())), "login works after the lockout");
+    }
+
+    @Test
     void encryptedDataRoundTripsAndTamperingIsDetected() {
         CryptoBox box = new CryptoBox("key-1".toCharArray());
         String secret = "{\"correct\": 2, \"text\": \"שלום\"}";

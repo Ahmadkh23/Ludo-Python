@@ -100,7 +100,9 @@ class Iteration3ViewTest {
             ai.get(1).doClick();
             assertEquals("Player 2", names.get(1).getText(), "unticking gives a normal name back");
             assertTrue(names.get(1).isEditable());
+            assertFalse(named(panel, JComboBox.class, "aiLevel").isEnabled(), "no computer seat: the level box is off");
             ai.get(2).doClick();
+            assertTrue(named(panel, JComboBox.class, "aiLevel").isEnabled(), "a computer seat turns the level box on");
             named(panel, JComboBox.class, "aiLevel").setSelectedItem(AiLevel.HARD);
             find(panel, AbstractButton.class).stream().filter(b -> "Start game".equals(b.getText())).findFirst()
                     .orElseThrow().doClick();
