@@ -18,10 +18,15 @@ public interface SaveSlots {
      * @param id       the slot's ID, for {@link #slot(String)}
      * @param snapshot the game, or empty if the file cannot be loaded (it is then kept unchanged)
      * @param problem  why it cannot be loaded, or null
+     * @param lastSaved when the game was last saved, or null if not known
      */
-<span class="fc" id="L22">    record Entry(String id, Optional&lt;GameSnapshot&gt; snapshot, String problem) {</span>
+<span class="fc" id="L23">    record Entry(String id, Optional&lt;GameSnapshot&gt; snapshot, String problem, java.time.LocalDateTime lastSaved) {</span>
+        public Entry(String id, Optional&lt;GameSnapshot&gt; snapshot, String problem) {
+<span class="fc" id="L25">            this(id, snapshot, problem, null);</span>
+<span class="fc" id="L26">        }</span>
+
         public boolean loadable() {
-<span class="fc" id="L24">            return snapshot.isPresent();</span>
+<span class="fc" id="L29">            return snapshot.isPresent();</span>
         }
     }
 
@@ -36,28 +41,28 @@ public interface SaveSlots {
 
     /** The old behaviour, for tests: one saved game that every save replaces. */
     static SaveSlots single(SavedGameRepository repository) {
-<span class="fc" id="L39">        return new SaveSlots() {</span>
+<span class="fc" id="L44">        return new SaveSlots() {</span>
             @Override
             public List&lt;Entry&gt; list() {
-<span class="fc bfc" id="L42" title="All 2 branches covered.">                if (!repository.exists()) {</span>
-<span class="fc" id="L43">                    return List.of();</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                if (!repository.exists()) {</span>
+<span class="fc" id="L48">                    return List.of();</span>
                 }
                 try {
-<span class="fc" id="L46">                    return repository.load().map(s -&gt; List.of(new Entry(&quot;only&quot;, Optional.of(s), null)))</span>
-<span class="fc" id="L47">                            .orElse(List.of());</span>
-<span class="fc" id="L48">                } catch (RuntimeException e) {</span>
-<span class="fc" id="L49">                    return List.of(new Entry(&quot;only&quot;, Optional.empty(), e.getMessage()));</span>
+<span class="fc" id="L51">                    return repository.load().map(s -&gt; List.of(new Entry(&quot;only&quot;, Optional.of(s), null)))</span>
+<span class="fc" id="L52">                            .orElse(List.of());</span>
+<span class="fc" id="L53">                } catch (RuntimeException e) {</span>
+<span class="fc" id="L54">                    return List.of(new Entry(&quot;only&quot;, Optional.empty(), e.getMessage()));</span>
                 }
             }
 
             @Override
             public SavedGameRepository slot(String id) {
-<span class="fc" id="L55">                return repository;</span>
+<span class="fc" id="L60">                return repository;</span>
             }
 
             @Override
             public SavedGameRepository newSlot() {
-<span class="fc" id="L60">                return repository;</span>
+<span class="fc" id="L65">                return repository;</span>
             }
         };
     }

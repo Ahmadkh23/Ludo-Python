@@ -362,4 +362,173 @@ class Iteration3DocumentedTestsTest {
                 () -> bank.service.add(bank.session, new Question(0, QuestionLevel.EASY, "", "Q?",
                         List.of("a", "b", "c", "d"), 0))).getMessage());
     }
+
+    // ------------------------------------------------------------------ further white-box cases (full coverage)
+
+    @Test
+    @DisplayName("WB-M1 cases 2-3: a negative count is refused (e1, e7); 2 turns without the flag stay 2 (e2, e4, e6)")
+    void wbM1Cases() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new GameSnapshot.PlayerState(
+                "Dana", PlayerColor.RED, false, false, List.of(-1, -1, -1, -1), -1));
+        assertEquals("Turns to miss cannot be negative", e.getMessage());
+        GameSnapshot.PlayerState seat = new GameSnapshot.PlayerState("Dana", PlayerColor.RED, false, false,
+                List.of(-1, -1, -1, -1), 2);
+        assertEquals(2, seat.turnsToMiss());
+        assertTrue(seat.skipNextTurn(), "the flag follows the count");
+    }
+
+    @Test
+    @DisplayName("WB-M2 case 2: a finished player is passed over (e5)")
+    void wbM2Cases() throws Exception {
+        Game base = Game.builder().difficulty(Difficulty.EASY).random(new Random(1)).clock(() -> 0L)
+                .addPlayer("Red", PlayerColor.RED, false).addPlayer("Green", PlayerColor.GREEN, false)
+                .addPlayer("Blue", PlayerColor.BLUE, false).build();
+        GameSnapshot snap = base.createSnapshot();
+        int finish = base.board().finishIndex();
+        List<GameSnapshot.PlayerState> seats = new ArrayList<>(snap.players());
+        GameSnapshot.PlayerState green = seats.get(1);
+        seats.set(1, new GameSnapshot.PlayerState(green.name(), green.color(), false, false,
+                List.of(finish, finish, finish, finish)));
+        Game g = Game.restore(new GameSnapshot(1, snap.difficulty(), 0, 0, 0, 0, false, false, false, seats,
+                List.of(PlayerColor.GREEN), snap.specialSquares()), null, new Random(3), () -> 0L);
+        int rolls = 0;
+        while (g.currentPlayer() == g.players().get(0) && rolls++ < 20) {
+            g.roll();
+            if (g.phase() != Phase.WAITING_FOR_ROLL) {   // Red rolled a 6: let Red move, then go on
+                g.choose(g.options().get(0));
+            }
+        }
+        assertEquals("Blue", g.currentPlayer().name(), "after Red, the finished Green is passed over");
+    }
+
+    @Test
+    @DisplayName("WB-A1 cases 2-4: no games '-' (e2), only a blank winner '-' (e4), two wins 'Alice (2 wins)' (e7)")
+    void wbA1Cases() {
+        StatisticsService service = new StatisticsService(null);
+        assertEquals("-", service.overview(List.of(), Difficulty.EASY).topPlayer());
+        assertEquals("-", service.overview(List.of(game(Difficulty.EASY, " ", "Bob")), Difficulty.EASY).topPlayer());
+        assertEquals("Alice (2 wins)", service.overview(List.of(game(Difficulty.EASY, "Alice", "Bob"),
+                game(Difficulty.EASY, "Alice", "Carol")), Difficulty.EASY).topPlayer());
+    }
+
+    @Test
+    @DisplayName("WB-O1 cases 2-5: 00:10 (e2, e7), 01:02:05 (e6, e9), aa:00:00 (e10), too many hours (e11)")
+    void wbO1Cases() throws Exception {
+        CsvHistoryRepository repo = new CsvHistoryRepository(history(
+                "1,easy,01/12/2026;10:00:00,Ann,Bob,,,00:10",
+                "2,easy,01/12/2026;10:00:00,Ann,Bob,,,01:02:05",
+                "3,easy,01/12/2026;10:00:00,Ann,Bob,,,aa:00:00",
+                "4,easy,01/12/2026;10:00:00,Ann,Bob,,,9223372036854775807:00:00"));
+        List<GameRecord> read = repo.findAll();
+        assertEquals(1, read.size(), "only 01:02:05 is readable");
+        assertEquals(3725L, read.get(0).durationSeconds());
+        assertEquals(3, repo.skippedRows());
+    }
+
+    @Test
+    @DisplayName("WB-K1 case 2: a level already below 10 that does not shrink is allowed (e6, e7)")
+    void wbK1Cases() throws Exception {
+        Bank bank = new Bank(5, 10, 15);
+        Question easy = bank.service.find(bank.session, 1);
+        bank.service.update(bank.session, new Question(1, QuestionLevel.EASY, easy.topic(), "Changed text?",
+                easy.options(), easy.correctIndex()));
+        assertEquals("Changed text?", bank.service.find(bank.session, 1).text(), "saved");
+    }
+
+    @Test
+    @DisplayName("WB-K2 cases 2-4: no session (e1), a logged-out session (e4), an active session (e8)")
+    void wbK2Cases() throws Exception {
+        TestClock clock = new TestClock();
+        AuthService auth = new AuthService(Files.createTempDirectory("doc").resolve("admin.properties"), clock, 1000);
+        auth.createAdmin("secret123".toCharArray());
+        assertFalse(auth.isValid(null), "no session");
+        AdminSession old = auth.login("secret123".toCharArray());
+        auth.logout(old);
+        assertFalse(auth.isValid(old), "the token is no longer known");
+        AdminSession s = auth.login("secret123".toCharArray());
+        clock.now = clock.now.plus(Duration.ofMinutes(4));
+        assertTrue(auth.isValid(s), "4 minutes after the last action: still valid");
+    }
+
+    // ------------------------------------------------------------------ the other classes of BB-M1, BB-A1, BB-K1, BB-O2
+
+    @Test
+    @DisplayName("BB-M1 EC3: a finished game cannot be saved")
+    void bbM1OtherClasses() throws Exception {
+        Bank bank = new Bank(10, 10, 10);
+        Game g = Game.builder().board(BoardFactory.createLayout(Difficulty.EASY)).questions(bank.service)
+                .random(new Random(21)).clock(() -> 0L)
+                .addPlayer("Ann", PlayerColor.RED, true).addPlayer("Bob", PlayerColor.GREEN, true).build();
+        com.eduludo.Model.ai.ComputerPlayer ai = new com.eduludo.Model.ai.ComputerPlayer(new Random(8));
+        for (int i = 0; i < 200_000 && !g.isOver(); i++) {
+            switch (g.phase()) {
+                case WAITING_FOR_ROLL -> g.roll();
+                case CHOOSING_MOVE -> g.choose(ai.chooseMove(g));
+                case ANSWERING_QUESTION -> g.answer(ai.chooseAnswer(g.pendingQuestion()));
+                case CHOOSING_OPPONENT -> g.chooseOpponentPiece(ai.chooseOpponentPiece(g));
+                default -> throw new IllegalStateException("unexpected phase " + g.phase());
+            }
+        }
+        assertTrue(g.isOver(), "the game was played to the end");
+        assertFalse(g.canSave(), "EC3: game over");
+        assertThrows(IllegalStateException.class, g::createSnapshot);
+    }
+
+    @Test
+    @DisplayName("BB-A1 EC1, EC3, EC5: empty text shows all, 'zz' shows none, 'DANA' with Hard shows 1")
+    void bbA1OtherClasses() throws Exception {
+        int[] rows = new int[3];
+        String[] summary = new String[1];
+        javax.swing.SwingUtilities.invokeAndWait(() -> {
+            com.eduludo.View.HistoryPanel panel = new com.eduludo.View.HistoryPanel(() -> { });
+            panel.setRecords(List.of(game(Difficulty.EASY, "Dana", "Omar"), game(Difficulty.HARD, "Kasem", "dana2"),
+                    game(Difficulty.EASY, "Ahmad", "Kasem")));
+            List<java.awt.Component> all = new ArrayList<>();
+            collect(panel, all);
+            javax.swing.JTextField name = all.stream().filter(c -> "playerFilter".equals(c.getName()))
+                    .map(javax.swing.JTextField.class::cast).findFirst().orElseThrow();
+            javax.swing.JTable table = all.stream().filter(javax.swing.JTable.class::isInstance)
+                    .map(javax.swing.JTable.class::cast).findFirst().orElseThrow();
+            @SuppressWarnings("unchecked")
+            javax.swing.JComboBox<String> level = all.stream().filter(javax.swing.JComboBox.class::isInstance)
+                    .map(javax.swing.JComboBox.class::cast).findFirst().orElseThrow();
+            name.setText("");
+            rows[0] = table.getRowCount();                  // EC1
+            name.setText("zz");
+            rows[1] = table.getRowCount();                  // EC3
+            summary[0] = all.stream().filter(javax.swing.JLabel.class::isInstance).map(c -> ((javax.swing.JLabel) c)
+                    .getText()).filter(t -> t != null && t.contains("No games match")).findFirst().orElse("");
+            name.setText("DANA");
+            level.setSelectedItem("Hard");
+            rows[2] = table.getRowCount();                  // EC5
+        });
+        assertEquals(3, rows[0], "EC1: all games");
+        assertEquals(0, rows[1], "EC3: no games");
+        assertEquals("No games match this filter.", summary[0]);
+        assertEquals(1, rows[2], "EC5: only the hard game of dana2");
+    }
+
+    @Test
+    @DisplayName("BB-K1 EC5: when a password exists, a second one cannot be created (the login is asked)")
+    void bbK1OtherClasses() throws Exception {
+        AuthService auth = new AuthService(Files.createTempDirectory("doc").resolve("admin.properties"),
+                Clock.systemUTC(), 1000);
+        assertFalse(auth.isConfigured(), "EC4: first use");
+        auth.createAdmin("secret123".toCharArray());
+        assertTrue(auth.isConfigured());
+        assertThrows(RuntimeException.class, () -> auth.createAdmin("other1234".toCharArray()));
+    }
+
+    @Test
+    @DisplayName("BB-O2 EC2, EC3, EC6: blank, 21-character and same-name-other-case names are refused by the game")
+    void bbO2OtherClasses() {
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().board(BoardFactory.createLayout(Difficulty.EASY))
+                .addPlayer("   ", PlayerColor.RED, false).addPlayer("Bob", PlayerColor.GREEN, false).build());
+        IllegalArgumentException tooLong = assertThrows(IllegalArgumentException.class, () -> Game.builder()
+                .board(BoardFactory.createLayout(Difficulty.EASY)).addPlayer("x".repeat(21), PlayerColor.RED, false)
+                .addPlayer("Bob", PlayerColor.GREEN, false).build());
+        assertEquals("Names can have at most 20 characters", tooLong.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().board(BoardFactory.createLayout(Difficulty.EASY))
+                .addPlayer("Player 2", PlayerColor.RED, false).addPlayer("player 2", PlayerColor.GREEN, false).build());
+    }
 }

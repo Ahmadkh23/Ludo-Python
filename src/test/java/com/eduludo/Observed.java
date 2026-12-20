@@ -22,6 +22,9 @@ public final class Observed {
     /** Where the values are written; {@code build.bat} deletes the build folder first, so each build starts empty. */
     public static final Path FILE = Path.of("build", "observed-values.tsv");
 
+    /** The first value of a test run starts a new file, so values of an earlier run (e.g. from an IDE) never mix in. */
+    private static boolean started;
+
     private Observed() {
     }
 
@@ -78,7 +81,7 @@ public final class Observed {
     }
 
     /** Writes one observed value for the test method that is running. */
-    public static void record(Object value) {
+    public static synchronized void record(Object value) {
         Optional<StackWalker.StackFrame> test = StackWalker.getInstance().walk(frames -> frames
                 .filter(f -> f.getClassName().startsWith("com.eduludo.") && f.getClassName().endsWith("Test"))
                 .reduce((first, second) -> second));
@@ -92,9 +95,18 @@ public final class Observed {
         }
         String cls = test.get().getClassName();
         cls = cls.substring(cls.lastIndexOf('.') + 1);
+        if (value instanceof java.util.Collection<?> c && c.size() > 3) {
+            value = "a list of " + c.size() + " items";      // a long list is shown by its size
+        } else if (value instanceof java.util.Map<?, ?> m && m.size() > 3) {
+            value = "a map of " + m.size() + " entries";
+        }
         String text = String.valueOf(value).replace("\t", " ").replace("\r", "").replace("\n", " ⏎ ");
         try {
             Files.createDirectories(FILE.getParent());
+            if (!started) {
+                Files.deleteIfExists(FILE);
+                started = true;
+            }
             Files.writeString(FILE, cls + "\t" + method + "\t" + text + "\n", StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {

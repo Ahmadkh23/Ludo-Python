@@ -167,8 +167,20 @@ public final class AdminController implements AdminPanel.Actions {
                 prompts.error(panel, "The new passwords are different.");
                 return;
             }
-            if (guarded(() -> auth.changePassword(session, input[0], input[1]))) {
+            try {
+                auth.changePassword(session, input[0], input[1]);
                 prompts.info(panel, "Password", "The admin password was changed.");
+            } catch (SecurityException e) {
+                if (auth.hasExpired(session)) { // locked after too many wrong passwords, or the session ended
+                    prompts.error(panel, e.getMessage() + "\nPlease log in again.");
+                    closeWizard();
+                } else {                        // a wrong current password: try again (it counts toward the lockout)
+                    prompts.error(panel, e.getMessage());
+                }
+            } catch (IllegalArgumentException e) {
+                prompts.error(panel, e.getMessage());
+            } catch (RuntimeException e) {
+                prompts.error(panel, "The password could not be changed: " + e.getMessage());
             }
         } finally {
             for (char[] a : input) {

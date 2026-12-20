@@ -891,10 +891,10 @@
     "options": [
       "1",
       "2",
-      "4",
-      "3"
+      "3",
+      "4"
     ],
-    "correct": 3
+    "correct": 2
   },
   {
     "id": 70,
@@ -930,10 +930,10 @@
     "options": [
       "Corrective",
       "Perfective",
-      "Adaptive",
-      "Emergency"
+      "Emergency",
+      "Adaptive"
     ],
-    "correct": 2
+    "correct": 3
   },
   {
     "id": 73,

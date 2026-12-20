@@ -308,6 +308,7 @@
 │  │  ├─ FR-5.7 a token triggers the same question square only once per roll ✔
 │  │  └─ FR-1.5 the computer level is Medium unless one is chosen ✔
 │  ├─ AdminControllerTest ✔
+│  │  ├─ wrongCurrentPasswordsKeepTheManagerOpenUntilTheLockout() ✔
 │  │  ├─ aRefusedChangeShowsTheReason() ✔
 │  │  ├─ thePasswordCanBeChanged() ✔
 │  │  ├─ aNewQuestionNeedsATopic() ✔
@@ -323,8 +324,14 @@
 │  ├─ ReliabilityTest ✔
 │  │  └─ NFR-05 50 complete games (17/17/16 per level, 2-4 seats, every Surprise) end wit... ✔
 │  ├─ Iteration3DocumentedTestsTest ✔
+│  │  ├─ WB-K1 case 2: a level already below 10 that does not shrink is allowed (e6, e7) ✔
+│  │  ├─ WB-K2 cases 2-4: no session (e1), a logged-out session (e4), an active session (... ✔
 │  │  ├─ BB-M2 EC1, EC2, EC4: no miss plays normally, one miss skips one turn, a negative... ✔
+│  │  ├─ BB-M1 EC3: a finished game cannot be saved ✔
 │  │  ├─ BB-K2 EC1, EC4, EC6, EC8, EC10: empty text, empty or long answer, equal answers ... ✔
+│  │  ├─ WB-M1 cases 2-3: a negative count is refused (e1, e7); 2 turns without the flag ... ✔
+│  │  ├─ WB-M2 case 2: a finished player is passed over (e5) ✔
+│  │  ├─ BB-K1 EC5: when a password exists, a second one cannot be created (the login is ... ✔
 │  │  ├─ BB-A1 FR-8.5 the History filter 'DANA' shows the 2 games of Dana and dana2 ✔
 │  │  ├─ BB-A2 FR-12.2 'dana' and 'DANA' are one player with 2 games ✔
 │  │  ├─ BB-K1 FR-10.2 a 65-character password is refused ✔
@@ -341,7 +348,11 @@
 │  │  ├─ WB-M2 a player with one missed turn is skipped once (path 1-2-3-4-5-6-2-3-4-5-7-... ✔
 │  │  ├─ WB-O1 the duration 00:61:00 is refused and the row skipped (path 1-2-4-5-6) ✔
 │  │  ├─ WB-O2 ids 7, a blank line, x and 3 give the next id 8 ✔
-│  │  └─ BB-A2 EC1, EC3, EC4, EC5: same name one player, other names two players, damaged... ✔
+│  │  ├─ BB-A2 EC1, EC3, EC4, EC5: same name one player, other names two players, damaged... ✔
+│  │  ├─ BB-A1 EC1, EC3, EC5: empty text shows all, 'zz' shows none, 'DANA' with Hard sho... ✔
+│  │  ├─ WB-O1 cases 2-5: 00:10 (e2, e7), 01:02:05 (e6, e9), aa:00:00 (e10), too many hou... ✔
+│  │  ├─ BB-O2 EC2, EC3, EC6: blank, 21-character and same-name-other-case names are refu... ✔
+│  │  └─ WB-A1 cases 2-4: no games '-' (e2), only a blank winner '-' (e4), two wins 'Alic... ✔
 │  ├─ CsvHistoryBranchTest ✔
 │  │  ├─ JU-O-08 the course file is copied only once ✔
 │  │  ├─ JU-O-06 a missing file is an empty history and the first save writes the header ✔
@@ -395,16 +406,16 @@
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 13127 ms
+Test run finished after 12993 ms
 [        48 containers found      ]
 [         0 containers skipped    ]
 [        48 containers started    ]
 [         0 containers aborted    ]
 [        48 containers successful ]
 [         0 containers failed     ]
-[       347 tests found           ]
+[       358 tests found           ]
 [         0 tests skipped         ]
-[       347 tests started         ]
+[       358 tests started         ]
 [         0 tests aborted         ]
-[       347 tests successful      ]
+[       358 tests successful      ]
 [         0 tests failed          ]

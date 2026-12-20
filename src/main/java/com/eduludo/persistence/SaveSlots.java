@@ -18,8 +18,13 @@ public interface SaveSlots {
      * @param id       the slot's ID, for {@link #slot(String)}
      * @param snapshot the game, or empty if the file cannot be loaded (it is then kept unchanged)
      * @param problem  why it cannot be loaded, or null
+     * @param lastSaved when the game was last saved, or null if not known
      */
-    record Entry(String id, Optional<GameSnapshot> snapshot, String problem) {
+    record Entry(String id, Optional<GameSnapshot> snapshot, String problem, java.time.LocalDateTime lastSaved) {
+        public Entry(String id, Optional<GameSnapshot> snapshot, String problem) {
+            this(id, snapshot, problem, null);
+        }
+
         public boolean loadable() {
             return snapshot.isPresent();
         }

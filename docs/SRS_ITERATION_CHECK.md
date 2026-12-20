@@ -25,7 +25,7 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-3.7 | Current player shown; Roll only for the current human | ✅ | Iteration1CasesTest case 7 |
 | FR-4.1–4.5 | Highlight legal tokens, capture, Double Block, stop before block, entering | ✅ | GameRulesTest, ReviewRegressionTest. Since Iteration 3 the stop before a block is offered next to the full moves of other tokens (aBlockedTokenCanStopBeforeTheBlockNextToAFullMove) |
 | FR-4.6 | Moves animated at 4–8 squares per second, effects finish before next roll | ✅ | Since Iteration 3 one square per 150 ms (6.7 squares/s; it was 20/s), drawn smoothly at 60 fps; `GameController.next` waits for the animation (piecesWalkAtFourToEightSquaresPerSecond) |
-| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 347 JUnit tests |
+| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 358 JUnit tests |
 
 ## Iteration 2 (Exercise 5: 16 Nov–6 Dec; SDP plan 23 Nov–13 Dec): full rules, questions, surprises, save/resume, history CSV, JUnit ≥ 80 % — ✅ delivered; the gaps were closed in Iteration 3
 
@@ -47,7 +47,7 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-11.3 | At least 10 saves, newest first, delete with confirmation | ✅ | `SaveFolder` (one file per game); the list is shown for one save too; a damaged save is shown as "Cannot be loaded" and kept unchanged; the list is ordered by the last save, so a re-saved game is first (Iteration 3, SavedGamesListTest, DialogDisplayCheck) |
 | FR-11.4 | Save deleted when the resumed game is recorded | ✅ | AppControllerTest; kept when the result could be neither written nor kept for later (Iteration 3) |
 | NFR-06 | Every write via a temporary file | ✅ | `history.csv` too since Iteration 3 (fault-injection test anInterruptedWriteLeavesTheOldFileWhole); `history_pending.csv` is rewritten through a temporary file and one move. Only the append-only `error.log` is written directly |
-| NFR-10 | Rule logic ≥ 80 % line coverage | ✅ | Iteration 3: see `test-results/iteration3-coverage.txt` (93.9% of lines, 90.5% of branches; Iteration 2: 95.6 %) |
+| NFR-10 | Rule logic ≥ 80 % line coverage | ✅ | Iteration 3: see `test-results/iteration3-coverage.txt` (93.8% of lines, 90.7% of branches; Iteration 2: 95.6 %) |
 
 ## Iteration 3 (Exercise 6: 7–20 Dec; SDP plan 14 Dec–10 Jan): delivered on 19/12/2026
 
@@ -80,7 +80,7 @@ Evidence: all JUnit tests pass (`test-results/iteration3-junit-tests.txt`), Swin
 | NFR-07 | 5 first-time users start a game in 2 min | ❌ | Not in this iteration: planned for the final release (Scrum T3.13; test sheet `docs/iteration3/usability-test.md`) |
 | NFR-08 | Letters R/G/Y/B and E/M/H on the board | ✅ | Start squares and question squares (`BoardCanvas.cornerLetter`) and every token ("R1", "G2", … `BoardCanvas.tokenBadge`); screenshot in the report |
 | NFR-09 | No question management without a session; no secrets in history, logs or screens | ✅ | SecurityTest, AdminBindingTest |
-| NFR-11 / SDP 7.2 | Runs on two computers (Windows 10 and 11) | ⚠️ | The submitted ZIP was extracted into an empty folder and built, and the JAR and EXE started (computer 1, Windows 11). Iteration 1 ran on a second computer (08/11/2026, `test-results/second-computer-run.txt`); the Iteration 3 ZIP was run on computer 1 only |
+| NFR-11 / SDP 7.2 | Runs on two computers (Windows 10 and 11) | ❌ (Iteration 3) | The submitted ZIP was extracted into an empty folder and built, and the JAR and EXE started (computer 1, Windows 11). Iteration 1 ran on a second computer (08/11/2026, `test-results/second-computer-run.txt`); the Iteration 3 ZIP was run on computer 1 only. Open: Scrum T3.16 |
 
 ## Note on the SDP
 

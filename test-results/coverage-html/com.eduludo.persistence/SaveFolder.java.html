@@ -54,72 +54,74 @@ public final class SaveFolder implements SaveSlots {
 <span class="fc" id="L54">        List&lt;Entry&gt; entries = new ArrayList&lt;&gt;();</span>
 <span class="fc bfc" id="L55" title="All 2 branches covered.">        for (Path p : files) {</span>
 <span class="fc" id="L56">            String id = p.getFileName().toString();</span>
+<span class="fc" id="L57">            LocalDateTime saved = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(lastSaved(p)),</span>
+<span class="fc" id="L58">                    java.time.ZoneId.systemDefault());</span>
             try {
-<span class="fc" id="L58">                Optional&lt;GameSnapshot&gt; snapshot = new JsonSavedGameRepository(p).load();</span>
-<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                entries.add(new Entry(id, snapshot, snapshot.isPresent() ? null : &quot;The file is empty&quot;));</span>
-<span class="fc" id="L60">            } catch (RuntimeException e) {</span>
-<span class="fc" id="L61">                entries.add(new Entry(id, Optional.empty(), e.getMessage()));</span>
-<span class="fc" id="L62">            }</span>
-<span class="fc" id="L63">        }</span>
-<span class="fc" id="L64">        return entries;</span>
+<span class="fc" id="L60">                Optional&lt;GameSnapshot&gt; snapshot = new JsonSavedGameRepository(p).load();</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">                entries.add(new Entry(id, snapshot, snapshot.isPresent() ? null : &quot;The file is empty&quot;, saved));</span>
+<span class="fc" id="L62">            } catch (RuntimeException e) {</span>
+<span class="fc" id="L63">                entries.add(new Entry(id, Optional.empty(), e.getMessage(), saved));</span>
+<span class="fc" id="L64">            }</span>
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">        return entries;</span>
     }
 
     @Override
     public SavedGameRepository slot(String id) {
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (!id.matches(&quot;save-[0-9-]+\\.json&quot;)) {</span>
-<span class="nc" id="L70">            throw new IllegalArgumentException(&quot;Not a saved game: &quot; + id);</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (!id.matches(&quot;save-[0-9-]+\\.json&quot;)) {</span>
+<span class="nc" id="L72">            throw new IllegalArgumentException(&quot;Not a saved game: &quot; + id);</span>
         }
-<span class="fc" id="L72">        return new JsonSavedGameRepository(folder.resolve(id));</span>
+<span class="fc" id="L74">        return new JsonSavedGameRepository(folder.resolve(id));</span>
     }
 
     @Override
     public SavedGameRepository newSlot() {
-<span class="fc" id="L77">        return new SavedGameRepository() {</span>
+<span class="fc" id="L79">        return new SavedGameRepository() {</span>
             private JsonSavedGameRepository file;
 
             @Override
             public synchronized void save(GameSnapshot snapshot) {
-<span class="fc bfc" id="L82" title="All 2 branches covered.">                if (file == null) {</span>
-<span class="fc" id="L83">                    file = new JsonSavedGameRepository(uniqueFile(LocalDateTime.now()));</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                if (file == null) {</span>
+<span class="fc" id="L85">                    file = new JsonSavedGameRepository(uniqueFile(LocalDateTime.now()));</span>
                 }
-<span class="fc" id="L85">                file.save(snapshot);</span>
-<span class="fc" id="L86">            }</span>
+<span class="fc" id="L87">                file.save(snapshot);</span>
+<span class="fc" id="L88">            }</span>
 
             @Override
             public synchronized Optional&lt;GameSnapshot&gt; load() {
-<span class="nc bnc" id="L90" title="All 2 branches missed.">                return file == null ? Optional.empty() : file.load();</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">                return file == null ? Optional.empty() : file.load();</span>
             }
 
             @Override
             public synchronized boolean exists() {
-<span class="pc bpc" id="L95" title="3 of 4 branches missed.">                return file != null &amp;&amp; file.exists();</span>
+<span class="pc bpc" id="L97" title="3 of 4 branches missed.">                return file != null &amp;&amp; file.exists();</span>
             }
 
             @Override
             public synchronized void delete() {
-<span class="nc bnc" id="L100" title="All 2 branches missed.">                if (file != null) {</span>
-<span class="nc" id="L101">                    file.delete();</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">                if (file != null) {</span>
+<span class="nc" id="L103">                    file.delete();</span>
                 }
-<span class="nc" id="L103">            }</span>
+<span class="nc" id="L105">            }</span>
         };
     }
 
     private static long lastSaved(Path p) {
         try {
-<span class="fc" id="L109">            return Files.getLastModifiedTime(p).toMillis();</span>
-<span class="nc" id="L110">        } catch (IOException e) {</span>
-<span class="nc" id="L111">            return 0;</span>
+<span class="fc" id="L111">            return Files.getLastModifiedTime(p).toMillis();</span>
+<span class="nc" id="L112">        } catch (IOException e) {</span>
+<span class="nc" id="L113">            return 0;</span>
         }
     }
 
     private Path uniqueFile(LocalDateTime when) {
-<span class="fc" id="L116">        LocalDateTime t = when;</span>
-<span class="fc" id="L117">        Path p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
-<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        while (Files.exists(p)) {</span>
-<span class="nc" id="L119">            t = t.plusNanos(1_000_000);</span>
-<span class="nc" id="L120">            p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
+<span class="fc" id="L118">        LocalDateTime t = when;</span>
+<span class="fc" id="L119">        Path p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        while (Files.exists(p)) {</span>
+<span class="nc" id="L121">            t = t.plusNanos(1_000_000);</span>
+<span class="nc" id="L122">            p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
         }
-<span class="fc" id="L122">        return p;</span>
+<span class="fc" id="L124">        return p;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -42,7 +42,7 @@ public final class StatisticsService {
 <span class="fc" id="L42">        long total = selected.stream().mapToLong(GameRecord::durationSeconds).sum();</span>
 <span class="fc bfc" id="L43" title="All 2 branches covered.">        long average = selected.isEmpty() ? 0 : Math.round((double) total / selected.size());</span>
 <span class="fc" id="L44">        List&lt;PlayerStandingsReport.Row&gt; standings = new PlayerStandingsReport(level).build(selected);</span>
-<span class="pc bpc" id="L45" title="1 of 4 branches missed.">        String top = standings.isEmpty() || standings.get(0).wins() == 0 ? &quot;-&quot;</span>
+<span class="fc bfc" id="L45" title="All 4 branches covered.">        String top = standings.isEmpty() || standings.get(0).wins() == 0 ? &quot;-&quot;</span>
 <span class="fc" id="L46">                : standings.get(0).player() + &quot; (&quot; + standings.get(0).wins()</span>
 <span class="fc bfc" id="L47" title="All 2 branches covered.">                        + (standings.get(0).wins() == 1 ? &quot; win)&quot; : &quot; wins)&quot;);</span>
 <span class="pc bpc" id="L48" title="1 of 2 branches missed.">        String fastest = selected.stream().filter(g -&gt; !g.ranking().isEmpty())</span>

@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 SRC, DST = sys.argv[1], sys.argv[2]
 
 SUBTITLE = ("Group python  •  Iteration 3: 7 Dec – 20 Dec 2026 (Exercise 6)  •  Status checked against the repository "
-            "(branch feature/iteration3: 347/347 JUnit tests, 13/13 Swing checks, 10/10 dialog checks, JaCoCo 93.9% "
+            "(branch feature/iteration3: 358/358 JUnit tests, 13/13 Swing checks, 10/10 dialog checks, JaCoCo 93.8% "
             "of the logic) on 19 Dec 2026. Roles from SDP 4.2: Product Owner Omar Ahmad, Scrum Master Mohamad Amara.")
 
 BACKLOG = [
@@ -63,7 +63,7 @@ BACKLOG = [
      "classes, a unit-test class of at least 10 tests per member.", "High", "All (two cases each)",
      "Whole team", "Exercise 6 (tests)",
      "DONE — python_tests_3iteration.pdf; every case is also a JUnit test.",
-     "docs/iteration3/make_tests_doc.py, tests.html; Iteration3DocumentedTestsTest (16)",
+     "docs/iteration3/make_tests_doc.py, tests.html; Iteration3DocumentedTestsTest (29: the 16 documented cases plus the further white-box cases and the inputs of the other black-box classes)",
      "WB-O2 found an unreachable branch in nextGameId (documented). Each member checks their own two cases."),
     ("T3.10", "Measure the performance targets and reliability; fix what fails.", "Medium", "Mohamad Amara",
      "Scrum Master / Lead Developer", "NFR-01–05, NFR-10",
@@ -106,6 +106,11 @@ BACKLOG = [
      "QuestionDialog, Game.squaresForAnswer, Game.pauseClock, StatisticsPanel; HistoryOutcomeTest, Iteration3ViewTest, "
      "SavedGamesListTest, Iteration3RulesTest, SecurityTest, Iteration3DocumentedTestsTest, Observed; "
      "build.bat", "Reviewer: Omar Ahmad."),
+    ("T3.16", "Run the Iteration 3 package on a second computer (Windows 10 or another Windows 11 PC): extract the ZIP, "
+     "run build.bat, start the JAR and the EXE.", "Medium", "Omar Ahmad", "Product Owner", "NFR-11, SDP 7.2",
+     "NOT IN THIS ITERATION — run on computer 1 only; planned with T3.13 for the final release.",
+     "test-results/iteration3-clean-extraction-build.txt (computer 1); test-results/second-computer-run.txt (Iteration 1)",
+     "The Iteration 1 JAR ran on a second computer on 08/11/2026."),
 ]
 
 ROLES = [

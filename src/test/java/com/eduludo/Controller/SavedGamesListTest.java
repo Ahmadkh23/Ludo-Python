@@ -97,6 +97,7 @@ class SavedGamesListTest {
         folder.slot(olderId).save(game("Older").createSnapshot());   // the resumed game is saved again
         List<SaveSlots.Entry> after = folder.list();
         assertEquals(olderId, after.get(0).id(), "the save made last is first");
+        assertTrue(after.get(0).lastSaved().isAfter(after.get(1).lastSaved()), "the list shows the time of the last save");
         assertEquals(2, after.size(), "saving again does not add a save");
     }
 

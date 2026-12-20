@@ -145,8 +145,11 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     /** A row of the saved-games list (FR-11.3). */
     private static String row(SaveSlots.Entry e) {
-        String when = e.id().replaceAll("save-(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})(\\d{2}).*", "$3/$2/$1 $4:$5");
-        return when + "  -  " + e.snapshot().map(AppController::describe).orElse("Cannot be loaded");
+        // the time of the last save, which is also the order of the list
+        String when = e.lastSaved() != null
+                ? e.lastSaved().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                : e.id().replaceAll("save-(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})(\\d{2}).*", "$3/$2/$1 $4:$5");
+        return "saved " + when + "  -  " + e.snapshot().map(AppController::describe).orElse("Cannot be loaded");
     }
 
     private static String describe(GameSnapshot s) {

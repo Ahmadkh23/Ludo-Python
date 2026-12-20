@@ -96,9 +96,9 @@ The test documentation (white-box, black-box and unit tests) is in <code>python_
 
 <div class="box"><b>Results of the final Iteration 3 build:</b>
 <ul>
-  <li><b>347 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
-  <li>JaCoCo line coverage is <b>93.9%</b> of the model, services, persistence and security code (NFR-10 target 80%;
-  branches 90.6%), and 79.6% of all code.</li>
+  <li><b>358 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
+  <li>JaCoCo line coverage is <b>93.8%</b> of the model, services, persistence and security code (NFR-10 target 80%;
+  branches 90.7%), and 79.6% of all code.</li>
   <li>Every SRS performance target was measured 10 times and met (section 5): NFR-01 by starting the final JAR,
   NFR-02/03/04 with the program <code>PerformanceCheck</code> on the same compiled code.</li>
   <li>The Hard computer beat the Easy computer in <b>182 of 200 (91%)</b> of the games (target 60%).</li>
@@ -294,7 +294,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <figure><img src="img/results-kept-for-later.png" style="max-width:60%"><figcaption>The results screen says what happened to the result (here: kept for later)</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (347, all passing)</h3>
+<h3>Automated tests: JUnit 5 (358, all passing)</h3>
 <p>All tests run in every build. If one fails, <code>build.bat</code> stops and keeps the old JAR. The output is in <code>test-results/iteration3-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
@@ -310,13 +310,13 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>Line and branch coverage (JaCoCo 0.8.12)</h3>
 <table>
   <tr><th>Package</th><th>Lines</th><th>Branches</th><th>Package</th><th>Lines</th><th>Branches</th></tr>
-  <tr><td>Model</td><td>98.5% (931/945)</td><td>93.9% (512/545)</td><td>service</td><td>99.1% (110/111)</td><td>91.1% (51/56)</td></tr>
+  <tr><td>Model</td><td>98.5% (931/945)</td><td>94.1% (513/545)</td><td>service</td><td>99.1% (110/111)</td><td>91.1% (51/56)</td></tr>
   <tr><td>Model.ai</td><td>97.3% (73/75)</td><td>98.0% (48/49)</td><td>service.command</td><td>100.0% (66/66)</td><td>100.0% (20/20)</td></tr>
-  <tr><td>Model.dice</td><td>100.0% (20/20)</td><td>100.0% (12/12)</td><td>service.stats</td><td>99.2% (118/119)</td><td>90.0% (45/50)</td></tr>
-  <tr><td>persistence</td><td>87.7% (820/935)</td><td>85.5% (343/401)</td><td>View (Swing screens)</td><td>71.6% (2758/3851)</td><td>55.0% (638/1161)</td></tr>
-  <tr><td>security</td><td>91.1% (216/237)</td><td>85.0% (68/80)</td><td>Controller</td><td>75.3% (374/497)</td><td>61.8% (118/191)</td></tr>
+  <tr><td>Model.dice</td><td>100.0% (20/20)</td><td>100.0% (12/12)</td><td>service.stats</td><td>99.2% (118/119)</td><td>92.0% (46/50)</td></tr>
+  <tr><td>persistence</td><td>87.8% (824/939)</td><td>85.5% (343/401)</td><td>View (Swing screens)</td><td>71.6% (2758/3851)</td><td>55.2% (641/1161)</td></tr>
+  <tr><td>security</td><td>90.1% (218/242)</td><td>83.8% (67/80)</td><td>Controller</td><td>75.0% (382/509)</td><td>62.7% (121/193)</td></tr>
   <tr><td>App (entry point)</td><td>40.0% (26/65)</td><td>44.4% (8/18)</td><td></td><td></td><td></td></tr>
-  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.6% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.6% of lines (5512/6921), 72.1% of branches</b></td></tr>
+  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.8% of lines, 90.7% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.6% of lines (5526/6942), 72.3% of branches</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together. The HTML report is <code>test-results/coverage-html/index.html</code>.</p>
 
@@ -336,7 +336,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>White-box testing of the rules engine (Iteration 2, kept)</h3>
 <p>Black-box tests come from the rules (the cases below); white-box tests come from the code: JaCoCo marks every
 <code>if</code>, loop and <code>&amp;&amp;</code>/<code>||</code> condition that was taken only one way, and we wrote a test for the other way.
-In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.6%). The decisions of the rules engine and the test that takes each side:</p>
+In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.7%). The decisions of the rules engine and the test that takes each side:</p>
 <table>
   <tr><th>Decision in the code</th><th>Both sides tested by</th></tr>
   <tr><td><code>Game.computeOptions</code>: piece in the castle needs a 6; home path uses only the normal die; full move or stop before a block</td><td>aPieceLeavesTheCastleOnlyWithASix, onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed, aBlockedTokenCanStopBeforeTheBlockNextToAFullMove, allPartialChoicesAreAvailableWhenNoFullMoveExists, anAdjacentBlockDoesNotOfferAZeroLengthMove</td></tr>
@@ -446,7 +446,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>53</td><td>A bank with 15 easy, 15 medium, 5 hard questions; open New game</td><td>Start disabled: “The question bank needs at least 30 questions and 10 per level (now 35; Hard: 5)…”</td><td class="small">aBankThatIsTooSmallIsReportedBeforeAGameStarts; startIsDisabledWhileTheBankIsTooSmall</td><td class="pass">Pass</td></tr>
   <tr><td>54</td><td>Main menu → Player profiles</td><td>The profile manager opens</td><td class="small">theMainMenuOpensTheProfiles</td><td class="pass">Pass</td></tr>
   <tr><td>55</td><td>A history row with the duration 9223372036854775807:00:00</td><td>The row is skipped and counted; the other games are read</td><td class="small">CsvHistoryBranchTest JU-O-02 (14 damaged rows)</td><td class="pass">Pass</td></tr>
-  <tr><td>56</td><td>Question management → Change password; type a wrong current password 5 times</td><td>“4 attempts left” … then “You were logged out and login is locked for 60 seconds”</td><td class="small">wrongCurrentPasswordsCountTowardTheLockout</td><td class="pass">Pass</td></tr>
+  <tr><td>56</td><td>Question management → Change password; type a wrong current password 5 times</td><td>“4 attempts left” … then “You were logged out and login is locked for 60 seconds”</td><td class="small">wrongCurrentPasswordsCountTowardTheLockout; wrongCurrentPasswordsKeepTheManagerOpenUntilTheLockout</td><td class="pass">Pass</td></tr>
   <tr><td>57</td><td>Two saves; resume the older one and save it again</td><td>The re-saved game is first in the list; still 2 saves</td><td class="small">aGameSavedAgainMovesToTheTop</td><td class="pass">Pass</td></tr>
   <tr><td>58</td><td>New game with only human seats, then tick AI for seat 3</td><td>Computer level is disabled, then enabled</td><td class="small">computerSeatsAreNamedAfterTheirColourAndTheLevelIsPassedOn</td><td class="pass">Pass</td></tr>
 </table>
@@ -508,7 +508,9 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>NFR-06 / FR-9.4: the pending results file was deleted and then written again</td><td>Written to a temporary file that replaces the old one in one step.</td></tr>
   <tr><th colspan="2">Found by the second review panel (20/12/2026), and fixed</th></tr>
   <tr><td>FR-10.1: a wrong current password in “Change password” did not count toward the 5-attempt lockout</td><td>It now counts like a wrong login; at the limit the session ends and login is locked for 60 s. Test: wrongCurrentPasswordsCountTowardTheLockout.</td></tr>
-  <tr><td>FR-11.3: a resumed game that was saved again kept its old place in the list of saves</td><td>Saves are listed by the time of the last save. Test: aGameSavedAgainMovesToTheTop.</td></tr>
+  <tr><td>FR-11.3: a resumed game that was saved again kept its old place in the list of saves</td><td>Saves are listed, and dated, by the time of the last save. Test: aGameSavedAgainMovesToTheTop.</td></tr>
+  <tr><td>FR-10.1: on the screen, one wrong current password in “Change password” logged the admin out (so the lockout could never be reached)</td><td>A wrong current password shows “N attempts left” and keeps the question manager open; the 5th ends the session and locks the login. Test: wrongCurrentPasswordsKeepTheManagerOpenUntilTheLockout.</td></tr>
+  <tr><td>Tests document: 6 of the 8 white-box tests reached their stated coverage only together with other classes</td><td>Each white-box test now lists further test cases (automated in <code>wb…Cases</code>) and the edges covered by all its cases; the two edges that cannot be taken are explained.</td></tr>
   <tr><td>FR-1.5: the Computer level box could be changed with no computer seat</td><td>The box is enabled only while at least one seat is a computer. Test: computerSeatsAreNamedAfterTheirColourAndTheLevelIsPassedOn.</td></tr>
   <tr><td>Questions file: in 26 of the 40 questions the correct answer was the longest option</td><td>The wrong answers were rewritten as plausible alternatives of similar length (now 5 of 40), and 25 source links were added.</td></tr>
   <tr><td>Tests document: the Actual column repeated the expected value; some black-box classes had no test input</td><td>The Actual column shows the values recorded by the last build (<code>Observed.java</code>); BB-M2, BB-A2 and BB-K2 have a test input for every class (<code>bb…OtherClasses</code>).</td></tr>
@@ -555,7 +557,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <li><b>NFR-07</b> (5 first-time students each start a game within 2 minutes) needs a user test with students. It is
   planned for the final release (Scrum T3.13; the test sheet is <code>docs/iteration3/usability-test.md</code>).</li>
   <li><b>NFR-11</b> (two computers): the Iteration 1 JAR ran on a second computer (08/11/2026). The Iteration 3 ZIP was
-  run on computer 1 (case 35).</li>
+  run on computer 1 (case 35); the second-computer run is open (Scrum T3.16).</li>
   <li><b>FR-9.2</b>: a new <code>history.csv</code> is started from the lecturer's course CSV (header and one sample game) instead of
   the header alone, so every group's file starts the same (team decision, Iteration 1 defect D3). The History screen shows
   this sample game; Statistics leaves it out, because it was not played in this installation.</li>

@@ -54,11 +54,13 @@ public final class SaveFolder implements SaveSlots {
         List<Entry> entries = new ArrayList<>();
         for (Path p : files) {
             String id = p.getFileName().toString();
+            LocalDateTime saved = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(lastSaved(p)),
+                    java.time.ZoneId.systemDefault());
             try {
                 Optional<GameSnapshot> snapshot = new JsonSavedGameRepository(p).load();
-                entries.add(new Entry(id, snapshot, snapshot.isPresent() ? null : "The file is empty"));
+                entries.add(new Entry(id, snapshot, snapshot.isPresent() ? null : "The file is empty", saved));
             } catch (RuntimeException e) {
-                entries.add(new Entry(id, Optional.empty(), e.getMessage()));
+                entries.add(new Entry(id, Optional.empty(), e.getMessage(), saved));
             }
         }
         return entries;

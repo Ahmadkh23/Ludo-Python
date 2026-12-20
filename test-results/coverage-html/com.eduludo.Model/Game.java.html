@@ -364,7 +364,7 @@ public final class Game {
             }
         }
 <span class="fc bfc" id="L366" title="All 2 branches covered.">        for (PlayerColor color : snapshot.finishOrder()) {</span>
-<span class="pc bpc" id="L367" title="1 of 2 branches missed.">            Player finished = game.players.stream().filter(p -&gt; p.color() == color).findFirst()</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">            Player finished = game.players.stream().filter(p -&gt; p.color() == color).findFirst()</span>
 <span class="pc" id="L368">                    .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Unknown player in the finishing order: &quot; + color));</span>
 <span class="pc bpc" id="L369" title="1 of 4 branches missed.">            if (!finished.hasFinished() || game.finishOrder.contains(finished)) {</span>
 <span class="fc" id="L370">                throw new IllegalArgumentException(&quot;The saved finishing order does not match the pieces&quot;);</span>

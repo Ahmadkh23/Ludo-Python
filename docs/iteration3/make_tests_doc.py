@@ -139,8 +139,8 @@ WB.append(dict(
             ("8", "throw new IllegalStateException(\"No player can take a turn\")"), ("E", "exit")],
     coverage="Branch coverage of the decisions: node 2 (loop), node 4 and node 5 (4 logical operations: the loop, the two <code>if</code> and the <code>?:</code> inside node 6; that "
              "<code>?:</code> only chooses the text of the log line, so it is not drawn as a separate decision). The test case covers both branches "
-             "of node 5 (e7, e9) and the true branch of the loop (e2) in one run; e3, e5 and e11 need a finished "
-             "player or no playable player (covered by <code>GameRulesTest</code>).",
+             "of node 5 (e7, e9) and the true branch of the loop (e2) in one run; case 2 below adds e5 (a finished "
+             "player).",
     case=("Easy board; players Red (RED, person) and Green (GREEN, person); the normal die gives 2, 2; every "
           "token in its castle. Red rolls 2 (no move → Green's turn). Red gets one turn to miss "
           "(<code>surpriseLoseNextTurn(Red)</code>). Green rolls 2 (no move) → <code>nextPlayer()</code>.",
@@ -266,8 +266,7 @@ WB.append(dict(
             ("5", "throw new IllegalStateException(\"At least 10 … must remain …\")"), ("E", "return (allowed)")],
     coverage="Branch coverage: 3 decisions (loop, the two parts of <code>&amp;&amp;</code>), 6 branches (e1 and e7 of "
              "the loop, e3/e4 and e5/e6 of the two conditions); e8 is the exit of the thrown exception. The test case "
-             "takes the branches e1, e3, e4 and e5 (and the edges e2 and e8 on its path); e6 and e7 are taken by <code>QuestionServiceTest."
-             "aLevelAlreadyBelowTenCanStillBeEditedAndGrow</code>. Logical operations: 3 (the loop, the <code>if</code> "
+             "takes the branches e1, e3, e4 and e5 (and the edges e2 and e8 on its path); case 2 below takes e6 and e7. Logical operations: 3 (the loop, the <code>if</code> "
              "and the <code>&amp;&amp;</code>).",
     case=("bank: 10 easy, 10 medium, 15 hard. The admin changes question #11 from MEDIUM to EASY.",
           "IllegalStateException \"At least 10 Medium questions must remain (there would be 9).\"; question #11 is "
@@ -312,8 +311,10 @@ BB = [
          case=("Easy board; Ann (RED) and Bob (GREEN); the normal die gives 6. Ann rolls 6, so the game is in the "
                "phase \"choose a move\"; then Save is requested",
                "Save refused (IllegalStateException); the game stays in CHOOSING_MOVE",
-               "phase CHOOSING_MOVE → EC2 (invalid)"),
-         junit="Iteration3DocumentedTestsTest.bbM1; GameSnapshotTest JU-M-03"),
+               "phase CHOOSING_MOVE → EC2 (invalid). The other classes have their own inputs: EC1 (save before "
+               "the roll: allowed) in <code>GameSnapshotTest JU-M-03</code>; EC3 (two computer seats play an Easy game "
+               "to the end, then Save → refused) in <code>bbM1OtherClasses</code>"),
+         junit="Iteration3DocumentedTestsTest.bbM1; Iteration3DocumentedTestsTest.bbM1OtherClasses; GameSnapshotTest JU-M-03"),
     dict(id="BB-M2", dev=MOHAMAD, req="FR-6.5",
          text="Miss the next turn: the token's owner skips their next ordinary turn; several misses accumulate. "
               "Priority 3 – High: Required event.",
@@ -341,8 +342,11 @@ BB = [
                   ("Level", "EC4: All levels (valid)", "EC5: one level (valid – combined with the name)")],
          case=("3 games, each 01/12/2026 10:00, 300 s: [EASY: 1. Dana, 2. Omar], [HARD: 1. Kasem, 2. dana2], "
                "[EASY: 1. Ahmad, 2. Kasem]; Player box = <code>DANA</code>, level = All levels",
-               "2 games shown (Dana's and dana2's)", "\"DANA\" → EC2; All levels → EC4"),
-         junit="Iteration3DocumentedTestsTest.bbA1; Iteration3ViewTest.historyFiltersByPlayerName"),
+               "2 games shown (Dana's and dana2's)",
+               "\"DANA\" → EC2; All levels → EC4. The other classes have their own inputs on the same 3 games in "
+               "<code>bbA1OtherClasses</code>: EC1 (empty box → 3 games), EC3 (<code>zz</code> → 0 games and "
+               "\"No games match this filter.\") and EC5 (<code>DANA</code> with level Hard → 1 game, dana2's)"),
+         junit="Iteration3DocumentedTestsTest.bbA1; Iteration3DocumentedTestsTest.bbA1OtherClasses; Iteration3ViewTest.historyFiltersByPlayerName"),
     dict(id="BB-A2", dev=AHMAD, req="FR-12.2",
          text="For each name in history (ignoring case), Statistics shall show games, wins, win rate (%) and average "
               "place (one decimal), filterable by difficulty and sortable. Invalid rows are skipped and counted; with "
@@ -386,7 +390,9 @@ BB = [
                "IllegalArgumentException; the file still holds only its header",
                "\"A,B\" → EC4; \"A,B\"/\"Bob\" → EC5; persons → EC7. The other classes have their own test "
                "inputs: EC2 (\"   \"), EC3 (21 characters typed: the field keeps 20) and EC6 (\"player 2\" next to \"Player 2\") on the "
-               "Setup screen in <code>Iteration3ViewTest.startIsDisabledWhileTheSetupIsInvalid</code>; "
+               "Setup screen in <code>Iteration3ViewTest.startIsDisabledWhileTheSetupIsInvalid</code>, and the same "
+               "three names refused by the game itself in <code>bbO2OtherClasses</code> (21 characters → \"Names can "
+               "have at most 20 characters\"); "
                "EC8 (seat 3 computer → \"Computer-Yellow\") in <code>Iteration3ViewTest</code>"),
          junit="Iteration3DocumentedTestsTest.bbO2; CsvHistoryBranchTest JU-O-03"),
     dict(id="BB-K1", dev=KASEM, req="FR-10.2",
@@ -399,8 +405,11 @@ BB = [
                    "EC5: a password exists (the login is asked instead)")],
          case=("first use; password of 65 characters:<br><code>a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"
                "1a1a1a1a1a</code> (<code>\"a1\".repeat(32) + \"a\"</code>)",
-               "refused: \"The password can have at most 64 characters.\"", "65 characters → EC3; first use → EC4"),
-         junit="Iteration3DocumentedTestsTest.bbK1; AdminRulesIteration3Test (boundaries 7, 8, 64, 65)"),
+               "refused: \"The password can have at most 64 characters.\"",
+               "65 characters → EC3; first use → EC4. EC1 and EC2 have their own inputs (7 and 8, 64 characters) in "
+               "<code>AdminRulesIteration3Test.passwordLengthBoundaries</code>; EC5 (a password exists → a second "
+               "one cannot be created) in <code>bbK1OtherClasses</code>"),
+         junit="Iteration3DocumentedTestsTest.bbK1; Iteration3DocumentedTestsTest.bbK1OtherClasses; AdminRulesIteration3Test (boundaries 7, 8, 64, 65)"),
     dict(id="BB-K2", dev=KASEM, req="FR-10.4",
          text="The administrator shall add, edit and delete questions. Each needs a level, topic, text (1–1,000 "
               "characters), four different answers (1–300 characters) and one correct answer. Invalid fields are "
@@ -529,7 +538,7 @@ def shown(values, limit=230):
     text = "; ".join(distinct)
     if len(text) > limit:
         text = text[:limit - 1] + "…"
-    return text + f" <span class=\"small\">({len(values)} value{'s' if len(values) != 1 else ''} checked)</span>"
+    return text + f" <span class=\"small\">({len(values)} check{'s' if len(values) != 1 else ''}; equal values shown once)</span>"
 
 
 def unit_rows(rel, prefix):
@@ -582,6 +591,50 @@ def actual_of(t, res, obs):
     values = shown(obs.get((cls, method), []))
     return (values + " — equal to the expected output") if values else ("as expected (the test checks it with "
                                                                          "assertTrue/assertFalse, which return no value)")
+
+
+EXTRA = {
+    'WB-M1': ('Iteration3DocumentedTestsTest.wbM1Cases', [
+        ('<code>new PlayerState("Dana", RED, false, false, [-1,-1,-1,-1], <b>-1</b>)</code>', 'IllegalArgumentException "Turns to miss cannot be negative"', '1 → 2 → E', [1, 7]),
+        ('<code>new PlayerState("Dana", RED, false, <b>false</b>, [-1,-1,-1,-1], <b>2</b>)</code>', 'turnsToMiss = 2, skipNextTurn = true', '1 → 3 → 5 → E', [2, 4, 6])], ''),
+    'WB-M2': ('Iteration3DocumentedTestsTest.wbM2Cases', [
+        ('3 seats Red, Green, Blue; a saved game in which Green has finished (all 4 tokens home) is resumed with Red to play; Red rolls (and moves if it rolled a 6)', 'the next player is Blue: Green is passed over', '… 2 → 3 → 4 → 2 → 3 → 4 → 5 → 7 → E', [5])], ' The edges e3 and e11 (the loop ends without a player) cannot be taken: the loop runs n·(2 + all turns still to miss) times, enough for every player to use up their missed turns, and the game is over before fewer than two players are left. They are a defensive guard, like e6 of WB-O2.'),
+    'WB-A1': ('Iteration3DocumentedTestsTest.wbA1Cases', [
+        ('<code>overview([], EASY)</code>', 'topPlayer = "-"', '1 → 2 → 4 → 8', [2, 8]),
+        ('<code>overview([EASY: 1. " " (blank), 2. Bob], EASY)</code>', 'topPlayer = "-" (a blank name is not a player)', '1 → 2 → 3 → 4 → 8', [4, 8]),
+        ('<code>overview([EASY: 1. Alice, 2. Bob; EASY: 1. Alice, 2. Carol], EASY)</code>', 'topPlayer = "Alice (2 wins)"', '1 → 2 → 3 → 5 → 7 → 8', [7, 10])], ''),
+    'WB-O1': ('Iteration3DocumentedTestsTest.wbO1Cases', [
+        ('duration <code>00:10</code>', 'row skipped ("must use HH:MM:SS")', '1 → 2 → 3 → E', [2, 7]),
+        ('duration <code>01:02:05</code>', '3725 seconds, the game is read', '1 → 2 → 4 → 5 → 7 → E', [6, 9]),
+        ('duration <code>aa:00:00</code>', 'row skipped (not a number)', '1 → 2 → 4 → E', [10]),
+        ('duration <code>9223372036854775807:00:00</code>', 'row skipped (overflow)', '1 → 2 → 4 → 5 → 7 → E', [11])], ''),
+    'WB-K1': ('Iteration3DocumentedTestsTest.wbK1Cases', [
+        ('bank: 5 easy, 10 medium, 15 hard. The admin changes the text of easy question #1 (level unchanged)', 'allowed: the new text is saved', '1 → 2 → 3 → 4 → 1 → 2 → 3 → 1 → 2 → 3 → 1 → E', [6, 7])], ''),
+    'WB-K2': ('Iteration3DocumentedTestsTest.wbK2Cases', [
+        ('<code>isValid(null)</code>', 'false', '1 → 2 → E', [1, 9]),
+        ('a session that was logged out', 'false', '1 → 3 → 4 → 5 → E', [4, 10]),
+        ('login at 10:00, next action at 10:04', 'true', '1 → 3 → 4 → 6 → 7 → 9 → E', [8, 12])], '')}
+
+
+def extra_rows(t, res):
+    """Further test cases of a white-box test, so that the test set reaches the stated coverage."""
+    if t["id"] not in EXTRA:
+        return ""
+    junit, cases, note = EXTRA[t["id"]]
+    ok = res.get(junit, (None, ""))[0]
+    status = "" if ok is None else (' <span class="pass">PASS</span>' if ok else ' <span class="fail">FAIL</span>')
+    first = [n for n, e in enumerate(t["edges"], 1) if e[3]]
+    allcov = sorted(set(first) | {n for c in cases for n in c[3]})
+    missing = [n for n in range(1, len(t["edges"]) + 1) if n not in allcov]
+    rows = "".join(f"<tr><td>{i}</td><td>{c[0]}</td><td>{c[1]}</td><td>{c[2]}</td><td>"
+                   + ", ".join(f"e{n}" for n in c[3]) + "</td></tr>" for i, c in enumerate(cases, 2))
+    return ("<tr><td class=\"k\">Further test cases (to reach the coverage)</td><td><table><tr><th>Case</th><th>Input</th>"
+            "<th>Expected output</th><th>Path</th><th>New edges</th></tr>" + rows + "</table>"
+            f"Automated as <code>{esc(junit)}</code>{status}</td></tr>"
+            "<tr><td class=\"k\">Edges covered by all cases</td><td><b>" + ", ".join(f"e{n}" for n in allcov)
+            + f"</b> ({len(allcov)} of {len(t['edges'])})"
+            + ("" if not missing else "; not covered: " + ", ".join(f"e{n}" for n in missing) + ".")
+            + (" " + note.strip() if note else "") + "</td></tr>")
 
 
 def main():
@@ -640,6 +693,7 @@ def main():
                  f"<tr><td class=\"k\">Actual output (last build)</td><td>{actual_of(t, res, obs)}</td></tr>"
                  f"<tr><td class=\"k\">Path (nodes)</td><td>{t['case'][2]}</td></tr>"
                  f"<tr><td class=\"k\">Automated as</td><td><code>{esc(t['junit'])}</code>{status}</td></tr>"
+                 + extra_rows(t, res) +
                  f"<tr><td class=\"k\">Developer</td><td>{t['dev']}</td></tr></table></div>")
 
     p.append('<h2 class="test">(b) Black-box tests</h2><p>Equivalence classes are numbered EC1, EC2, … per test; '

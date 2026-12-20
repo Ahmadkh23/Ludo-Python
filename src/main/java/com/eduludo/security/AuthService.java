@@ -210,6 +210,12 @@ public final class AuthService {
     public synchronized void changePassword(AdminSession session, char[] currentPassword, char[] newPassword) {
         requireValid(session);
         Properties p = load();
+        Instant lockedUntil = Instant.ofEpochMilli(Long.parseLong(p.getProperty("lockedUntil", "0")));
+        if (clock.instant().isBefore(lockedUntil)) {
+            logout(session);
+            throw new SecurityException("Too many wrong attempts. Try again in "
+                    + (Duration.between(clock.instant(), lockedUntil).toSeconds() + 1) + " seconds.");
+        }
         byte[] salt = Base64.getDecoder().decode(p.getProperty("salt"));
         byte[] hash = Base64.getDecoder().decode(p.getProperty("hash"));
         int iters = Integer.parseInt(p.getProperty("iterations"));
@@ -228,14 +234,13 @@ public final class AuthService {
             save(p);
             throw new SecurityException("The current password is wrong (" + (MAX_ATTEMPTS - failedAttempts) + " attempts left).");
         }
-        if (p.getProperty("failedAttempts") != null) {
-            p.remove("failedAttempts");
-        }
         String problem = validateNewPassword(newPassword);
         if (problem != null) {
             throw new IllegalArgumentException(problem);
         }
         setPassword(p, newPassword);
+        p.remove("failedAttempts");
+        p.remove("lockedUntil");
         save(p);
     }
 

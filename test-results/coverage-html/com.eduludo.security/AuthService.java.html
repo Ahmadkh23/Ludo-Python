@@ -210,97 +210,102 @@ public final class AuthService {
     public synchronized void changePassword(AdminSession session, char[] currentPassword, char[] newPassword) {
 <span class="fc" id="L211">        requireValid(session);</span>
 <span class="fc" id="L212">        Properties p = load();</span>
-<span class="fc" id="L213">        byte[] salt = Base64.getDecoder().decode(p.getProperty(&quot;salt&quot;));</span>
-<span class="fc" id="L214">        byte[] hash = Base64.getDecoder().decode(p.getProperty(&quot;hash&quot;));</span>
-<span class="fc" id="L215">        int iters = Integer.parseInt(p.getProperty(&quot;iterations&quot;));</span>
-<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (!PasswordHasher.verify(currentPassword, salt, iters, hash)) {</span>
+<span class="fc" id="L213">        Instant lockedUntil = Instant.ofEpochMilli(Long.parseLong(p.getProperty(&quot;lockedUntil&quot;, &quot;0&quot;)));</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">        if (clock.instant().isBefore(lockedUntil)) {</span>
+<span class="nc" id="L215">            logout(session);</span>
+<span class="nc" id="L216">            throw new SecurityException(&quot;Too many wrong attempts. Try again in &quot;</span>
+<span class="nc" id="L217">                    + (Duration.between(clock.instant(), lockedUntil).toSeconds() + 1) + &quot; seconds.&quot;);</span>
+        }
+<span class="fc" id="L219">        byte[] salt = Base64.getDecoder().decode(p.getProperty(&quot;salt&quot;));</span>
+<span class="fc" id="L220">        byte[] hash = Base64.getDecoder().decode(p.getProperty(&quot;hash&quot;));</span>
+<span class="fc" id="L221">        int iters = Integer.parseInt(p.getProperty(&quot;iterations&quot;));</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (!PasswordHasher.verify(currentPassword, salt, iters, hash)) {</span>
             // A wrong current password counts toward the same lockout as a wrong login (SRS FR-10.1).
-<span class="fc" id="L218">            int failedAttempts = Integer.parseInt(p.getProperty(&quot;failedAttempts&quot;, &quot;0&quot;)) + 1;</span>
-<span class="fc bfc" id="L219" title="All 2 branches covered.">            if (failedAttempts &gt;= MAX_ATTEMPTS) {</span>
-<span class="fc" id="L220">                p.setProperty(&quot;failedAttempts&quot;, &quot;0&quot;);</span>
-<span class="fc" id="L221">                p.setProperty(&quot;lockedUntil&quot;, Long.toString(clock.instant().plus(LOCKOUT).toEpochMilli()));</span>
-<span class="fc" id="L222">                save(p);</span>
-<span class="fc" id="L223">                logout(session);</span>
-<span class="fc" id="L224">                throw new SecurityException(&quot;The current password is wrong. You were logged out and login is locked for &quot;</span>
-<span class="fc" id="L225">                        + LOCKOUT.toSeconds() + &quot; seconds.&quot;);</span>
+<span class="fc" id="L224">            int failedAttempts = Integer.parseInt(p.getProperty(&quot;failedAttempts&quot;, &quot;0&quot;)) + 1;</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (failedAttempts &gt;= MAX_ATTEMPTS) {</span>
+<span class="fc" id="L226">                p.setProperty(&quot;failedAttempts&quot;, &quot;0&quot;);</span>
+<span class="fc" id="L227">                p.setProperty(&quot;lockedUntil&quot;, Long.toString(clock.instant().plus(LOCKOUT).toEpochMilli()));</span>
+<span class="fc" id="L228">                save(p);</span>
+<span class="fc" id="L229">                logout(session);</span>
+<span class="fc" id="L230">                throw new SecurityException(&quot;The current password is wrong. You were logged out and login is locked for &quot;</span>
+<span class="fc" id="L231">                        + LOCKOUT.toSeconds() + &quot; seconds.&quot;);</span>
             }
-<span class="fc" id="L227">            p.setProperty(&quot;failedAttempts&quot;, Integer.toString(failedAttempts));</span>
-<span class="fc" id="L228">            save(p);</span>
-<span class="fc" id="L229">            throw new SecurityException(&quot;The current password is wrong (&quot; + (MAX_ATTEMPTS - failedAttempts) + &quot; attempts left).&quot;);</span>
+<span class="fc" id="L233">            p.setProperty(&quot;failedAttempts&quot;, Integer.toString(failedAttempts));</span>
+<span class="fc" id="L234">            save(p);</span>
+<span class="fc" id="L235">            throw new SecurityException(&quot;The current password is wrong (&quot; + (MAX_ATTEMPTS - failedAttempts) + &quot; attempts left).&quot;);</span>
         }
-<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (p.getProperty(&quot;failedAttempts&quot;) != null) {</span>
-<span class="fc" id="L232">            p.remove(&quot;failedAttempts&quot;);</span>
+<span class="fc" id="L237">        String problem = validateNewPassword(newPassword);</span>
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">        if (problem != null) {</span>
+<span class="nc" id="L239">            throw new IllegalArgumentException(problem);</span>
         }
-<span class="fc" id="L234">        String problem = validateNewPassword(newPassword);</span>
-<span class="pc bpc" id="L235" title="1 of 2 branches missed.">        if (problem != null) {</span>
-<span class="nc" id="L236">            throw new IllegalArgumentException(problem);</span>
-        }
-<span class="fc" id="L238">        setPassword(p, newPassword);</span>
-<span class="fc" id="L239">        save(p);</span>
-<span class="fc" id="L240">    }</span>
+<span class="fc" id="L241">        setPassword(p, newPassword);</span>
+<span class="fc" id="L242">        p.remove(&quot;failedAttempts&quot;);</span>
+<span class="fc" id="L243">        p.remove(&quot;lockedUntil&quot;);</span>
+<span class="fc" id="L244">        save(p);</span>
+<span class="fc" id="L245">    }</span>
 
     /**
      * The password file must belong to this question bank. A bank without an owner (made before owners were
      * recorded) is linked to the admin at the first login.
      */
     private void requireSameOwner(Properties p) {
-<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (bank == null) {</span>
-<span class="fc" id="L248">            return;</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (bank == null) {</span>
+<span class="fc" id="L253">            return;</span>
         }
-<span class="fc" id="L250">        String owner = bank.owner();</span>
-<span class="fc" id="L251">        String id = p.getProperty(&quot;id&quot;);</span>
-<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (owner == null) {</span>
-<span class="pc bpc" id="L253" title="1 of 2 branches missed.">            if (id == null) {</span>
-<span class="nc" id="L254">                id = newId();</span>
-<span class="nc" id="L255">                p.setProperty(&quot;id&quot;, id);</span>
-<span class="nc" id="L256">                save(p);</span>
+<span class="fc" id="L255">        String owner = bank.owner();</span>
+<span class="fc" id="L256">        String id = p.getProperty(&quot;id&quot;);</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        if (owner == null) {</span>
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">            if (id == null) {</span>
+<span class="nc" id="L259">                id = newId();</span>
+<span class="nc" id="L260">                p.setProperty(&quot;id&quot;, id);</span>
+<span class="nc" id="L261">                save(p);</span>
             }
-<span class="fc" id="L258">            bank.setOwner(id);</span>
-<span class="fc bfc" id="L259" title="All 2 branches covered.">        } else if (!owner.equals(id)) {</span>
-<span class="fc" id="L260">            throw new SecurityException(&quot;This admin password file does not belong to this question bank&quot;);</span>
+<span class="fc" id="L263">            bank.setOwner(id);</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        } else if (!owner.equals(id)) {</span>
+<span class="fc" id="L265">            throw new SecurityException(&quot;This admin password file does not belong to this question bank&quot;);</span>
         }
-<span class="fc" id="L262">    }</span>
+<span class="fc" id="L267">    }</span>
 
     private String newId() {
-<span class="fc" id="L265">        byte[] bytes = new byte[16];</span>
-<span class="fc" id="L266">        random.nextBytes(bytes);</span>
-<span class="fc" id="L267">        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);</span>
+<span class="fc" id="L270">        byte[] bytes = new byte[16];</span>
+<span class="fc" id="L271">        random.nextBytes(bytes);</span>
+<span class="fc" id="L272">        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);</span>
     }
 
     private void setPassword(Properties p, char[] password) {
-<span class="fc" id="L271">        byte[] salt = PasswordHasher.newSalt();</span>
-<span class="fc" id="L272">        byte[] hash = PasswordHasher.hash(password, salt, iterations);</span>
-<span class="fc" id="L273">        p.setProperty(&quot;algorithm&quot;, &quot;PBKDF2WithHmacSHA256&quot;);</span>
-<span class="fc" id="L274">        p.setProperty(&quot;iterations&quot;, Integer.toString(iterations));</span>
-<span class="fc" id="L275">        p.setProperty(&quot;salt&quot;, Base64.getEncoder().encodeToString(salt));</span>
-<span class="fc" id="L276">        p.setProperty(&quot;hash&quot;, Base64.getEncoder().encodeToString(hash));</span>
-<span class="fc" id="L277">        Arrays.fill(hash, (byte) 0);</span>
-<span class="fc" id="L278">    }</span>
+<span class="fc" id="L276">        byte[] salt = PasswordHasher.newSalt();</span>
+<span class="fc" id="L277">        byte[] hash = PasswordHasher.hash(password, salt, iterations);</span>
+<span class="fc" id="L278">        p.setProperty(&quot;algorithm&quot;, &quot;PBKDF2WithHmacSHA256&quot;);</span>
+<span class="fc" id="L279">        p.setProperty(&quot;iterations&quot;, Integer.toString(iterations));</span>
+<span class="fc" id="L280">        p.setProperty(&quot;salt&quot;, Base64.getEncoder().encodeToString(salt));</span>
+<span class="fc" id="L281">        p.setProperty(&quot;hash&quot;, Base64.getEncoder().encodeToString(hash));</span>
+<span class="fc" id="L282">        Arrays.fill(hash, (byte) 0);</span>
+<span class="fc" id="L283">    }</span>
 
     private void save(Properties p) {
         try {
-<span class="fc" id="L282">            Files.createDirectories(credentialsFile.toAbsolutePath().getParent());</span>
-<span class="fc" id="L283">            Path tmp = credentialsFile.resolveSibling(credentialsFile.getFileName() + &quot;.tmp&quot;);</span>
-<span class="fc" id="L284">            try (OutputStream out = Files.newOutputStream(tmp)) {</span>
-<span class="fc" id="L285">                p.store(out, &quot;EduLudo admin credentials - salted PBKDF2 hash, never the plain password&quot;);</span>
+<span class="fc" id="L287">            Files.createDirectories(credentialsFile.toAbsolutePath().getParent());</span>
+<span class="fc" id="L288">            Path tmp = credentialsFile.resolveSibling(credentialsFile.getFileName() + &quot;.tmp&quot;);</span>
+<span class="fc" id="L289">            try (OutputStream out = Files.newOutputStream(tmp)) {</span>
+<span class="fc" id="L290">                p.store(out, &quot;EduLudo admin credentials - salted PBKDF2 hash, never the plain password&quot;);</span>
             }
-<span class="fc" id="L287">            Files.move(tmp, credentialsFile, StandardCopyOption.REPLACE_EXISTING);</span>
-<span class="nc" id="L288">        } catch (IOException e) {</span>
-<span class="nc" id="L289">            throw new UncheckedIOException(&quot;Could not save admin credentials&quot;, e);</span>
-<span class="fc" id="L290">        }</span>
-<span class="fc" id="L291">    }</span>
+<span class="fc" id="L292">            Files.move(tmp, credentialsFile, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L293">        } catch (IOException e) {</span>
+<span class="nc" id="L294">            throw new UncheckedIOException(&quot;Could not save admin credentials&quot;, e);</span>
+<span class="fc" id="L295">        }</span>
+<span class="fc" id="L296">    }</span>
 
     private Properties load() {
-<span class="fc" id="L294">        Properties p = new Properties();</span>
-<span class="fc" id="L295">        try (InputStream in = Files.newInputStream(credentialsFile)) {</span>
-<span class="fc" id="L296">            p.load(in);</span>
-<span class="nc" id="L297">        } catch (IOException e) {</span>
-<span class="nc" id="L298">            throw new UncheckedIOException(&quot;Could not read admin credentials&quot;, e);</span>
-<span class="fc" id="L299">        }</span>
-<span class="pc bpc" id="L300" title="3 of 6 branches missed.">        if (p.getProperty(&quot;salt&quot;) == null || p.getProperty(&quot;hash&quot;) == null || p.getProperty(&quot;iterations&quot;) == null) {</span>
-<span class="nc" id="L301">            throw new SecurityException(&quot;The admin credentials file is damaged&quot;);</span>
+<span class="fc" id="L299">        Properties p = new Properties();</span>
+<span class="fc" id="L300">        try (InputStream in = Files.newInputStream(credentialsFile)) {</span>
+<span class="fc" id="L301">            p.load(in);</span>
+<span class="nc" id="L302">        } catch (IOException e) {</span>
+<span class="nc" id="L303">            throw new UncheckedIOException(&quot;Could not read admin credentials&quot;, e);</span>
+<span class="fc" id="L304">        }</span>
+<span class="pc bpc" id="L305" title="3 of 6 branches missed.">        if (p.getProperty(&quot;salt&quot;) == null || p.getProperty(&quot;hash&quot;) == null || p.getProperty(&quot;iterations&quot;) == null) {</span>
+<span class="nc" id="L306">            throw new SecurityException(&quot;The admin credentials file is damaged&quot;);</span>
         }
-<span class="fc" id="L303">        return p;</span>
+<span class="fc" id="L308">        return p;</span>
     }
 }
 

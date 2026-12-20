@@ -236,6 +236,24 @@ class AdminControllerTest {
     }
 
     @Test
+    void wrongCurrentPasswordsKeepTheManagerOpenUntilTheLockout() {
+        onEdt(admin::open);
+        for (int i = 1; i < AuthService.MAX_ATTEMPTS; i++) {
+            prompts.passwordAnswers.add(new char[][] {"wrong9999".toCharArray(), "newpass99".toCharArray(),
+                    "newpass99".toCharArray()});
+            onEdt(admin::changePassword);
+            assertTrue(prompts.last().contains((AuthService.MAX_ATTEMPTS - i) + " attempts left"), prompts.last());
+            assertEquals(0, backToStart, "a wrong current password does not close the question manager");
+        }
+        prompts.passwordAnswers.add(new char[][] {"wrong9999".toCharArray(), "newpass99".toCharArray(),
+                "newpass99".toCharArray()});
+        onEdt(admin::changePassword);
+        assertTrue(prompts.last().contains("locked") && prompts.last().contains("Please log in again"), prompts.last());
+        assertEquals(1, backToStart, "the 5th wrong password ends the session");
+        assertThrows(SecurityException.class, () -> auth.login(PASSWORD.clone()), "login is locked");
+    }
+
+    @Test
     void aDeletedPasswordFileDoesNotGiveAccessToTheChangedQuestions() throws Exception {
         onEdt(admin::open);
         prompts.editorAnswers.add(new Question(0, QuestionLevel.EASY, "Agile", "Secret question?",
