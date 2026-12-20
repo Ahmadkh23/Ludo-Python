@@ -27,11 +27,11 @@ PASS  Crash message without a window
 PASS  Tampered question bank at start-up
 PASS  the original questions were restored and the game can start
   Model, services, persistence, security   93.8%  (2360 of 2517 lines)   branches   90.7%  (1100 of 1213)
-  TOTAL (all code)                   79.6%  (5523 of 6942 lines)   branches   72.3%  (1869 of 2585)
+  TOTAL (all code)                   79.6%  (5526 of 6942 lines)   branches   72.3%  (1870 of 2585)
 Done: dist\EduLudo.jar   (run with: java -jar dist\EduLudo.jar, or double-click it)
 
 Then, with a new data folder each:
-- dist/EduLudo.jar from the ZIP (java -Deduludo.data=<new folder> -jar dist/EduLudo.jar): main window 'EduLudo - Educational Ludo' opened after 2.4 s; eduludo.db and history.csv were created.
-- dist/EduLudo/EduLudo.exe from the ZIP (data folder set with JAVA_TOOL_OPTIONS=-Deduludo.data=<new folder>): main window 'EduLudo - Educational Ludo' opened after 2.5 s; eduludo.db and history.csv were created.
+- dist/EduLudo.jar from the ZIP (java -Deduludo.data=<new folder> -jar dist/EduLudo.jar): main window 'EduLudo - Educational Ludo' opened after 1.7 s; eduludo.db and history.csv were created.
+- dist/EduLudo/EduLudo.exe from the ZIP (data folder set with JAVA_TOOL_OPTIONS=-Deduludo.data=<new folder>): main window 'EduLudo - Educational Ludo' opened after 2.2 s; eduludo.db and history.csv were created.
 This file was written after that run and added to the ZIP; nothing else in the ZIP changed.
 Computer 1 only; the second-computer run (NFR-11) is not part of this record.
