@@ -117,9 +117,9 @@ public final class SaveFolder implements SaveSlots {
     private Path uniqueFile(LocalDateTime when) {
 <span class="fc" id="L118">        LocalDateTime t = when;</span>
 <span class="fc" id="L119">        Path p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
-<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        while (Files.exists(p)) {</span>
-<span class="nc" id="L121">            t = t.plusNanos(1_000_000);</span>
-<span class="nc" id="L122">            p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        while (Files.exists(p)) {</span>
+<span class="fc" id="L121">            t = t.plusNanos(1_000_000);</span>
+<span class="fc" id="L122">            p = folder.resolve(&quot;save-&quot; + STAMP.format(t) + &quot;.json&quot;);</span>
         }
 <span class="fc" id="L124">        return p;</span>
     }

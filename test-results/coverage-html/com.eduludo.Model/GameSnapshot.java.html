@@ -32,42 +32,55 @@ import java.util.Objects;
  * @param finishOrder    colours of the players that already finished, in order
  * @param specialSquares the randomly placed SAFE, QUESTION and SURPRISE squares of this board
  * @param aiLevel        strength of the computer players (Iteration 3); saves without it resume at Medium
+ * @param askedQuestionIds ids of the questions already asked in this game since its last full round of a level
+ *                       (Iteration 3), so a resumed game does not ask them again; saves without it start empty
  */
 public record GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
                            int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
                            boolean bonusRollActive, List&lt;PlayerState&gt; players, List&lt;PlayerColor&gt; finishOrder,
-                           List&lt;SpecialSquare&gt; specialSquares, com.eduludo.Model.ai.AiLevel aiLevel) {
+                           List&lt;SpecialSquare&gt; specialSquares, com.eduludo.Model.ai.AiLevel aiLevel,
+                           List&lt;Integer&gt; askedQuestionIds) {
 
     public static final int CURRENT_VERSION = 1;
+
+    /** A snapshot in which no question was asked yet (the form of games saved before the asked list was kept). */
+    public GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
+                        int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
+                        boolean bonusRollActive, List&lt;PlayerState&gt; players, List&lt;PlayerColor&gt; finishOrder,
+                        List&lt;SpecialSquare&gt; specialSquares, com.eduludo.Model.ai.AiLevel aiLevel) {
+<span class="fc" id="L51">        this(version, difficulty, startedAtMillis, elapsedSeconds, currentPlayer, consecutiveSixes, extraTurnOwed,</span>
+<span class="fc" id="L52">                bonusRollPending, bonusRollActive, players, finishOrder, specialSquares, aiLevel, List.of());</span>
+<span class="fc" id="L53">    }</span>
 
     /** A snapshot with Medium computer players (the level of games saved before Iteration 3). */
     public GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
                         int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
                         boolean bonusRollActive, List&lt;PlayerState&gt; players, List&lt;PlayerColor&gt; finishOrder,
                         List&lt;SpecialSquare&gt; specialSquares) {
-<span class="fc" id="L48">        this(version, difficulty, startedAtMillis, elapsedSeconds, currentPlayer, consecutiveSixes, extraTurnOwed,</span>
+<span class="fc" id="L60">        this(version, difficulty, startedAtMillis, elapsedSeconds, currentPlayer, consecutiveSixes, extraTurnOwed,</span>
                 bonusRollPending, bonusRollActive, players, finishOrder, specialSquares,
                 com.eduludo.Model.ai.AiLevel.MEDIUM);
-<span class="fc" id="L51">    }</span>
+<span class="fc" id="L63">    }</span>
 
-<span class="fc" id="L53">    public GameSnapshot {</span>
-<span class="fc" id="L54">        Objects.requireNonNull(difficulty, &quot;difficulty&quot;);</span>
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (aiLevel == null) {</span>
-<span class="nc" id="L56">            aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;</span>
+<span class="fc" id="L65">    public GameSnapshot {</span>
+<span class="fc" id="L66">        Objects.requireNonNull(difficulty, &quot;difficulty&quot;);</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (aiLevel == null) {</span>
+<span class="nc" id="L68">            aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;</span>
         }
-<span class="fc" id="L58">        players = List.copyOf(players);</span>
-<span class="fc" id="L59">        finishOrder = List.copyOf(finishOrder);</span>
-<span class="fc" id="L60">        specialSquares = List.copyOf(specialSquares);</span>
-<span class="pc bpc" id="L61" title="1 of 4 branches missed.">        if (players.size() &lt; Game.Builder.MIN_PLAYERS || players.size() &gt; Game.Builder.MAX_PLAYERS) {</span>
-<span class="fc" id="L62">            throw new IllegalArgumentException(&quot;A saved game needs 2 to 4 players&quot;);</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        askedQuestionIds = askedQuestionIds == null ? List.of() : List.copyOf(askedQuestionIds);</span>
+<span class="fc" id="L71">        players = List.copyOf(players);</span>
+<span class="fc" id="L72">        finishOrder = List.copyOf(finishOrder);</span>
+<span class="fc" id="L73">        specialSquares = List.copyOf(specialSquares);</span>
+<span class="pc bpc" id="L74" title="1 of 4 branches missed.">        if (players.size() &lt; Game.Builder.MIN_PLAYERS || players.size() &gt; Game.Builder.MAX_PLAYERS) {</span>
+<span class="fc" id="L75">            throw new IllegalArgumentException(&quot;A saved game needs 2 to 4 players&quot;);</span>
         }
-<span class="pc bpc" id="L64" title="1 of 4 branches missed.">        if (currentPlayer &lt; 0 || currentPlayer &gt;= players.size()) {</span>
-<span class="fc" id="L65">            throw new IllegalArgumentException(&quot;The saved current player does not exist&quot;);</span>
+<span class="pc bpc" id="L77" title="1 of 4 branches missed.">        if (currentPlayer &lt; 0 || currentPlayer &gt;= players.size()) {</span>
+<span class="fc" id="L78">            throw new IllegalArgumentException(&quot;The saved current player does not exist&quot;);</span>
         }
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (elapsedSeconds &lt; 0) {</span>
-<span class="fc" id="L68">            throw new IllegalArgumentException(&quot;The saved play time cannot be negative&quot;);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (elapsedSeconds &lt; 0) {</span>
+<span class="fc" id="L81">            throw new IllegalArgumentException(&quot;The saved play time cannot be negative&quot;);</span>
         }
-<span class="fc" id="L70">    }</span>
+<span class="fc" id="L83">    }</span>
 
     /**
      * One seat: who plays it and where its four pieces stand ({@link Piece#IN_CASTLE} = -1).
@@ -81,24 +94,24 @@ public record GameSnapshot(int version, Difficulty difficulty, long startedAtMil
         /** A seat that misses one turn when {@code skipNextTurn} is set (saves made before Iteration 3). */
         public PlayerState(String name, PlayerColor color, boolean computer, boolean skipNextTurn,
                            List&lt;Integer&gt; positions) {
-<span class="fc bfc" id="L84" title="All 2 branches covered.">            this(name, color, computer, skipNextTurn, positions, skipNextTurn ? 1 : 0);</span>
-<span class="fc" id="L85">        }</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            this(name, color, computer, skipNextTurn, positions, skipNextTurn ? 1 : 0);</span>
+<span class="fc" id="L98">        }</span>
 
-<span class="fc" id="L87">        public PlayerState {</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (turnsToMiss &lt; 0) {</span>
-<span class="fc" id="L89">                throw new IllegalArgumentException(&quot;Turns to miss cannot be negative&quot;);</span>
+<span class="fc" id="L100">        public PlayerState {</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (turnsToMiss &lt; 0) {</span>
+<span class="fc" id="L102">                throw new IllegalArgumentException(&quot;Turns to miss cannot be negative&quot;);</span>
             }
-<span class="fc bfc" id="L91" title="All 4 branches covered.">            if (skipNextTurn &amp;&amp; turnsToMiss == 0) {</span>
-<span class="fc" id="L92">                turnsToMiss = 1;</span>
+<span class="fc bfc" id="L104" title="All 4 branches covered.">            if (skipNextTurn &amp;&amp; turnsToMiss == 0) {</span>
+<span class="fc" id="L105">                turnsToMiss = 1;</span>
             }
-<span class="fc bfc" id="L94" title="All 2 branches covered.">            skipNextTurn = turnsToMiss &gt; 0;</span>
-<span class="fc" id="L95">            Objects.requireNonNull(name, &quot;name&quot;);</span>
-<span class="fc" id="L96">            Objects.requireNonNull(color, &quot;color&quot;);</span>
-<span class="fc" id="L97">            positions = List.copyOf(positions);</span>
-<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (positions.size() != Player.PIECES_PER_PLAYER) {</span>
-<span class="fc" id="L99">                throw new IllegalArgumentException(&quot;Every player has exactly &quot; + Player.PIECES_PER_PLAYER + &quot; pieces&quot;);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            skipNextTurn = turnsToMiss &gt; 0;</span>
+<span class="fc" id="L108">            Objects.requireNonNull(name, &quot;name&quot;);</span>
+<span class="fc" id="L109">            Objects.requireNonNull(color, &quot;color&quot;);</span>
+<span class="fc" id="L110">            positions = List.copyOf(positions);</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">            if (positions.size() != Player.PIECES_PER_PLAYER) {</span>
+<span class="fc" id="L112">                throw new IllegalArgumentException(&quot;Every player has exactly &quot; + Player.PIECES_PER_PLAYER + &quot; pieces&quot;);</span>
             }
-<span class="fc" id="L101">        }</span>
+<span class="fc" id="L114">        }</span>
     }
 
     /**
@@ -108,15 +121,15 @@ public record GameSnapshot(int version, Difficulty difficulty, long startedAtMil
      */
     public record SpecialSquare(int row, int col, SquareType type, QuestionLevel level) {
 
-<span class="fc" id="L111">        public SpecialSquare {</span>
-<span class="fc" id="L112">            Objects.requireNonNull(type, &quot;type&quot;);</span>
-<span class="fc bfc" id="L113" title="All 6 branches covered.">            if (type != SquareType.SAFE &amp;&amp; type != SquareType.QUESTION &amp;&amp; type != SquareType.SURPRISE) {</span>
-<span class="fc" id="L114">                throw new IllegalArgumentException(&quot;Only safe, question and surprise squares are random: &quot; + type);</span>
+<span class="fc" id="L124">        public SpecialSquare {</span>
+<span class="fc" id="L125">            Objects.requireNonNull(type, &quot;type&quot;);</span>
+<span class="fc bfc" id="L126" title="All 6 branches covered.">            if (type != SquareType.SAFE &amp;&amp; type != SquareType.QUESTION &amp;&amp; type != SquareType.SURPRISE) {</span>
+<span class="fc" id="L127">                throw new IllegalArgumentException(&quot;Only safe, question and surprise squares are random: &quot; + type);</span>
             }
-<span class="fc bfc" id="L116" title="All 6 branches covered.">            if ((type == SquareType.QUESTION) != (level != null)) {</span>
-<span class="fc" id="L117">                throw new IllegalArgumentException(&quot;Exactly the question squares have a question level&quot;);</span>
+<span class="fc bfc" id="L129" title="All 6 branches covered.">            if ((type == SquareType.QUESTION) != (level != null)) {</span>
+<span class="fc" id="L130">                throw new IllegalArgumentException(&quot;Exactly the question squares have a question level&quot;);</span>
             }
-<span class="fc" id="L119">        }</span>
+<span class="fc" id="L132">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

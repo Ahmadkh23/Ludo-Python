@@ -112,84 +112,92 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
 <span class="fc" id="L112">        }</span>
 <span class="fc" id="L113">        root.put(&quot;specialSquares&quot;, squares);</span>
 <span class="fc" id="L114">        root.put(&quot;aiLevel&quot;, s.aiLevel().name());</span>
-<span class="fc" id="L115">        return root;</span>
+<span class="fc" id="L115">        root.put(&quot;askedQuestionIds&quot;, new ArrayList&lt;Object&gt;(s.askedQuestionIds()));</span>
+<span class="fc" id="L116">        return root;</span>
     }
 
     static GameSnapshot fromJson(Object json) {
-<span class="fc" id="L119">        Map&lt;?, ?&gt; root = map(json);</span>
-<span class="fc" id="L120">        List&lt;GameSnapshot.PlayerState&gt; players = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L121" title="All 2 branches covered.">        for (Object o : list(root.get(&quot;players&quot;))) {</span>
-<span class="fc" id="L122">            Map&lt;?, ?&gt; seat = map(o);</span>
-<span class="fc" id="L123">            List&lt;Integer&gt; positions = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L124" title="All 2 branches covered.">            for (Object pos : list(seat.get(&quot;positions&quot;))) {</span>
-<span class="fc" id="L125">                positions.add(toInt(pos));</span>
-<span class="fc" id="L126">            }</span>
-<span class="fc" id="L127">            players.add(new GameSnapshot.PlayerState(string(seat.get(&quot;name&quot;)),</span>
-<span class="fc" id="L128">                    PlayerColor.valueOf(string(seat.get(&quot;color&quot;))), bool(seat.get(&quot;computer&quot;)),</span>
-<span class="fc" id="L129">                    bool(seat.get(&quot;skipNextTurn&quot;)), positions,</span>
-<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                    seat.get(&quot;turnsToMiss&quot;) == null ? 0 : toInt(seat.get(&quot;turnsToMiss&quot;))));</span>
-<span class="fc" id="L131">        }</span>
-<span class="fc" id="L132">        List&lt;PlayerColor&gt; finishOrder = new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L133" title="1 of 2 branches missed.">        for (Object c : list(root.get(&quot;finishOrder&quot;))) {</span>
-<span class="nc" id="L134">            finishOrder.add(PlayerColor.valueOf(string(c)));</span>
-<span class="nc" id="L135">        }</span>
-<span class="fc" id="L136">        List&lt;GameSnapshot.SpecialSquare&gt; squares = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (Object o : list(root.get(&quot;specialSquares&quot;))) {</span>
-<span class="fc" id="L138">            Map&lt;?, ?&gt; m = map(o);</span>
-<span class="fc" id="L139">            Object level = m.get(&quot;level&quot;);</span>
-<span class="fc" id="L140">            squares.add(new GameSnapshot.SpecialSquare(toInt(m.get(&quot;row&quot;)), toInt(m.get(&quot;col&quot;)),</span>
-<span class="fc" id="L141">                    SquareType.valueOf(string(m.get(&quot;type&quot;))),</span>
-<span class="fc bfc" id="L142" title="All 2 branches covered.">                    level == null ? null : QuestionLevel.valueOf(string(level))));</span>
-<span class="fc" id="L143">        }</span>
-<span class="fc" id="L144">        return new GameSnapshot(toInt(root.get(&quot;version&quot;)), Difficulty.valueOf(string(root.get(&quot;difficulty&quot;))),</span>
-<span class="fc" id="L145">                toLong(root.get(&quot;startedAtMillis&quot;)), toLong(root.get(&quot;elapsedSeconds&quot;)),</span>
-<span class="fc" id="L146">                toInt(root.get(&quot;currentPlayer&quot;)), toInt(root.get(&quot;consecutiveSixes&quot;)),</span>
-<span class="fc" id="L147">                bool(root.get(&quot;extraTurnOwed&quot;)), bool(root.get(&quot;bonusRollPending&quot;)),</span>
-<span class="fc" id="L148">                bool(root.get(&quot;bonusRollActive&quot;)), players, finishOrder, squares,</span>
-<span class="pc bpc" id="L149" title="1 of 2 branches missed.">                root.get(&quot;aiLevel&quot;) == null ? null : com.eduludo.Model.ai.AiLevel.valueOf(string(root.get(&quot;aiLevel&quot;))));</span>
+<span class="fc" id="L120">        Map&lt;?, ?&gt; root = map(json);</span>
+<span class="fc" id="L121">        List&lt;GameSnapshot.PlayerState&gt; players = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        for (Object o : list(root.get(&quot;players&quot;))) {</span>
+<span class="fc" id="L123">            Map&lt;?, ?&gt; seat = map(o);</span>
+<span class="fc" id="L124">            List&lt;Integer&gt; positions = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            for (Object pos : list(seat.get(&quot;positions&quot;))) {</span>
+<span class="fc" id="L126">                positions.add(toInt(pos));</span>
+<span class="fc" id="L127">            }</span>
+<span class="fc" id="L128">            players.add(new GameSnapshot.PlayerState(string(seat.get(&quot;name&quot;)),</span>
+<span class="fc" id="L129">                    PlayerColor.valueOf(string(seat.get(&quot;color&quot;))), bool(seat.get(&quot;computer&quot;)),</span>
+<span class="fc" id="L130">                    bool(seat.get(&quot;skipNextTurn&quot;)), positions,</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">                    seat.get(&quot;turnsToMiss&quot;) == null ? 0 : toInt(seat.get(&quot;turnsToMiss&quot;))));</span>
+<span class="fc" id="L132">        }</span>
+<span class="fc" id="L133">        List&lt;PlayerColor&gt; finishOrder = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        for (Object c : list(root.get(&quot;finishOrder&quot;))) {</span>
+<span class="nc" id="L135">            finishOrder.add(PlayerColor.valueOf(string(c)));</span>
+<span class="nc" id="L136">        }</span>
+<span class="fc" id="L137">        List&lt;GameSnapshot.SpecialSquare&gt; squares = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">        for (Object o : list(root.get(&quot;specialSquares&quot;))) {</span>
+<span class="fc" id="L139">            Map&lt;?, ?&gt; m = map(o);</span>
+<span class="fc" id="L140">            Object level = m.get(&quot;level&quot;);</span>
+<span class="fc" id="L141">            squares.add(new GameSnapshot.SpecialSquare(toInt(m.get(&quot;row&quot;)), toInt(m.get(&quot;col&quot;)),</span>
+<span class="fc" id="L142">                    SquareType.valueOf(string(m.get(&quot;type&quot;))),</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">                    level == null ? null : QuestionLevel.valueOf(string(level))));</span>
+<span class="fc" id="L144">        }</span>
+<span class="fc" id="L145">        List&lt;Integer&gt; asked = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (root.get(&quot;askedQuestionIds&quot;) != null) {</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            for (Object id : list(root.get(&quot;askedQuestionIds&quot;))) {</span>
+<span class="fc" id="L148">                asked.add(toInt(id));</span>
+<span class="fc" id="L149">            }</span>
+        }
+<span class="fc" id="L151">        return new GameSnapshot(toInt(root.get(&quot;version&quot;)), Difficulty.valueOf(string(root.get(&quot;difficulty&quot;))),</span>
+<span class="fc" id="L152">                toLong(root.get(&quot;startedAtMillis&quot;)), toLong(root.get(&quot;elapsedSeconds&quot;)),</span>
+<span class="fc" id="L153">                toInt(root.get(&quot;currentPlayer&quot;)), toInt(root.get(&quot;consecutiveSixes&quot;)),</span>
+<span class="fc" id="L154">                bool(root.get(&quot;extraTurnOwed&quot;)), bool(root.get(&quot;bonusRollPending&quot;)),</span>
+<span class="fc" id="L155">                bool(root.get(&quot;bonusRollActive&quot;)), players, finishOrder, squares,</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">                root.get(&quot;aiLevel&quot;) == null ? null : com.eduludo.Model.ai.AiLevel.valueOf(string(root.get(&quot;aiLevel&quot;))),</span>
+                asked);
     }
 
     private static Map&lt;?, ?&gt; map(Object o) {
-<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (o instanceof Map&lt;?, ?&gt; m) {</span>
-<span class="fc" id="L154">            return m;</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (o instanceof Map&lt;?, ?&gt; m) {</span>
+<span class="fc" id="L162">            return m;</span>
         }
-<span class="fc" id="L156">        throw new IllegalArgumentException(&quot;expected an object&quot;);</span>
+<span class="fc" id="L164">        throw new IllegalArgumentException(&quot;expected an object&quot;);</span>
     }
 
     private static List&lt;?&gt; list(Object o) {
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (o instanceof List&lt;?&gt; l) {</span>
-<span class="fc" id="L161">            return l;</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (o instanceof List&lt;?&gt; l) {</span>
+<span class="fc" id="L169">            return l;</span>
         }
-<span class="fc" id="L163">        throw new IllegalArgumentException(&quot;expected a list&quot;);</span>
+<span class="fc" id="L171">        throw new IllegalArgumentException(&quot;expected a list&quot;);</span>
     }
 
     private static String string(Object o) {
-<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if (o instanceof String s) {</span>
-<span class="fc" id="L168">            return s;</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (o instanceof String s) {</span>
+<span class="fc" id="L176">            return s;</span>
         }
-<span class="nc" id="L170">        throw new IllegalArgumentException(&quot;expected text&quot;);</span>
+<span class="nc" id="L178">        throw new IllegalArgumentException(&quot;expected text&quot;);</span>
     }
 
     private static boolean bool(Object o) {
-<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (o instanceof Boolean b) {</span>
-<span class="fc" id="L175">            return b;</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">        if (o instanceof Boolean b) {</span>
+<span class="fc" id="L183">            return b;</span>
         }
-<span class="nc" id="L177">        throw new IllegalArgumentException(&quot;expected true or false&quot;);</span>
+<span class="nc" id="L185">        throw new IllegalArgumentException(&quot;expected true or false&quot;);</span>
     }
 
     private static long toLong(Object o) {
-<span class="pc bpc" id="L181" title="1 of 2 branches missed.">        if (o instanceof Long l) {</span>
-<span class="fc" id="L182">            return l;</span>
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        if (o instanceof Long l) {</span>
+<span class="fc" id="L190">            return l;</span>
         }
-<span class="nc" id="L184">        throw new IllegalArgumentException(&quot;expected a whole number&quot;);</span>
+<span class="nc" id="L192">        throw new IllegalArgumentException(&quot;expected a whole number&quot;);</span>
     }
 
     private static int toInt(Object o) {
-<span class="fc" id="L188">        long value = toLong(o);</span>
-<span class="pc bpc" id="L189" title="2 of 4 branches missed.">        if (value &lt; Integer.MIN_VALUE || value &gt; Integer.MAX_VALUE) {</span>
-<span class="nc" id="L190">            throw new IllegalArgumentException(&quot;number out of range&quot;);</span>
+<span class="fc" id="L196">        long value = toLong(o);</span>
+<span class="pc bpc" id="L197" title="2 of 4 branches missed.">        if (value &lt; Integer.MIN_VALUE || value &gt; Integer.MAX_VALUE) {</span>
+<span class="nc" id="L198">            throw new IllegalArgumentException(&quot;number out of range&quot;);</span>
         }
-<span class="fc" id="L192">        return (int) value;</span>
+<span class="fc" id="L200">        return (int) value;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

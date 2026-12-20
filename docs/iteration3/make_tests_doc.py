@@ -449,7 +449,10 @@ UNIT = [
         "09": "computer level EASY in the snapshot and in the resumed game",
         "10": "computer level MEDIUM",
         "11": "player 3 still has 2 turns to miss; player 1 has 0",
-        "12": "play time −1, one player, three tokens → IllegalArgumentException each"}),
+        "12": "play time −1, one player, three tokens → IllegalArgumentException each",
+        "13": "4 questions asked, saved, loaded by a new question service: none of the 4 is asked again",
+        "14": "with easy ids 1–8 asked: 9 and 10 are drawn; then the easy round starts again (asked = the new id only)",
+        "15": "a save file without askedQuestionIds loads with an empty list"}),
     (AHMAD, "service/stats/StatisticsReportTest.java",
      "Statistics reports: the abstract class StatisticsReport, its 3 report classes (Template Method) and "
      "StatisticsService, which builds the overview from them (JU-A-05, 06 and 09 test StatisticsService)", "JU-A", {

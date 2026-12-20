@@ -64,6 +64,41 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
     }
 
     /**
+     * Like {@link #draw(QuestionLevel)}, but never returns a question whose id is in {@code asked} (the questions
+     * this game already asked, also before it was saved and resumed). When every question of the level is in
+     * {@code asked}, the ids of that level are removed from it and a new round starts. The id of the returned
+     * question is added to {@code asked}.
+     */
+    @Override
+    public synchronized Question draw(QuestionLevel level, java.util.Set<Integer> asked) {
+        List<Question> ofLevel = new ArrayList<>();
+        for (Question q : questions) {
+            if (q.level() == level) {
+                ofLevel.add(q);
+            }
+        }
+        if (ofLevel.isEmpty()) {
+            throw new IllegalStateException("The question bank has no " + level.displayName() + " questions");
+        }
+        if (ofLevel.stream().allMatch(q -> asked.contains(q.id()))) {
+            ofLevel.forEach(q -> asked.remove(q.id()));
+        }
+        List<Question> bag = bags.computeIfAbsent(level, l -> new ArrayList<>());
+        bag.removeIf(q -> asked.contains(q.id()) || !questions.contains(q));
+        if (bag.isEmpty()) {
+            for (Question q : ofLevel) {
+                if (!asked.contains(q.id())) {
+                    bag.add(q);
+                }
+            }
+            Collections.shuffle(bag, rng);
+        }
+        Question q = bag.remove(bag.size() - 1);
+        asked.add(q.id());
+        return q;
+    }
+
+    /**
      * Why no game can start with this bank (SRS FR-1.7, FR-5.1), or null when it has at least {@value #MIN_TOTAL}
      * questions and at least {@value #MIN_PER_LEVEL} of every level. Checked whenever the Setup screen is shown, so an
      * imported or damaged bank that is too small is caught before a game starts.

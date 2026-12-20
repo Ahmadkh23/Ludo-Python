@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 SRC, DST = sys.argv[1], sys.argv[2]
 
 SUBTITLE = ("Group python  •  Iteration 3: 7 Dec – 20 Dec 2026 (Exercise 6)  •  Status checked against the repository "
-            "(branch feature/iteration3: 358/358 JUnit tests, 13/13 Swing checks, 10/10 dialog checks, JaCoCo 93.8% "
+            "(branch feature/iteration3: 361/361 JUnit tests, 13/13 Swing checks, 10/10 dialog checks, JaCoCo 93.9% "
             "of the logic) on 19 Dec 2026. Roles from SDP 4.2: Product Owner Omar Ahmad, Scrum Master Mohamad Amara.")
 
 BACKLOG = [
@@ -37,7 +37,7 @@ BACKLOG = [
      "the AI level and missed turns.", "Medium", "Mohamad Amara", "Scrum Master / Lead Developer",
      "FR-11.1–11.4", "DONE — Resume opens the list of saves when there is more than one.",
      "persistence/SaveSlots.java, SaveFolder.java; GameSnapshot (aiLevel, turnsToMiss); Dialogs.chooseSave; "
-     "GameSnapshotTest (12, JU-M-01…12), SavedGamesListTest (8), Iteration3RulesTest",
+     "GameSnapshotTest (15, JU-M-01…15), SavedGamesListTest (8), Iteration3RulesTest",
      "The Iteration 2 saved-game.json is moved into the list. Reviewer: Kasem Hilf."),
     ("T3.5", "History: filter by player name; a result that cannot be written is kept and written later, never "
      "twice; every write goes through a temporary file.", "Medium", "Omar Ahmad", "Product Owner + Developer — data",
@@ -97,14 +97,14 @@ BACKLOG = [
      "and real move in the question dialog, 1.5 s \"No legal move\", paused time, first free colour, delete a "
      "single save, sortable Statistics; then Pause, value sorting, bank check before a game, Profiles on the main "
      "menu, safe pending file; then (second review panel) the change-password lockout, re-saved games first in the "
-     "list, Computer level enabled only with a computer seat, rewritten wrong answers in the questions file and "
-     "observed values in the tests document.", "High", "All",
-     "Whole team; PO accepts", "FR-1.3, FR-1.5, FR-1.7, FR-3.6, FR-4.4, FR-4.6, FR-5.3, FR-6.3, FR-8.3, FR-8.4, FR-8.5, FR-10.1, FR-10.3, FR-10.4, FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1",
+     "list, Computer level enabled only with a computer seat, rewritten wrong answers in the questions file, "
+     "observed values in the tests document and no repeated questions after a saved game is resumed.", "High", "All",
+     "Whole team; PO accepts", "FR-1.3, FR-1.5, FR-1.7, FR-3.6, FR-4.4, FR-4.6, FR-5.2, FR-5.3, FR-6.3, FR-8.3, FR-8.4, FR-8.5, FR-10.1, FR-10.3, FR-10.4, FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1",
      "DONE — every finding fixed and covered by a test.",
      "HistoryPanel, Dialogs.gameOver, GameController.HistoryOutcome, Game.surpriseRequestOpponent, "
      "Game.computeOptions, SetupPanel.validateInput, QuestionService, AdminController.checkIdle, BoardCanvas.tokenBadge, "
-     "QuestionDialog, Game.squaresForAnswer, Game.pauseClock, StatisticsPanel; HistoryOutcomeTest, Iteration3ViewTest, "
-     "SavedGamesListTest, Iteration3RulesTest, SecurityTest, Iteration3DocumentedTestsTest, Observed; "
+     "QuestionDialog, Game.squaresForAnswer, Game.askedQuestionIds, GameSnapshot.askedQuestionIds, Game.pauseClock, StatisticsPanel; HistoryOutcomeTest, Iteration3ViewTest, "
+     "GameSnapshotTest (JU-M-13 to 15), SavedGamesListTest, Iteration3RulesTest, SecurityTest, Iteration3DocumentedTestsTest, Observed; "
      "build.bat", "Reviewer: Omar Ahmad."),
     ("T3.16", "Run the Iteration 3 package on a second computer (Windows 10 or another Windows 11 PC): extract the ZIP, "
      "run build.bat, start the JAR and the EXE.", "Medium", "Omar Ahmad", "Product Owner", "NFR-11, SDP 7.2",
@@ -119,7 +119,7 @@ ROLES = [
      "T3.5, T3.13; JU-O-01…11; WB-O1, WB-O2, BB-O1, BB-O2"),
     ("Mohamad Amara", "Scrum Master / Lead Developer",
      "Save list and save contents; performance and reliability; system report; Scrum report",
-     "T3.4, T3.10, T3.12; JU-M-01…12; WB-M1, WB-M2, BB-M1, BB-M2"),
+     "T3.4, T3.10, T3.12; JU-M-01…15; WB-M1, WB-M2, BB-M1, BB-M2"),
     ("Ahmad Khawalid", "Core Backend Developer",
      "Computer levels; game rules; statistics", "T3.3, T3.8, T3.11; JU-A-01…11; WB-A1, WB-A2, BB-A1, BB-A2"),
     ("Kasem Hilf", "UI / Frontend Developer",

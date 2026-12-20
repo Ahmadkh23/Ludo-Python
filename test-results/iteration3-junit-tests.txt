@@ -106,7 +106,9 @@
 │  │  └─ FR-12.2 durations sort by length and "-" (no value) comes first ✔
 │  ├─ GameSnapshotTest ✔
 │  │  ├─ JU-M-02 the timer continues from the saved play time and the start date is kept ✔
+│  │  ├─ JU-M-14 the service skips asked ids and starts a new round only when a level is ... ✔
 │  │  ├─ JU-M-10 a snapshot without a computer level resumes at Medium ✔
+│  │  ├─ JU-M-13 questions asked before saving are not asked again after resuming in a ne... ✔
 │  │  ├─ JU-M-11 several missed turns are saved and resumed ✔
 │  │  ├─ JU-M-01 a restored game has exactly the state that was saved ✔
 │  │  ├─ JU-M-05 finished players and their order are restored ✔
@@ -114,6 +116,7 @@
 │  │  ├─ JU-M-12 negative play time and a wrong number of players are refused ✔
 │  │  ├─ JU-M-07 the snapshot is a copy that later moves do not change ✔
 │  │  ├─ JU-M-08 the start message says the game was resumed ✔
+│  │  ├─ JU-M-15 a save file from before this change (no asked list) still loads, with no... ✔
 │  │  ├─ JU-M-06 a damaged snapshot is refused ✔
 │  │  ├─ JU-M-09 the computer level is saved and resumed ✔
 │  │  └─ JU-M-04 a resumed game can be played to the end ✔
@@ -406,16 +409,16 @@
 │     └─ completedMatchSavesAndReloadsCourseCsv() ✔
 └─ JUnit Vintage ✔
 
-Test run finished after 13305 ms
+Test run finished after 13334 ms
 [        48 containers found      ]
 [         0 containers skipped    ]
 [        48 containers started    ]
 [         0 containers aborted    ]
 [        48 containers successful ]
 [         0 containers failed     ]
-[       358 tests found           ]
+[       361 tests found           ]
 [         0 tests skipped         ]
-[       358 tests started         ]
+[       361 tests started         ]
 [         0 tests aborted         ]
-[       358 tests successful      ]
+[       361 tests successful      ]
 [         0 tests failed          ]

@@ -25,14 +25,14 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-3.7 | Current player shown; Roll only for the current human | ✅ | Iteration1CasesTest case 7 |
 | FR-4.1–4.5 | Highlight legal tokens, capture, Double Block, stop before block, entering | ✅ | GameRulesTest, ReviewRegressionTest. Since Iteration 3 the stop before a block is offered next to the full moves of other tokens (aBlockedTokenCanStopBeforeTheBlockNextToAFullMove) |
 | FR-4.6 | Moves animated at 4–8 squares per second, effects finish before next roll | ✅ | Since Iteration 3 one square per 150 ms (6.7 squares/s; it was 20/s), drawn smoothly at 60 fps; `GameController.next` waits for the animation (piecesWalkAtFourToEightSquaresPerSecond) |
-| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 358 JUnit tests |
+| NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 361 JUnit tests |
 
 ## Iteration 2 (Exercise 5: 16 Nov–6 Dec; SDP plan 23 Nov–13 Dec): full rules, questions, surprises, save/resume, history CSV, JUnit ≥ 80 % — ✅ delivered; the gaps were closed in Iteration 3
 
 | SRS | Requirement | Status | Where / note |
 |---|---|---|---|
 | FR-5.1 | ≥ 30 questions, ≥ 10 per level, 4 answers, 1 correct | ✅ | Iteration 3: 76 questions (23 easy, 29 medium, 24 hard); Iteration 2 had 42 |
-| FR-5.2 | Random question of the square's level | ✅ | `QuestionService.draw` (no repeat until all used) |
+| FR-5.2 | Random question of the square's level | ✅ | `QuestionService.draw` (no repeat until all used; Iteration 3: the asked ids are kept in the save file, so a resumed game does not repeat them - GameSnapshotTest JU-M-13 to 15) |
 | FR-5.3 | Submit only after one answer is selected; cannot be closed; shows correct/incorrect, the correct answer and the resulting move | ✅ | `QuestionDialog` (DO_NOTHING_ON_CLOSE). Since Iteration 3: select, then Submit; the real move is shown (`Game.squaresForAnswer`, theRealMoveOfAnAnswerIsKnownBeforeAnswering) |
 | FR-5.4–5.6 | ±1/2/3 not multiplied, capture first, never behind the # | ✅ | GameRulesTest |
 | FR-5.7 | Chained effects; same square at most once per roll | ⚠️ | Chains work; once-per-roll guard in `Game.land` (Iteration 3, theSameSquareIsTriggeredOnlyOncePerRoll). Team decision from Iteration 1 (defect D2): an *opponent* token pushed back by a Surprise can capture but does not trigger its new square, so no player answers a question during another player's turn (aPieceMovedBackBySabotageDoesNotTriggerItsNewSquare) |
@@ -47,7 +47,7 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-11.3 | At least 10 saves, newest first, delete with confirmation | ✅ | `SaveFolder` (one file per game); the list is shown for one save too; a damaged save is shown as "Cannot be loaded" and kept unchanged; the list is ordered by the last save, so a re-saved game is first (Iteration 3, SavedGamesListTest, DialogDisplayCheck) |
 | FR-11.4 | Save deleted when the resumed game is recorded | ✅ | AppControllerTest; kept when the result could be neither written nor kept for later (Iteration 3) |
 | NFR-06 | Every write via a temporary file | ✅ | `history.csv` too since Iteration 3 (fault-injection test anInterruptedWriteLeavesTheOldFileWhole); `history_pending.csv` is rewritten through a temporary file and one move. Only the append-only `error.log` is written directly |
-| NFR-10 | Rule logic ≥ 80 % line coverage | ✅ | Iteration 3: see `test-results/iteration3-coverage.txt` (93.8% of lines, 90.7% of branches; Iteration 2: 95.6 %) |
+| NFR-10 | Rule logic ≥ 80 % line coverage | ✅ | Iteration 3: see `test-results/iteration3-coverage.txt` (93.9% of lines, 90.6% of branches; Iteration 2: 95.6 %) |
 
 ## Iteration 3 (Exercise 6: 7–20 Dec; SDP plan 14 Dec–10 Jan): delivered on 19/12/2026
 
@@ -58,7 +58,7 @@ Evidence: all JUnit tests pass (`test-results/iteration3-junit-tests.txt`), Swin
 |---|---|---|---|
 | Exercise 6 | Questions in a database | ✅ | SQLite `eduludo.db` (`SqliteQuestionRepository`), encrypted answer keys, tamper check; SqliteQuestionRepositoryTest (14), AppStartupTest, DialogDisplayCheck |
 | Exercise 6 | 40 original questions (methods, requirements, reviews, architecture, testing, maintenance) | ✅ | `docs/questions/questions_python.xlsx`; bank of 76 (23 / 29 / 24) |
-| Exercise 6 | 8 white-box + 8 black-box tests, 4 unit-test classes of ≥ 10 tests | ✅ | `docs/iteration3/python_tests_3iteration.pdf`; Iteration3DocumentedTestsTest (16); GameSnapshotTest (12), StatisticsReportTest (11), CsvHistoryBranchTest (11), SqliteQuestionRepositoryTest (14) |
+| Exercise 6 | 8 white-box + 8 black-box tests, 4 unit-test classes of ≥ 10 tests | ✅ | `docs/iteration3/python_tests_3iteration.pdf`; Iteration3DocumentedTestsTest (16); GameSnapshotTest (15), StatisticsReportTest (11), CsvHistoryBranchTest (11), SqliteQuestionRepositoryTest (14) |
 | Exercise 6 | Report and Scrum report continued | ✅ | `docs/iteration3/python_report_3iteration.pdf`, `python_scrumReport_3iteration.xlsx` |
 | FR-7.1 | Computer plays its turn alone, 0.5–1.5 s pause | ✅ | Since Iteration 1 |
 | FR-1.5, FR-7.2–7.5, FR-5.8 | AI level Easy / Medium / Hard, 50 / 70 / 90 % correct answers, Hard wins ≥ 60 % of 200 games | ✅ | `AiLevel`, `ComputerPlayer`; the level box is enabled only with a computer seat; AiLevelTest, ComputerPlayerTest, Iteration3ViewTest; measured 182 / 200 = 91 % |

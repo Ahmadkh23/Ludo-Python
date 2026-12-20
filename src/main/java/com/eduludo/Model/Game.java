@@ -66,6 +66,8 @@ public final class Game {
     private DiceRoll lastRoll;
     private List<MoveOption> options = List.of();
     private Question pendingQuestion;
+    /** Ids of the questions asked in this game (kept in the save file, so a resumed game does not repeat them). */
+    private final java.util.Set<Integer> askedQuestionIds = new java.util.LinkedHashSet<>();
     private Piece pendingPiece;
     private List<Piece> opponentCandidates = List.of();
     private Surprise lastSurprise;
@@ -143,6 +145,11 @@ public final class Game {
 
     public Question pendingQuestion() {
         return pendingQuestion;
+    }
+
+    /** Ids of the questions this game has asked so far (in order; kept in the save file). */
+    public List<Integer> askedQuestionIds() {
+        return List.copyOf(askedQuestionIds);
     }
 
     public Piece pendingPiece() {
@@ -329,7 +336,7 @@ public final class Game {
         }
         return new GameSnapshot(GameSnapshot.CURRENT_VERSION, difficulty(), startedAt, elapsedSeconds(), currentIndex,
                 consecutiveSixes, extraTurnOwed, bonusRollPending, bonusRollActive, seats,
-                finishOrder.stream().map(Player::color).toList(), special, aiLevel);
+                finishOrder.stream().map(Player::color).toList(), special, aiLevel, List.copyOf(askedQuestionIds));
     }
 
     /**
@@ -393,6 +400,7 @@ public final class Game {
         game.bonusRollActive = snapshot.bonusRollActive();
         game.startedAt = snapshot.startedAtMillis();
         game.timeOrigin = clock.getAsLong() - snapshot.elapsedSeconds() * 1000;
+        game.askedQuestionIds.addAll(snapshot.askedQuestionIds());
         game.phase = Phase.WAITING_FOR_ROLL;
         game.resumed = true;
         return game;
@@ -600,7 +608,7 @@ public final class Game {
             }
             if (squareEffects && square.type() == SquareType.QUESTION) {
                 if (questions == null) throw new IllegalStateException("No question provider configured");
-                pendingQuestion = questions.draw(square.questionLevel());
+                pendingQuestion = questions.draw(square.questionLevel(), askedQuestionIds);
                 pendingPiece = piece;
                 phase = Phase.ANSWERING_QUESTION;
                 fire(GameEvent.Type.QUESTION_ASKED, piece + " landed on a "

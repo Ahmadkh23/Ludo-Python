@@ -112,6 +112,7 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
         }
         root.put("specialSquares", squares);
         root.put("aiLevel", s.aiLevel().name());
+        root.put("askedQuestionIds", new ArrayList<Object>(s.askedQuestionIds()));
         return root;
     }
 
@@ -141,12 +142,19 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
                     SquareType.valueOf(string(m.get("type"))),
                     level == null ? null : QuestionLevel.valueOf(string(level))));
         }
+        List<Integer> asked = new ArrayList<>();
+        if (root.get("askedQuestionIds") != null) {
+            for (Object id : list(root.get("askedQuestionIds"))) {
+                asked.add(toInt(id));
+            }
+        }
         return new GameSnapshot(toInt(root.get("version")), Difficulty.valueOf(string(root.get("difficulty"))),
                 toLong(root.get("startedAtMillis")), toLong(root.get("elapsedSeconds")),
                 toInt(root.get("currentPlayer")), toInt(root.get("consecutiveSixes")),
                 bool(root.get("extraTurnOwed")), bool(root.get("bonusRollPending")),
                 bool(root.get("bonusRollActive")), players, finishOrder, squares,
-                root.get("aiLevel") == null ? null : com.eduludo.Model.ai.AiLevel.valueOf(string(root.get("aiLevel"))));
+                root.get("aiLevel") == null ? null : com.eduludo.Model.ai.AiLevel.valueOf(string(root.get("aiLevel"))),
+                asked);
     }
 
     private static Map<?, ?> map(Object o) {

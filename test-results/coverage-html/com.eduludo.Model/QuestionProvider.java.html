@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">QuestionProvider.java</span></div><h1>QuestionProvider.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import java.util.Set;
+
+/**
+ * Supplies a random question of a given level to the game.
+ * The game only ever sees this narrow interface, never the full (protected) question bank.
+ */
+@FunctionalInterface
+public interface QuestionProvider {
+    Question draw(QuestionLevel level);
+
+    /**
+     * Draws a question that is not in {@code asked} (the ids this game already asked) and adds its id to
+     * {@code asked}. When every question of the level was already asked, the ids of that level are removed from
+     * {@code asked} first, so a new round of that level starts. The game keeps {@code asked} in its save file, so a
+     * resumed game does not repeat questions either.
+     * &lt;p&gt;
+     * This default keeps simple providers (tests, lambdas) working: it only records the id.
+     */
+    default Question draw(QuestionLevel level, Set&lt;Integer&gt; asked) {
+<span class="fc" id="L22">        Question q = draw(level);</span>
+<span class="fc" id="L23">        asked.add(q.id());</span>
+<span class="fc" id="L24">        return q;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

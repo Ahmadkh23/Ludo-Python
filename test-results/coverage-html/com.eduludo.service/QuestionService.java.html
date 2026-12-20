@@ -64,49 +64,84 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
     }
 
     /**
+     * Like {@link #draw(QuestionLevel)}, but never returns a question whose id is in {@code asked} (the questions
+     * this game already asked, also before it was saved and resumed). When every question of the level is in
+     * {@code asked}, the ids of that level are removed from it and a new round starts. The id of the returned
+     * question is added to {@code asked}.
+     */
+    @Override
+    public synchronized Question draw(QuestionLevel level, java.util.Set&lt;Integer&gt; asked) {
+<span class="fc" id="L74">        List&lt;Question&gt; ofLevel = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        for (Question q : questions) {</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (q.level() == level) {</span>
+<span class="fc" id="L77">                ofLevel.add(q);</span>
+            }
+<span class="fc" id="L79">        }</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (ofLevel.isEmpty()) {</span>
+<span class="nc" id="L81">            throw new IllegalStateException(&quot;The question bank has no &quot; + level.displayName() + &quot; questions&quot;);</span>
+        }
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (ofLevel.stream().allMatch(q -&gt; asked.contains(q.id()))) {</span>
+<span class="fc" id="L84">            ofLevel.forEach(q -&gt; asked.remove(q.id()));</span>
+        }
+<span class="fc" id="L86">        List&lt;Question&gt; bag = bags.computeIfAbsent(level, l -&gt; new ArrayList&lt;&gt;());</span>
+<span class="pc bpc" id="L87" title="2 of 4 branches missed.">        bag.removeIf(q -&gt; asked.contains(q.id()) || !questions.contains(q));</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (bag.isEmpty()) {</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            for (Question q : ofLevel) {</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                if (!asked.contains(q.id())) {</span>
+<span class="fc" id="L91">                    bag.add(q);</span>
+                }
+<span class="fc" id="L93">            }</span>
+<span class="fc" id="L94">            Collections.shuffle(bag, rng);</span>
+        }
+<span class="fc" id="L96">        Question q = bag.remove(bag.size() - 1);</span>
+<span class="fc" id="L97">        asked.add(q.id());</span>
+<span class="fc" id="L98">        return q;</span>
+    }
+
+    /**
      * Why no game can start with this bank (SRS FR-1.7, FR-5.1), or null when it has at least {@value #MIN_TOTAL}
      * questions and at least {@value #MIN_PER_LEVEL} of every level. Checked whenever the Setup screen is shown, so an
      * imported or damaged bank that is too small is caught before a game starts.
      */
     public synchronized String bankProblem() {
-<span class="fc" id="L72">        Map&lt;QuestionLevel, Integer&gt; counts = countByLevel();</span>
-<span class="fc" id="L73">        StringBuilder missing = new StringBuilder();</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
-<span class="fc bfc" id="L75" title="All 2 branches covered.">            if (counts.get(l) &lt; MIN_PER_LEVEL) {</span>
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">                missing.append(missing.length() == 0 ? &quot;&quot; : &quot;, &quot;).append(l.displayName()).append(&quot;: &quot;).append(counts.get(l));</span>
+<span class="fc" id="L107">        Map&lt;QuestionLevel, Integer&gt; counts = countByLevel();</span>
+<span class="fc" id="L108">        StringBuilder missing = new StringBuilder();</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">            if (counts.get(l) &lt; MIN_PER_LEVEL) {</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">                missing.append(missing.length() == 0 ? &quot;&quot; : &quot;, &quot;).append(l.displayName()).append(&quot;: &quot;).append(counts.get(l));</span>
             }
         }
-<span class="fc bfc" id="L79" title="All 4 branches covered.">        if (questions.size() &gt;= MIN_TOTAL &amp;&amp; missing.length() == 0) {</span>
-<span class="fc" id="L80">            return null;</span>
+<span class="fc bfc" id="L114" title="All 4 branches covered.">        if (questions.size() &gt;= MIN_TOTAL &amp;&amp; missing.length() == 0) {</span>
+<span class="fc" id="L115">            return null;</span>
         }
-<span class="fc" id="L82">        return &quot;The question bank needs at least &quot; + MIN_TOTAL + &quot; questions and &quot; + MIN_PER_LEVEL</span>
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">                + &quot; per level (now &quot; + questions.size() + (missing.length() == 0 ? &quot;&quot; : &quot;; &quot; + missing)</span>
+<span class="fc" id="L117">        return &quot;The question bank needs at least &quot; + MIN_TOTAL + &quot; questions and &quot; + MIN_PER_LEVEL</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">                + &quot; per level (now &quot; + questions.size() + (missing.length() == 0 ? &quot;&quot; : &quot;; &quot; + missing)</span>
                 + &quot;). Add questions in Question management.&quot;;
     }
 
     /** Number of questions per level (no answers revealed), shown on the start screen. */
     public synchronized Map&lt;QuestionLevel, Integer&gt; countByLevel() {
-<span class="fc" id="L89">        Map&lt;QuestionLevel, Integer&gt; counts = new EnumMap&lt;&gt;(QuestionLevel.class);</span>
-<span class="fc bfc" id="L90" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
-<span class="fc" id="L91">            counts.put(l, 0);</span>
+<span class="fc" id="L124">        Map&lt;QuestionLevel, Integer&gt; counts = new EnumMap&lt;&gt;(QuestionLevel.class);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
+<span class="fc" id="L126">            counts.put(l, 0);</span>
         }
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (Question q : questions) {</span>
-<span class="fc" id="L94">            counts.merge(q.level(), 1, Integer::sum);</span>
-<span class="fc" id="L95">        }</span>
-<span class="fc" id="L96">        return counts;</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        for (Question q : questions) {</span>
+<span class="fc" id="L129">            counts.merge(q.level(), 1, Integer::sum);</span>
+<span class="fc" id="L130">        }</span>
+<span class="fc" id="L131">        return counts;</span>
     }
 
     // ------------------------------------------------------------ owner of the bank
 
     @Override
     public synchronized String owner() {
-<span class="fc" id="L103">        return repository.owner();</span>
+<span class="fc" id="L138">        return repository.owner();</span>
     }
 
     @Override
     public synchronized void setOwner(String ownerId) {
-<span class="fc" id="L108">        repository.setOwner(ownerId);</span>
-<span class="fc" id="L109">    }</span>
+<span class="fc" id="L143">        repository.setOwner(ownerId);</span>
+<span class="fc" id="L144">    }</span>
 
     /**
      * Used when the admin password file is missing: puts back the original questions (the changed bank is kept as
@@ -116,53 +151,53 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
      * @throws SecurityException unless the password file is really missing
      */
     public synchronized void resetForNewAdmin() {
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (!auth.isPasswordFileMissing()) {</span>
-<span class="fc" id="L120">            throw new SecurityException(&quot;The question bank can only be reset this way when the admin password file is missing&quot;);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (!auth.isPasswordFileMissing()) {</span>
+<span class="fc" id="L155">            throw new SecurityException(&quot;The question bank can only be reset this way when the admin password file is missing&quot;);</span>
         }
-<span class="fc" id="L122">        questions = new ArrayList&lt;&gt;(repository.resetToDefaults());</span>
-<span class="fc" id="L123">        bags.clear();</span>
-<span class="fc" id="L124">    }</span>
+<span class="fc" id="L157">        questions = new ArrayList&lt;&gt;(repository.resetToDefaults());</span>
+<span class="fc" id="L158">        bags.clear();</span>
+<span class="fc" id="L159">    }</span>
 
     // ------------------------------------------------------------ admin access
 
     public synchronized List&lt;Question&gt; listAll(AdminSession session) {
-<span class="fc" id="L129">        auth.requireValid(session);</span>
-<span class="fc" id="L130">        return List.copyOf(questions);</span>
+<span class="fc" id="L164">        auth.requireValid(session);</span>
+<span class="fc" id="L165">        return List.copyOf(questions);</span>
     }
 
     /** Adds a question (its id is assigned automatically) and returns the stored copy. */
     public synchronized Question add(AdminSession session, Question question) {
-<span class="fc" id="L135">        auth.requireValid(session);</span>
-<span class="fc" id="L136">        requireTopic(question);</span>
-<span class="fc" id="L137">        int nextId = questions.stream().mapToInt(Question::id).max().orElse(0) + 1;</span>
-<span class="fc" id="L138">        Question stored = question.withId(nextId);</span>
-<span class="fc" id="L139">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L140">        updated.add(stored);</span>
-<span class="fc" id="L141">        commit(updated);</span>
-<span class="fc" id="L142">        return stored;</span>
+<span class="fc" id="L170">        auth.requireValid(session);</span>
+<span class="fc" id="L171">        requireTopic(question);</span>
+<span class="fc" id="L172">        int nextId = questions.stream().mapToInt(Question::id).max().orElse(0) + 1;</span>
+<span class="fc" id="L173">        Question stored = question.withId(nextId);</span>
+<span class="fc" id="L174">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L175">        updated.add(stored);</span>
+<span class="fc" id="L176">        commit(updated);</span>
+<span class="fc" id="L177">        return stored;</span>
     }
 
     public synchronized void update(AdminSession session, Question question) {
-<span class="fc" id="L146">        auth.requireValid(session);</span>
-<span class="fc" id="L147">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L148">        int idx = indexOf(question.id());</span>
-<span class="fc" id="L149">        Question old = updated.get(idx);</span>
-<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        if (!old.topic().isBlank()) {</span>
-<span class="fc" id="L151">            requireTopic(question); // an old question without a topic can still be edited (and undone)</span>
+<span class="fc" id="L181">        auth.requireValid(session);</span>
+<span class="fc" id="L182">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L183">        int idx = indexOf(question.id());</span>
+<span class="fc" id="L184">        Question old = updated.get(idx);</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        if (!old.topic().isBlank()) {</span>
+<span class="fc" id="L186">            requireTopic(question); // an old question without a topic can still be edited (and undone)</span>
         }
-<span class="fc" id="L153">        updated.set(idx, question);</span>
-<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (old.level() != question.level()) {</span>
-<span class="fc" id="L155">            checkLevelsStillCovered(updated);</span>
+<span class="fc" id="L188">        updated.set(idx, question);</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (old.level() != question.level()) {</span>
+<span class="fc" id="L190">            checkLevelsStillCovered(updated);</span>
         }
-<span class="fc" id="L157">        commit(updated);</span>
-<span class="fc" id="L158">    }</span>
+<span class="fc" id="L192">        commit(updated);</span>
+<span class="fc" id="L193">    }</span>
 
     /** SRS FR-10.4: a question the admin adds or edits needs a topic. */
     private static void requireTopic(Question question) {
-<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (question.topic().isBlank()) {</span>
-<span class="fc" id="L163">            throw new IllegalArgumentException(&quot;Topic must not be empty&quot;);</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        if (question.topic().isBlank()) {</span>
+<span class="fc" id="L198">            throw new IllegalArgumentException(&quot;Topic must not be empty&quot;);</span>
         }
-<span class="fc" id="L165">    }</span>
+<span class="fc" id="L200">    }</span>
 
     /**
      * Puts a question back with its own id, as it was before it was deleted (used to undo a delete and to redo
@@ -171,58 +206,58 @@ public final class QuestionService implements QuestionProvider, com.eduludo.secu
      * @throws IllegalStateException if a question with that id exists already
      */
     public synchronized void restore(AdminSession session, Question question) {
-<span class="fc" id="L174">        auth.requireValid(session);</span>
-<span class="fc bfc" id="L175" title="All 4 branches covered.">        if (questions.stream().anyMatch(q -&gt; q.id() == question.id())) {</span>
-<span class="fc" id="L176">            throw new IllegalStateException(&quot;Question #&quot; + question.id() + &quot; already exists&quot;);</span>
+<span class="fc" id="L209">        auth.requireValid(session);</span>
+<span class="fc bfc" id="L210" title="All 4 branches covered.">        if (questions.stream().anyMatch(q -&gt; q.id() == question.id())) {</span>
+<span class="fc" id="L211">            throw new IllegalStateException(&quot;Question #&quot; + question.id() + &quot; already exists&quot;);</span>
         }
-<span class="fc" id="L178">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L179">        updated.add(question);</span>
-<span class="fc" id="L180">        updated.sort(java.util.Comparator.comparingInt(Question::id));</span>
-<span class="fc" id="L181">        commit(updated);</span>
-<span class="fc" id="L182">    }</span>
+<span class="fc" id="L213">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L214">        updated.add(question);</span>
+<span class="fc" id="L215">        updated.sort(java.util.Comparator.comparingInt(Question::id));</span>
+<span class="fc" id="L216">        commit(updated);</span>
+<span class="fc" id="L217">    }</span>
 
     /** The stored question with this id. */
     public synchronized Question find(AdminSession session, int questionId) {
-<span class="fc" id="L186">        auth.requireValid(session);</span>
-<span class="fc" id="L187">        return questions.get(indexOf(questionId));</span>
+<span class="fc" id="L221">        auth.requireValid(session);</span>
+<span class="fc" id="L222">        return questions.get(indexOf(questionId));</span>
     }
 
     public synchronized void delete(AdminSession session, int questionId) {
-<span class="fc" id="L191">        auth.requireValid(session);</span>
-<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (questions.size() &lt;= MIN_TOTAL) {</span>
-<span class="fc" id="L193">            throw new IllegalStateException(&quot;The bank must keep at least &quot; + MIN_TOTAL</span>
+<span class="fc" id="L226">        auth.requireValid(session);</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        if (questions.size() &lt;= MIN_TOTAL) {</span>
+<span class="fc" id="L228">            throw new IllegalStateException(&quot;The bank must keep at least &quot; + MIN_TOTAL</span>
                     + &quot; questions. Add a new question before deleting this one, or edit it instead.&quot;);
         }
-<span class="fc" id="L196">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
-<span class="fc" id="L197">        updated.remove(indexOf(questionId));</span>
-<span class="fc" id="L198">        checkLevelsStillCovered(updated);</span>
-<span class="fc" id="L199">        commit(updated);</span>
-<span class="fc" id="L200">    }</span>
+<span class="fc" id="L231">        List&lt;Question&gt; updated = new ArrayList&lt;&gt;(questions);</span>
+<span class="fc" id="L232">        updated.remove(indexOf(questionId));</span>
+<span class="fc" id="L233">        checkLevelsStillCovered(updated);</span>
+<span class="fc" id="L234">        commit(updated);</span>
+<span class="fc" id="L235">    }</span>
 
     private void checkLevelsStillCovered(List&lt;Question&gt; list) {
-<span class="fc bfc" id="L203" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
-<span class="fc bfc" id="L204" title="All 2 branches covered.">            long left = list.stream().filter(q -&gt; q.level() == l).count();</span>
-<span class="fc bfc" id="L205" title="All 6 branches covered.">            if (left &lt; MIN_PER_LEVEL &amp;&amp; left &lt; questions.stream().filter(q -&gt; q.level() == l).count()) {</span>
-<span class="fc" id="L206">                throw new IllegalStateException(&quot;At least &quot; + MIN_PER_LEVEL + &quot; &quot; + l.displayName()</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        for (QuestionLevel l : QuestionLevel.values()) {</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">            long left = list.stream().filter(q -&gt; q.level() == l).count();</span>
+<span class="fc bfc" id="L240" title="All 6 branches covered.">            if (left &lt; MIN_PER_LEVEL &amp;&amp; left &lt; questions.stream().filter(q -&gt; q.level() == l).count()) {</span>
+<span class="fc" id="L241">                throw new IllegalStateException(&quot;At least &quot; + MIN_PER_LEVEL + &quot; &quot; + l.displayName()</span>
                         + &quot; questions must remain (there would be &quot; + left + &quot;).&quot;);
             }
         }
-<span class="fc" id="L210">    }</span>
+<span class="fc" id="L245">    }</span>
 
     private int indexOf(int id) {
-<span class="fc bfc" id="L213" title="All 2 branches covered.">        for (int i = 0; i &lt; questions.size(); i++) {</span>
-<span class="fc bfc" id="L214" title="All 2 branches covered.">            if (questions.get(i).id() == id) {</span>
-<span class="fc" id="L215">                return i;</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">        for (int i = 0; i &lt; questions.size(); i++) {</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">            if (questions.get(i).id() == id) {</span>
+<span class="fc" id="L250">                return i;</span>
             }
         }
-<span class="fc" id="L218">        throw new IllegalArgumentException(&quot;No question with id &quot; + id);</span>
+<span class="fc" id="L253">        throw new IllegalArgumentException(&quot;No question with id &quot; + id);</span>
     }
 
     private void commit(List&lt;Question&gt; updated) {
-<span class="fc" id="L222">        repository.saveAll(updated);</span>
-<span class="fc" id="L223">        questions = updated;</span>
-<span class="fc" id="L224">        bags.clear();</span>
-<span class="fc" id="L225">    }</span>
+<span class="fc" id="L257">        repository.saveAll(updated);</span>
+<span class="fc" id="L258">        questions = updated;</span>
+<span class="fc" id="L259">        bags.clear();</span>
+<span class="fc" id="L260">    }</span>
 }
 
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

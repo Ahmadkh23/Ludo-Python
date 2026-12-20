@@ -44,7 +44,7 @@ The test documentation (white-box, black-box and unit tests) is in <code>python_
 <table>
   <tr><th>Team member</th><th>Iteration 1 role</th><th>Iteration 2 role</th><th>Iteration 3 role (SDP 4.2) <span class="new">NEW</span></th><th>Iteration 3 feature and unit-test class</th></tr>
   <tr><td>Omar Ahmad</td><td>Frontend Developer</td><td>Scrum Master + Developer (Adapter)</td><td>Product Owner</td><td>History CSV: name filter, pending results, safe writes — <code>CsvHistoryBranchTest</code> (JU-O-01…11)</td></tr>
-  <tr><td>Mohamad Amara</td><td>Backend Developer</td><td>Frontend Developer (Memento)</td><td>Scrum Master / Lead Developer</td><td>Save and resume (AI level, missed turns, list of saves), player profiles — <code>GameSnapshotTest</code> (JU-M-01…12)</td></tr>
+  <tr><td>Mohamad Amara</td><td>Backend Developer</td><td>Frontend Developer (Memento)</td><td>Scrum Master / Lead Developer</td><td>Save and resume (AI level, missed turns, list of saves), player profiles — <code>GameSnapshotTest</code> (JU-M-01…15)</td></tr>
   <tr><td>Ahmad Khawalid</td><td>Scrum Master + Backend Developer</td><td>Product Owner + Developer (Template Method)</td><td>Core Backend Developer</td><td>Computer levels and statistics — <code>StatisticsReportTest</code> (JU-A-01…11)</td></tr>
   <tr><td>Kasem Hilf</td><td>Product Owner + Backend Developer</td><td>Backend Developer (Command)</td><td>UI / Frontend Developer</td><td>Question database (SQLite) and admin limits — <code>SqliteQuestionRepositoryTest</code> (JU-K-01…14)</td></tr>
 </table>
@@ -96,9 +96,9 @@ The test documentation (white-box, black-box and unit tests) is in <code>python_
 
 <div class="box"><b>Results of the final Iteration 3 build:</b>
 <ul>
-  <li><b>358 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
-  <li>JaCoCo line coverage is <b>93.8%</b> of the model, services, persistence and security code (NFR-10 target 80%;
-  branches 90.7%), and 79.6% of all code.</li>
+  <li><b>361 JUnit 5 tests</b>, 13 headless Swing interaction checks and 10 real-dialog checks pass.</li>
+  <li>JaCoCo line coverage is <b>93.9%</b> of the model, services, persistence and security code (NFR-10 target 80%;
+  branches 90.6%), and 79.7% of all code.</li>
   <li>Every SRS performance target was measured 10 times and met (section 5): NFR-01 by starting the final JAR,
   NFR-02/03/04 with the program <code>PerformanceCheck</code> on the same compiled code.</li>
   <li>The Hard computer beat the Easy computer in <b>182 of 200 (91%)</b> of the games (target 60%).</li>
@@ -294,7 +294,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <figure><img src="img/results-kept-for-later.png" style="max-width:60%"><figcaption>The results screen says what happened to the result (here: kept for later)</figcaption></figure>
 
 <h2>5. How we tested the system</h2>
-<h3>Automated tests: JUnit 5 (358, all passing)</h3>
+<h3>Automated tests: JUnit 5 (361, all passing)</h3>
 <p>All tests run in every build. If one fails, <code>build.bat</code> stops and keeps the old JAR. The output is in <code>test-results/iteration3-junit-tests.txt</code>.</p>
 <table>
   <tr><th>Area</th><th>Test classes (number of tests)</th></tr>
@@ -302,7 +302,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
   <tr><td>Persistence and security (Iterations 1–2)</td><td>PersistenceTest, MiniJsonTest, QuestionJsonAndPathsTest, SecurityTest, PasswordHasherTest, QuestionServiceTest, AdminBindingTest, HistoryAndBankFilesTest</td></tr>
   <tr><td>Design patterns (Iteration 2)</td><td>GameSnapshotTest and JsonSavedGameRepositoryTest (Memento), StatisticsReportTest (Template Method), ReportTableAdapterTest (Adapter), QuestionCommandTest (Command)</td></tr>
   <tr><td>Controllers and report cases (Iteration 2)</td><td>AppControllerTest, AdminControllerTest, SnapshotValidationTest, AppStartupTest, PlayerNamesTest, Iteration1CasesTest (report cases 1, 2, 3, 7)</td></tr>
-  <tr><td><b>Member unit-test classes</b> <span class="new">NEW</span></td><td><b>GameSnapshotTest (12)</b> Mohamad, <b>StatisticsReportTest (11)</b> Ahmad, <b>CsvHistoryBranchTest (11)</b> Omar, <b>SqliteQuestionRepositoryTest (14)</b> Kasem. Their tables are in the tests document.</td></tr>
+  <tr><td><b>Member unit-test classes</b> <span class="new">NEW</span></td><td><b>GameSnapshotTest (15)</b> Mohamad, <b>StatisticsReportTest (11)</b> Ahmad, <b>CsvHistoryBranchTest (11)</b> Omar, <b>SqliteQuestionRepositoryTest (14)</b> Kasem. Their tables are in the tests document.</td></tr>
   <tr><td><b>Documented white-box and black-box cases</b> <span class="new">NEW</span></td><td><b>Iteration3DocumentedTestsTest (16)</b>: WB-M1…K2 and BB-M1…K2, with the inputs and expected results from the tests document</td></tr>
   <tr><td><b>New SRS rules</b> <span class="new">NEW</span></td><td>Iteration3RulesTest, AiLevelTest, AdminRulesIteration3Test, Iteration3ViewTest, SavedGamesListTest, PendingHistoryRepositoryTest, CryptoBoxTest, ProfileServiceTest, <b>ReliabilityTest (50 complete games)</b></td></tr>
 </table>
@@ -310,13 +310,13 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>Line and branch coverage (JaCoCo 0.8.12)</h3>
 <table>
   <tr><th>Package</th><th>Lines</th><th>Branches</th><th>Package</th><th>Lines</th><th>Branches</th></tr>
-  <tr><td>Model</td><td>98.5% (931/945)</td><td>94.1% (513/545)</td><td>service</td><td>99.1% (110/111)</td><td>91.1% (51/56)</td></tr>
+  <tr><td>Model</td><td>98.5% (941/955)</td><td>94.0% (514/547)</td><td>service</td><td>98.5% (129/131)</td><td>89.2% (66/74)</td></tr>
   <tr><td>Model.ai</td><td>97.3% (73/75)</td><td>98.0% (48/49)</td><td>service.command</td><td>100.0% (66/66)</td><td>100.0% (20/20)</td></tr>
   <tr><td>Model.dice</td><td>100.0% (20/20)</td><td>100.0% (12/12)</td><td>service.stats</td><td>99.2% (118/119)</td><td>92.0% (46/50)</td></tr>
-  <tr><td>persistence</td><td>87.8% (824/939)</td><td>85.5% (343/401)</td><td>View (Swing screens)</td><td>71.6% (2758/3851)</td><td>55.2% (641/1161)</td></tr>
+  <tr><td>persistence</td><td>88.0% (832/945)</td><td>85.9% (348/405)</td><td>View (Swing screens)</td><td>71.5% (2755/3851)</td><td>54.9% (637/1161)</td></tr>
   <tr><td>security</td><td>90.1% (218/242)</td><td>83.8% (67/80)</td><td>Controller</td><td>75.0% (382/509)</td><td>62.7% (121/193)</td></tr>
   <tr><td>App (entry point)</td><td>40.0% (26/65)</td><td>44.4% (8/18)</td><td></td><td></td><td></td></tr>
-  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.8% of lines, 90.7% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.6% of lines (5526/6942), 72.3% of branches</b></td></tr>
+  <tr><td colspan="3"><b>Rule logic (Model, services, persistence, security): 93.9% of lines, 90.6% of branches</b> — NFR-10 target (80%) met</td><td colspan="3"><b>All code: 79.7% of lines (5560/6978), 72.3% of branches</b></td></tr>
 </table>
 <p class="small">Coverage counts the JUnit tests, the Swing interaction checks and the real-dialog checks together. The HTML report is <code>test-results/coverage-html/index.html</code>.</p>
 
@@ -336,7 +336,7 @@ library is in <code>lib/</code>. Test results are in <code>build/test-reports</c
 <h3>White-box testing of the rules engine (Iteration 2, kept)</h3>
 <p>Black-box tests come from the rules (the cases below); white-box tests come from the code: JaCoCo marks every
 <code>if</code>, loop and <code>&amp;&amp;</code>/<code>||</code> condition that was taken only one way, and we wrote a test for the other way.
-In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.7%). The decisions of the rules engine and the test that takes each side:</p>
+In Iteration 2 the branch coverage of the game logic was 91.8% (Iteration 3: 90.6%). The decisions of the rules engine and the test that takes each side:</p>
 <table>
   <tr><th>Decision in the code</th><th>Both sides tested by</th></tr>
   <tr><td><code>Game.computeOptions</code>: piece in the castle needs a 6; home path uses only the normal die; full move or stop before a block</td><td>aPieceLeavesTheCastleOnlyWithASix, onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed, aBlockedTokenCanStopBeforeTheBlockNextToAFullMove, allPartialChoicesAreAvailableWhenNoFullMoveExists, anAdjacentBlockDoesNotOfferAZeroLengthMove</td></tr>
@@ -386,7 +386,7 @@ enabled) → <b>Resume saved game</b> (same board and pieces, timer continued) �
 <p class="small">The raw values are in <code>test-results/iteration3-measurements.txt</code>. NFR-01 was measured on the final JAR. NFR-02, NFR-03 and NFR-04 were measured by the program <code>PerformanceCheck</code> (in the test sources) on the same compiled classes: NFR-02 and NFR-03 run the game model without the window (the drawing is not included), and NFR-04 fills the real History screen and computes all Statistics reports (the Statistics screen itself is not drawn). Computer: Windows 11, Java 21.0.11, SSD.</p>
 
 <h3>Executed test cases (Iterations 1, 2 and 3)</h3>
-<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–58 are new in Iteration 3.
+<p>Cases 1–10 come from the Iteration 1 report, 11–22 from the Iteration 2 report, and 23–59 are new in Iteration 3.
 The “JUnit test” column names the test that checks the case in every build.</p>
 <table class="cases">
   <colgroup><col style="width:4%"><col style="width:28%"><col style="width:28%"><col style="width:30%"><col style="width:10%"></colgroup>
@@ -449,7 +449,8 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>56</td><td>Question management → Change password; type a wrong current password 5 times</td><td>“4 attempts left” … then “You were logged out and login is locked for 60 seconds”</td><td class="small">wrongCurrentPasswordsCountTowardTheLockout; wrongCurrentPasswordsKeepTheManagerOpenUntilTheLockout</td><td class="pass">Pass</td></tr>
   <tr><td>57</td><td>Two saves; resume the older one and save it again</td><td>The re-saved game is first in the list; still 2 saves</td><td class="small">aGameSavedAgainMovesToTheTop</td><td class="pass">Pass</td></tr>
   <tr><td>58</td><td>New game with only human seats, then tick AI for seat 3</td><td>Computer level is disabled, then enabled</td><td class="small">computerSeatsAreNamedAfterTheirColourAndTheLevelIsPassedOn</td><td class="pass">Pass</td></tr>
-</table>
+
+  <tr><td>59</td><td>Play until 4 questions were asked, save, close the program, start it again and resume</td><td>None of the 4 questions is asked again until every question of its level was used</td><td class="small">GameSnapshotTest JU-M-13, JU-M-14, JU-M-15</td><td class="pass">Pass</td></tr></table>
 
 <h3>Defects found and fixed</h3>
 <p><b>Iteration 1</b> (from the Iteration 1 report and Scrum file):</p>
@@ -485,6 +486,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>A history write error only showed a message, so the result was lost</td><td>Retry / Keep for later with <code>history_pending.csv</code>.</td></tr>
   <tr><td>Only one saved game: a second save replaced the first</td><td>One file per game and a list of saves.</td></tr>
   <tr><td>Adding the Computer level box broke two Iteration 1 checks that found boxes by position</td><td>The checks skip the box by its name; all Iteration 1 checks pass.</td></tr>
+  <tr><td>FR-5.2: after a saved game was resumed (in a new program run), questions already asked in that game could be asked again</td><td>The game keeps the ids of the questions it asked and saves them in the save file (<code>askedQuestionIds</code>); the resumed game skips them until every question of a level was used. Older saves still load. Tests: GameSnapshotTest JU-M-13, JU-M-14, JU-M-15.</td></tr>
   <tr><th colspan="2">Found by the team's two reviews of the Iteration 3 code and documents (19/12/2026), and fixed</th></tr>
   <tr><td>FR-8.5: the History screen had no game ID column</td><td>“Game ID” is now the first column. Test: historyShowsTheGameId.</td></tr>
   <tr><td>FR-8.3: the results screen always said “Saved to the game history”, and a resumed save could be deleted even when the result was lost</td><td><code>GameController</code> passes the real outcome (saved, kept for later or not saved) to the results screen, and keeps the save if the result was lost.</td></tr>
@@ -539,7 +541,7 @@ The “JUnit test” column names the test that checks the case in every build.<
   <tr><td>T3.1 Question database (SQLite), moving the old file in, change detection</td><td>Kasem Hilf</td><td>SqliteQuestionRepositoryTest (14), AppStartupTest, DialogDisplayCheck</td></tr>
   <tr><td>T3.2 34 new questions and the 40-question file</td><td>All</td><td><code>questions_python.xlsx</code>; a bank of 76 questions</td></tr>
   <tr><td>T3.3 Computer levels Easy, Medium and Hard</td><td>Ahmad Khawalid</td><td>AiLevelTest, ComputerPlayerTest, the Hard vs Easy measurement</td></tr>
-  <tr><td>T3.4 List of saves; AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (12), SavedGamesListTest (8), Iteration3RulesTest</td></tr>
+  <tr><td>T3.4 List of saves; AI level and missed turns in saves</td><td>Mohamad Amara</td><td>GameSnapshotTest (15), SavedGamesListTest (8), Iteration3RulesTest</td></tr>
   <tr><td>T3.5 History name filter, pending results, safe writes</td><td>Omar Ahmad</td><td>CsvHistoryBranchTest (11), PendingHistoryRepositoryTest (5)</td></tr>
   <tr><td>T3.6 Admin limits and the topic filter</td><td>Kasem Hilf</td><td>AdminRulesIteration3Test, QuestionServiceTest, Iteration3ViewTest</td></tr>
   <tr><td>T3.7 Setup screen rules, Computer-&lt;Colour&gt; names, board letters</td><td>Kasem Hilf</td><td>Iteration3ViewTest, Iteration1Check, screenshots</td></tr>

@@ -970,7 +970,7 @@ public final class BoardCanvas extends JComponent {
     };
 
     private String pick(String[] lines) {
-<span class="fc" id="L973">        return lines[chatter.nextInt(lines.length)];</span>
+<span class="nc" id="L973">        return lines[chatter.nextInt(lines.length)];</span>
     }
 
     /** Makes a piece say a line after {@code delay} ticks, replacing whatever it would say at the same time. */
@@ -984,7 +984,7 @@ public final class BoardCanvas extends JComponent {
         }
 <span class="fc" id="L985">        long start = ticks + delay;</span>
 <span class="fc" id="L986">        long end = start + length;</span>
-<span class="pc bpc" id="L987" title="3 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
+<span class="pc bpc" id="L987" title="6 of 8 branches missed.">        pendingSpeeches.removeIf(s -&gt; !s.castleExit() &amp;&amp; s.piece() == piece &amp;&amp; s.start() &lt; end &amp;&amp; start &lt; s.end());</span>
 <span class="fc" id="L988">        pendingSpeeches.add(new Speech(piece, text, start, end, false));</span>
 <span class="fc" id="L989">    }</span>
 
@@ -1086,9 +1086,9 @@ public final class BoardCanvas extends JComponent {
 <span class="fc" id="L1086">        Piece first = team.get(chatter.nextInt(team.size()));</span>
 <span class="fc" id="L1087">        List&lt;Piece&gt; others = new ArrayList&lt;&gt;(team);</span>
 <span class="fc" id="L1088">        others.remove(first);</span>
-<span class="pc bpc" id="L1089" title="1 of 4 branches missed.">        if (others.isEmpty() || chatter.nextInt(4) == 0) {</span>
-<span class="fc" id="L1090">            say(first, pick(SOLO), 0);</span>
-<span class="fc" id="L1091">            return;</span>
+<span class="pc bpc" id="L1089" title="2 of 4 branches missed.">        if (others.isEmpty() || chatter.nextInt(4) == 0) {</span>
+<span class="nc" id="L1090">            say(first, pick(SOLO), 0);</span>
+<span class="nc" id="L1091">            return;</span>
         }
 <span class="fc" id="L1093">        String[] joke = CONVERSATIONS[chatter.nextInt(CONVERSATIONS.length)];</span>
 <span class="fc" id="L1094">        Piece second = others.get(chatter.nextInt(others.size()));</span>

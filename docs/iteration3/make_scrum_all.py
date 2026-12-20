@@ -135,7 +135,7 @@ rows3.append(("Iteration03", "Review priorities and accept the Iteration 3 incre
               "Omar Ahmad", "Completed",
               "Product Owner. Priorities: questions in a database, tests document and computer levels first (P1); "
               "FR-12.1 profiles (Low) last. Acceptance checked against the SRS check list "
-              "(docs/SRS_ITERATION_CHECK.md) and the system report cases 1-58."))
+              "(docs/SRS_ITERATION_CHECK.md) and the system report cases 1-59."))
 
 # ------------------------------------------------------------------ write the workbook
 with zipfile.ZipFile(SRC1) as z:

@@ -30,7 +30,7 @@ table.unit td { font-size: 8.8pt; }
 <h1>EduLudo — Iteration 3 Tests Document</h1>
 <p class="sub">Software Engineering and Software Quality Assurance · Exercise 6, Iteration 3 · Group: python<br>Mohamad Amara · Ahmad Khawalid · Kasem Hilf · Omar Ahmad</p>
 <div class="box"><b>Contents.</b> (a) 8 white-box tests and (b) 8 black-box tests, two per team member, on features of the game (most of the code was written or changed in Iteration 3); the number of logical operations is given for each segment (the course recommends at most 5; WB-O1 has 6 and is marked). <b>Counting rule for logical operations</b> (the same for all 8 segments): every decision (<code>if</code>, loop, <code>?:</code>, <code>catch</code>) counts 1 and every <code>&amp;&amp;</code> or <code>||</code> counts 1; a <code>!</code> is part of its condition and is not counted on its own. (c) one JUnit class of at least 10 tests per member with its results table. Every test case of (a) and (b) is also an automated JUnit test (class <code>Iteration3DocumentedTestsTest</code>, test IDs in the test names), so its result is checked at every build. Requirements are quoted from the team's SRS (Version 2.0).<br><b>How to run:</b> <code>build.bat</code> (or <code>./build.sh</code>) compiles the game and runs every test; the results are in <code>build/test-reports</code> (a saved copy of the run is in <code>test-results/iteration3-junit-tests.txt</code>).</div>
-<p class="small">Results below are from the JUnit report of the last build: 358 tests, 358 passed, 0 failed.</p>
+<p class="small">Results below are from the JUnit report of the last build: 361 tests, 361 passed, 0 failed.</p>
 <table><tr><th>Member</th><th>White-box (a)</th><th>Black-box (b)</th><th>Unit-test class (c)</th></tr>
 <tr><td>Mohamad Amara</td><td>WB-M1, WB-M2</td><td>BB-M1, BB-M2</td><td>GameSnapshot (save and resume, Memento) — JU-M</td></tr>
 <tr><td>Ahmad Khawalid</td><td>WB-A1, WB-A2</td><td>BB-A1, BB-A2</td><td>Statistics reports: the abstract class StatisticsReport, its 3 report classes (Template Method) and StatisticsService, which builds the overview from them (JU-A-05, 06 and 09 test StatisticsService) — JU-A</td></tr>
@@ -40,15 +40,15 @@ table.unit td { font-size: 8.8pt; }
 <h2>(a) White-box tests</h2><p>The control-flow graphs number the nodes of the code segment (see the table next to each graph). <b style="color:#1f6fd1">Blue solid edges</b> are on the path of the test case; <span style="color:#7d879b">grey dashed edges</span> are not.</p>
 <div class="">
 <h3>WB-M1 — A saved seat with the old yes/no flag misses exactly one turn</h3>
-<table><tr><td class="k">Test ID</td><td>WB-M1</td></tr><tr><td class="k">Short description</td><td>The compact constructor of <code>GameSnapshot.PlayerState</code> (Iteration 3, missed turns add up). A save written before Iteration 3 only has the flag <code>skipNextTurn</code>; the constructor must turn it into one turn to miss.</td></tr><tr><td class="k">Code segment</td><td><code>GameSnapshot.java</code>, lines 87–94</td></tr></table>
-<pre>87          public PlayerState {
-88              if (turnsToMiss &lt; 0) {
-89                  throw new IllegalArgumentException("Turns to miss cannot be negative");
-90              }
-91              if (skipNextTurn &amp;&amp; turnsToMiss == 0) {
-92                  turnsToMiss = 1;
-93              }
-94              skipNextTurn = turnsToMiss &gt; 0;</pre>
+<table><tr><td class="k">Test ID</td><td>WB-M1</td></tr><tr><td class="k">Short description</td><td>The compact constructor of <code>GameSnapshot.PlayerState</code> (Iteration 3, missed turns add up). A save written before Iteration 3 only has the flag <code>skipNextTurn</code>; the constructor must turn it into one turn to miss.</td></tr><tr><td class="k">Code segment</td><td><code>GameSnapshot.java</code>, lines 100–107</td></tr></table>
+<pre>100          public PlayerState {
+101              if (turnsToMiss &lt; 0) {
+102                  throw new IllegalArgumentException("Turns to miss cannot be negative");
+103              }
+104              if (skipNextTurn &amp;&amp; turnsToMiss == 0) {
+105                  turnsToMiss = 1;
+106              }
+107              skipNextTurn = turnsToMiss &gt; 0;</pre>
 <div class="graph"><svg xmlns="http://www.w3.org/2000/svg" width="420" height="375" viewBox="0 0 420 375" font-family="Segoe UI, Arial" font-size="11">
 <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fd1"/></marker><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6bd"/></marker></defs>
 <line x1="157.6" y1="38.5" x2="72.4" y2="96.5" stroke="#9aa6bd" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#a0)"/>
@@ -88,26 +88,26 @@ table.unit td { font-size: 8.8pt; }
 <table><tr><td class="k">Coverage type</td><td>Branch coverage. The segment has 2 decisions with 4 branches (e1, e2, e3, e4). Logical operations: 3 (the two <code>if</code> and the <code>&amp;&amp;</code>).</td></tr><tr><td class="k">Edges of the graph</td><td>e1 (1→2 T), e2 (1→3 F), e3 (3→4 T), e4 (3→5 F), e5 (4→5), e6 (5→E), e7 (2→E)</td></tr><tr><td class="k">Edges covered by the test case</td><td>e2, e3, e5, e6 (not covered: e1, e4, e7)</td></tr><tr><td class="k">Test case – input</td><td><code>new PlayerState("Dana", RED, false, <b>skipNextTurn = true</b>, [-1,-1,-1,-1], <b>turnsToMiss = 0</b>)</code></td></tr><tr><td class="k">Expected output</td><td>turnsToMiss = 1, skipNextTurn = true (no exception)</td></tr><tr><td class="k">Actual output (last build)</td><td>1 <span class="small">(1 check; equal values shown once)</span> — equal to the expected output</td></tr><tr><td class="k">Path (nodes)</td><td>1 → 3 → 4 → 5 → E</td></tr><tr><td class="k">Automated as</td><td><code>Iteration3DocumentedTestsTest.wbM1</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Further test cases (to reach the coverage)</td><td><table><tr><th>Case</th><th>Input</th><th>Expected output</th><th>Path</th><th>New edges</th></tr><tr><td>2</td><td><code>new PlayerState("Dana", RED, false, false, [-1,-1,-1,-1], <b>-1</b>)</code></td><td>IllegalArgumentException "Turns to miss cannot be negative"</td><td>1 → 2 → E</td><td>e1, e7</td></tr><tr><td>3</td><td><code>new PlayerState("Dana", RED, false, <b>false</b>, [-1,-1,-1,-1], <b>2</b>)</code></td><td>turnsToMiss = 2, skipNextTurn = true</td><td>1 → 3 → 5 → E</td><td>e2, e4, e6</td></tr></table>Automated as <code>Iteration3DocumentedTestsTest.wbM1Cases</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Edges covered by all cases</td><td><b>e1, e2, e3, e4, e5, e6, e7</b> (7 of 7)</td></tr><tr><td class="k">Developer</td><td>Mohamad Amara</td></tr></table></div>
 <div class="test">
 <h3>WB-M2 — Passing the turn skips a player who must miss a turn</h3>
-<table><tr><td class="k">Test ID</td><td>WB-M2</td></tr><tr><td class="k">Short description</td><td>The end of <code>Game.nextPlayer()</code> (called when a turn is over): it walks around the table and skips finished players and players who still have a turn to miss (SRS FR-6.5). The loop limit grows with the number of turns still to miss.</td></tr><tr><td class="k">Code segment</td><td><code>Game.java</code>, lines 738–756</td></tr></table>
-<pre>738          int bound = n * (2 + players.stream().mapToInt(Player::turnsToMiss).sum());
-739          for (int i = 0; i &lt; bound; i++) {
-740              idx = (idx + 1) % n;
-741              Player candidate = players.get(idx);
-742              if (candidate.hasFinished()) {
-743                  continue;
-744              }
-745              if (candidate.isSkipNextTurn()) {
-746                  candidate.missTurn();
-747                  fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn"
-748                          + (candidate.isSkipNextTurn() ? " (" + candidate.turnsToMiss() + " more to miss)." : "."));
-749                  continue;
-750              }
-751              currentIndex = idx;
-752              phase = Phase.WAITING_FOR_ROLL;
-753              fire(GameEvent.Type.TURN_CHANGED, "It's " + candidate.name() + "'s turn (" + candidate.color().displayName() + ").");
-754              return;
-755          }
-756          throw new IllegalStateException("No player can take a turn");</pre>
+<table><tr><td class="k">Test ID</td><td>WB-M2</td></tr><tr><td class="k">Short description</td><td>The end of <code>Game.nextPlayer()</code> (called when a turn is over): it walks around the table and skips finished players and players who still have a turn to miss (SRS FR-6.5). The loop limit grows with the number of turns still to miss.</td></tr><tr><td class="k">Code segment</td><td><code>Game.java</code>, lines 746–764</td></tr></table>
+<pre>746          int bound = n * (2 + players.stream().mapToInt(Player::turnsToMiss).sum());
+747          for (int i = 0; i &lt; bound; i++) {
+748              idx = (idx + 1) % n;
+749              Player candidate = players.get(idx);
+750              if (candidate.hasFinished()) {
+751                  continue;
+752              }
+753              if (candidate.isSkipNextTurn()) {
+754                  candidate.missTurn();
+755                  fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn"
+756                          + (candidate.isSkipNextTurn() ? " (" + candidate.turnsToMiss() + " more to miss)." : "."));
+757                  continue;
+758              }
+759              currentIndex = idx;
+760              phase = Phase.WAITING_FOR_ROLL;
+761              fire(GameEvent.Type.TURN_CHANGED, "It's " + candidate.name() + "'s turn (" + candidate.color().displayName() + ").");
+762              return;
+763          }
+764          throw new IllegalStateException("No player can take a turn");</pre>
 <div class="graph"><svg xmlns="http://www.w3.org/2000/svg" width="470" height="485" viewBox="0 0 470 485" font-family="Segoe UI, Arial" font-size="11">
 <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fd1"/></marker><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6bd"/></marker></defs>
 <line x1="190.0" y1="45.0" x2="190.0" y2="80.0" stroke="#1f6fd1" stroke-width="2.2" marker-end="url(#a1)"/>
@@ -460,13 +460,13 @@ table.unit td { font-size: 8.8pt; }
 <table><tr><td class="k">Coverage type</td><td>Branch coverage: 13 of the 14 edges are covered by this one test case. The remaining edge e6 (<code>fields.isEmpty()</code> true) can never be taken: <code>parseCsvLine</code> always returns at least one field and blank lines were already skipped at node 3. <b>White-box finding:</b> the check at node 5 is dead code (kept as a harmless guard). Logical operations: 5 (the loop, the three <code>if</code> and the <code>catch</code>).</td></tr><tr><td class="k">Edges of the graph</td><td>e1 (1→2), e2 (2→3 T), e3 (3→2 T blank), e4 (3→4 F), e5 (4→5), e6 (5→2 T), e7 (5→6 F), e8 (6→7), e9 (6→9 exception), e10 (7→8 T), e11 (7→2 F), e12 (8→2), e13 (9→2), e14 (2→10 F)</td></tr><tr><td class="k">Edges covered by the test case</td><td>e1, e2, e3, e4, e5, e7, e8, e9, e10, e11, e12, e13, e14 (not covered: e6)</td></tr><tr><td class="k">Test case – input</td><td>history.csv = the course header line, then<br><code>7,easy,01/12/2026;10:00:00,Ann,Bob,,,00:10:00</code><br>(a blank line)<br><code>x,damaged</code><br><code>3,easy,01/12/2026;11:00:00,Ann,Bob,,,00:10:00</code><br>then an EASY game of 01/12/2026 10:00, 60 s (1. Cy, 2. Dee) is saved</td></tr><tr><td class="k">Expected output</td><td>the new last row starts with <code>8,easy,</code></td></tr><tr><td class="k">Actual output (last build)</td><td>new last row: 8,easy,01/12/2026;10:00:00,Cy,Dee,,,00:01:00 <span class="small">(1 check; equal values shown once)</span> — equal to the expected output</td></tr><tr><td class="k">Path (nodes)</td><td>1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 2 → 3 → 2 → 3 → 4 → 5 → 6 → 9 → 2 → 3 → 4 → 5 → 6 → 7 → 2 → 10</td></tr><tr><td class="k">Automated as</td><td><code>Iteration3DocumentedTestsTest.wbO2 (and CsvHistoryBranchTest JU-O-04)</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Developer</td><td>Omar Ahmad</td></tr></table></div>
 <div class="test">
 <h3>WB-K1 — A level may not drop below 10 questions</h3>
-<table><tr><td class="k">Test ID</td><td>WB-K1</td></tr><tr><td class="k">Short description</td><td><code>QuestionService.checkLevelsStillCovered()</code> runs before a delete or a level change is saved (SRS FR-10.5). A change is refused when a level would have fewer than 10 questions and fewer than before.</td></tr><tr><td class="k">Code segment</td><td><code>QuestionService.java</code>, lines 202–207</td></tr></table>
-<pre>202      private void checkLevelsStillCovered(List&lt;Question&gt; list) {
-203          for (QuestionLevel l : QuestionLevel.values()) {
-204              long left = list.stream().filter(q -&gt; q.level() == l).count();
-205              if (left &lt; MIN_PER_LEVEL &amp;&amp; left &lt; questions.stream().filter(q -&gt; q.level() == l).count()) {
-206                  throw new IllegalStateException("At least " + MIN_PER_LEVEL + " " + l.displayName()
-207                          + " questions must remain (there would be " + left + ").");</pre>
+<table><tr><td class="k">Test ID</td><td>WB-K1</td></tr><tr><td class="k">Short description</td><td><code>QuestionService.checkLevelsStillCovered()</code> runs before a delete or a level change is saved (SRS FR-10.5). A change is refused when a level would have fewer than 10 questions and fewer than before.</td></tr><tr><td class="k">Code segment</td><td><code>QuestionService.java</code>, lines 237–242</td></tr></table>
+<pre>237      private void checkLevelsStillCovered(List&lt;Question&gt; list) {
+238          for (QuestionLevel l : QuestionLevel.values()) {
+239              long left = list.stream().filter(q -&gt; q.level() == l).count();
+240              if (left &lt; MIN_PER_LEVEL &amp;&amp; left &lt; questions.stream().filter(q -&gt; q.level() == l).count()) {
+241                  throw new IllegalStateException("At least " + MIN_PER_LEVEL + " " + l.displayName()
+242                          + " questions must remain (there would be " + left + ").");</pre>
 <div class="graph"><svg xmlns="http://www.w3.org/2000/svg" width="420" height="390" viewBox="0 0 420 390" font-family="Segoe UI, Arial" font-size="11">
 <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6fd1"/></marker><marker id="a0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa6bd"/></marker></defs>
 <line x1="160.0" y1="45.0" x2="160.0" y2="95.0" stroke="#1f6fd1" stroke-width="2.2" marker-end="url(#a1)"/>
@@ -605,7 +605,7 @@ table.unit td { font-size: 8.8pt; }
 <div style="break-inside: avoid; margin-bottom: 14px">
 <h3>BB-K2 — FR-10.4</h3><table><tr><td class="k">Test ID</td><td>BB-K2</td></tr><tr><td class="k">Short description</td><td>The question text and each answer have a length limit; the topic is required.</td></tr><tr><td class="k">Requirement (full text)</td><td><b>FR-10.4</b> The administrator shall add, edit and delete questions. Each needs a level, topic, text (1–1,000 characters), four different answers (1–300 characters) and one correct answer. Invalid fields are marked; delete needs confirmation. Priority 3 – High: Required management.</td></tr><tr><td class="k">Equivalence classes</td><td><table><tr><th>Input</th><th>Classes</th></tr><tr><td>Text length</td><td>EC1: 0 (invalid)<br>EC2: 1–1,000 (valid)<br>EC3: more than 1,000 (invalid)</td></tr><tr><td>Answer length</td><td>EC4: 0 (invalid)<br>EC5: 1–300 (valid)<br>EC6: more than 300 (invalid)</td></tr><tr><td>The four answers</td><td>EC7: all different (valid)<br>EC8: two the same, ignoring case (invalid)</td></tr><tr><td>Topic</td><td>EC9: not empty (valid)<br>EC10: empty (invalid – marked in the editor)</td></tr></table></td></tr><tr><td class="k">Test case – input</td><td>level EASY, topic <code>Testing</code>, text = 1,001 times <code>x</code> (<code>"x".repeat(1001)</code>), answers <code>a</code>, <code>b</code>, <code>c</code>, <code>d</code>, correct = a</td></tr><tr><td class="k">Expected output</td><td>refused: "The question text can have at most 1000 characters"</td></tr><tr><td class="k">Actual output (last build)</td><td>IllegalArgumentException: The question text can have at most 1000 characters; The question text can have at most 1000 characters <span class="small">(2 checks; equal values shown once)</span> — equal to the expected output</td></tr><tr><td class="k">Class of each input</td><td>text → EC3; answers → EC5 and EC7; topic → EC9. The other classes have their own inputs in <code>bbK2OtherClasses</code>: EC1 (empty text), EC4 (an empty answer), EC6 (an answer of 301 characters), EC8 (answers <code>a</code> and <code>A</code>) and EC10 (empty topic, added by the admin) – each refused with its own message; EC2 and EC5 at the limits (1,000 and 300) in <code>AdminRulesIteration3Test.questionLengthLimits</code></td></tr><tr><td class="k">Automated as</td><td><code>Iteration3DocumentedTestsTest.bbK2; Iteration3DocumentedTestsTest.bbK2OtherClasses; AdminRulesIteration3Test</code> <span class="pass">PASS</span></td></tr><tr><td class="k">Developer</td><td>Kasem Hilf</td></tr></table></div>
 <h2 class="test">(c) Unit tests: one JUnit class per member</h2><p>The code of each class is in <code>src/test/java</code> (path below). The expected value is what the assertions of the test require. Tests marked <i>new in Iteration 3</i> were written in this iteration; the others were already in the class in Iteration 2 and were kept, as regression tests, because the class was extended. The actual value is what the code returned in the last build: each <code>assertEquals</code> and <code>assertThrows</code> of these classes also writes the value it received to <code>build/observed-values.tsv</code> (helper <code>src/test/java/com/eduludo/Observed.java</code>), and this column lists those values as they were observed (the number of checked values is in brackets). A failing test shows JUnit's message instead.</p>
-<h3>GameSnapshot (save and resume, Memento) — Mohamad Amara</h3><p class="small">Test class <code>src/test/java/com/eduludo/Model/GameSnapshotTest.java</code> · 12 tests</p>
+<h3>GameSnapshot (save and resume, Memento) — Mohamad Amara</h3><p class="small">Test class <code>src/test/java/com/eduludo/Model/GameSnapshotTest.java</code> · 15 tests</p>
 <table class="unit"><tr><th style="width:8%">Test ID</th><th style="width:25%">Description</th><th style="width:28%">Expected value</th><th style="width:21%">Actual value</th><th style="width:7%">Result</th><th style="width:11%">Developer</th></tr>
 <tr><td>JU-M-01</td><td>a restored game has exactly the state that was saved</td><td>every saved value (board, token positions, current player, sixes, missed turn) is the same after restore</td><td>GameSnapshot[version=1, difficulty=MEDIUM, startedAtMillis=1700000000000, elapsedSecond…; Alice; START; null; REGULAR; QUESTION; MEDIUM; HARD; ARROW; SAFE; SURPRISE; EASY; HOME <span class="small">(282 checks; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
 <tr><td>JU-M-02</td><td>the timer continues from the saved play time and the start date is kept</td><td>play time continues from the saved seconds; the start date is unchanged</td><td>125; 135; 1700000000000 <span class="small">(4 checks; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
@@ -619,6 +619,9 @@ table.unit td { font-size: 8.8pt; }
 <tr><td>JU-M-10 <span class="newtag">new in Iteration 3</span></td><td>a snapshot without a computer level resumes at Medium</td><td>computer level MEDIUM</td><td>Medium <span class="small">(1 check; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
 <tr><td>JU-M-11 <span class="newtag">new in Iteration 3</span></td><td>several missed turns are saved and resumed</td><td>player 3 still has 2 turns to miss; player 1 has 0</td><td>2; 0 <span class="small">(2 checks; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
 <tr><td>JU-M-12 <span class="newtag">new in Iteration 3</span></td><td>negative play time and a wrong number of players are refused</td><td>play time −1, one player, three tokens → IllegalArgumentException each</td><td>IllegalArgumentException: The saved play time cannot be negative; IllegalArgumentException: A saved game needs 2 to 4 players; IllegalArgumentException: Every player has exactly 4 pieces <span class="small">(3 checks; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
+<tr><td>JU-M-13 <span class="newtag">new in Iteration 3</span></td><td>questions asked before saving are not asked again after resuming in a new program run</td><td>4 questions asked, saved, loaded by a new question service: none of the 4 is asked again</td><td>a list of 4 items; [] <span class="small">(3 checks; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
+<tr><td>JU-M-14 <span class="newtag">new in Iteration 3</span></td><td>the service skips asked ids and starts a new round only when a level is used up</td><td>with easy ids 1–8 asked: 9 and 10 are drawn; then the easy round starts again (asked = the new id only)</td><td>[9, 10]; 10; EASY; [3] <span class="small">(4 checks; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
+<tr><td>JU-M-15 <span class="newtag">new in Iteration 3</span></td><td>a save file from before this change (no asked list) still loads, with nothing asked</td><td>a save file without askedQuestionIds loads with an empty list</td><td>[] <span class="small">(1 check; equal values shown once)</span></td><td><span class="pass">Pass</span></td><td>Mohamad Amara</td></tr>
 </table>
 <h3>Statistics reports: the abstract class StatisticsReport, its 3 report classes (Template Method) and StatisticsService, which builds the overview from them (JU-A-05, 06 and 09 test StatisticsService) — Ahmad Khawalid</h3><p class="small">Test class <code>src/test/java/com/eduludo/service/stats/StatisticsReportTest.java</code> · 11 tests</p>
 <table class="unit"><tr><th style="width:8%">Test ID</th><th style="width:25%">Description</th><th style="width:28%">Expected value</th><th style="width:21%">Actual value</th><th style="width:7%">Result</th><th style="width:11%">Developer</th></tr>
