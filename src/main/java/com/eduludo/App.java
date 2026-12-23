@@ -79,6 +79,8 @@ public final class App {
         new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame()))
                 .useProfiles(new com.eduludo.service.ProfileService(
                         new com.eduludo.persistence.SqliteProfileRepository(paths.profiles())))
+                .useLearning(new com.eduludo.service.LearningService(
+                        new com.eduludo.persistence.SqliteAnswerRepository(paths.learning())))
                 .show();
     }
 

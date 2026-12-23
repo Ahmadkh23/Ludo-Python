@@ -248,6 +248,9 @@ public final class BoardCanvas extends JComponent {
     private void tick() {
         pulse = (pulse + 1) % 30;
         ticks++;
+        if (Sounds.isMuted() && isSpeechPlaying()) {
+            speechAudio.stop();
+        }
         if (game == null) {
             return;
         }

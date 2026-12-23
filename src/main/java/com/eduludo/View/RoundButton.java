@@ -89,7 +89,7 @@ public final class RoundButton extends JButton {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         Color fill = base;
         if (!isEnabled()) {
-            fill = Theme.mix(base, Theme.WHITE, Theme.BUTTON_DISABLED_MIX);
+            fill = Theme.mix(base, Theme.isDarkMode() ? Theme.PANEL : Theme.WHITE, Theme.BUTTON_DISABLED_MIX);
         } else if (getModel().isPressed()) {
             fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_PRESSED_MIX);
         } else if (getModel().isRollover()) {
@@ -105,7 +105,8 @@ public final class RoundButton extends JButton {
         }
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
-        g2.setColor(Theme.readableText(fill, textColor));
+        Color text = Theme.readableText(fill, textColor);
+        g2.setColor(isEnabled() ? text : Theme.mix(text, fill, 0.35));
         Icon icon = getIcon();
         int iconWidth = icon == null ? 0 : icon.getIconWidth();
         int gap = icon == null ? 0 : 10;

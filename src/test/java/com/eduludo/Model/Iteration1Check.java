@@ -202,7 +202,7 @@ public class Iteration1Check {
                 names.get(0).setText("Alice");
                 @SuppressWarnings("rawtypes")
                 List<JComboBox> boxes = new java.util.ArrayList<>(find(p, JComboBox.class));
-                boxes.removeIf(b -> "aiLevel".equals(b.getName())); // only players and colours
+                boxes.removeIf(b -> "aiLevel".equals(b.getName()) || "questionTime".equals(b.getName())); // only players and colours
                 boxes.get(1).setSelectedItem(PlayerColor.GREEN);
                 start.doClick();
                 require(calls.size() == 1, "Duplicate colour accepted");

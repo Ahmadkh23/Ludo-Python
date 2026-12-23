@@ -39,6 +39,10 @@ public final class StartPanel extends JPanel {
         /** Opens the player profiles (SRS 3.1.1 main menu, FR-12.1). */
         default void manageProfiles() {
         }
+
+        /** Opens the learning report. */
+        default void learningReport() {
+        }
     }
 
     public StartPanel(Actions actions) {
@@ -117,6 +121,7 @@ public final class StartPanel extends JPanel {
         shortcuts.add(menuButton("Statistics", "stats", false, actions::statistics));
         shortcuts.add(menuButton("Game history", "history", false, actions::history));
         shortcuts.add(menuButton("How to play", "rules", false, actions::rules));
+        shortcuts.add(menuButton("Learning report", "stats", false, actions::learningReport));
         shortcuts.add(menuButton("Player profiles", "pawn", false, actions::manageProfiles));
         shortcuts.add(menuButton("Question manager", "admin", false, actions::questionManager));
 
@@ -138,7 +143,11 @@ public final class StartPanel extends JPanel {
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.MENU_RULE),
                 BorderFactory.createEmptyBorder(13, 0, 0, 0)));
         footer.add(bankInfo, BorderLayout.CENTER);
-        footer.add(ThemeToggle.forFooter(), BorderLayout.EAST);
+        JPanel switches = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
+        switches.setOpaque(false);
+        switches.add(new SoundToggle(), BorderLayout.WEST);
+        switches.add(ThemeToggle.forFooter(), BorderLayout.CENTER);
+        footer.add(switches, BorderLayout.EAST);
         menu.add(footer);
         return menu;
     }

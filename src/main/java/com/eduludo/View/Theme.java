@@ -263,6 +263,12 @@ public final class Theme {
                 setDarkMode(!darkMode);
                 return true;
             }
+            if (event.getID() == KeyEvent.KEY_PRESSED && event.getKeyCode() == KeyEvent.VK_M
+                    && (event.getModifiersEx() & InputEvent.CTRL_DOWN_MASK) != 0) {
+                Sounds.setMuted(!Sounds.isMuted());
+                for (Window window : Window.getWindows()) window.repaint();
+                return true;
+            }
             return false;
         });
     }
@@ -285,6 +291,16 @@ public final class Theme {
         UIManager.put("TableHeader.foreground", WHITE);
         UIManager.put("ComboBox.background", PANEL);
         UIManager.put("ComboBox.foreground", TEXT);
+        // The Windows drop-down ignores the background colour, which gave white text on white in dark mode.
+        UIManager.put("ComboBoxUI", "javax.swing.plaf.basic.BasicComboBoxUI");
+        UIManager.put("ComboBox.font", BODY);
+        UIManager.put("ComboBox.border", BorderFactory.createLineBorder(BORDER));
+        UIManager.put("ComboBox.buttonBackground", SECONDARY_BUTTON);
+        UIManager.put("ComboBox.buttonDarkShadow", TEXT);
+        UIManager.put("ComboBox.selectionBackground", SECONDARY_BUTTON);
+        UIManager.put("ComboBox.selectionForeground", TEXT);
+        UIManager.put("ComboBox.disabledBackground", PANEL);
+        UIManager.put("ComboBox.disabledForeground", MUTED);
         UIManager.put("List.background", PANEL);
         UIManager.put("List.foreground", TEXT);
         UIManager.put("OptionPane.background", PANEL);

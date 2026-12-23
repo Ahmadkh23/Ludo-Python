@@ -55,6 +55,9 @@ public final class Game {
     private final Random rng;
     private final LongSupplier clock;
     private final com.eduludo.Model.ai.AiLevel aiLevel;
+    private final QuestionHelp help;
+    /** Players who already used their 50:50 (kept in the save file). */
+    private final Set<PlayerColor> fiftyFiftyUsed = new java.util.LinkedHashSet<>();
     private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
 
     private int currentIndex;
@@ -90,6 +93,8 @@ public final class Game {
         this.rng = b.rng;
         this.clock = b.clock;
         this.aiLevel = b.aiLevel;
+        this.help = b.help;
+        this.fiftyFiftyUsed.addAll(b.help.used());
         List<Player> list = new ArrayList<>();
         for (PlayerSpec spec : b.specs) {
             list.add(new Player(spec.name(), spec.color(), spec.computer(), board.finishIndex()));
@@ -336,7 +341,8 @@ public final class Game {
         }
         return new GameSnapshot(GameSnapshot.CURRENT_VERSION, difficulty(), startedAt, elapsedSeconds(), currentIndex,
                 consecutiveSixes, extraTurnOwed, bonusRollPending, bonusRollActive, seats,
-                finishOrder.stream().map(Player::color).toList(), special, aiLevel, List.copyOf(askedQuestionIds));
+                finishOrder.stream().map(Player::color).toList(), special, aiLevel, List.copyOf(askedQuestionIds),
+                new QuestionHelp(help.seconds(), help.fiftyFifty(), List.copyOf(fiftyFiftyUsed)));
     }
 
     /**
@@ -354,6 +360,7 @@ public final class Game {
                 .questions(questions)
                 .random(rng)
                 .aiLevel(snapshot.aiLevel())
+                .questionHelp(snapshot.questionHelp())
                 .clock(clock);
         for (GameSnapshot.PlayerState seat : snapshot.players()) {
             builder.addPlayer(seat.name(), seat.color(), seat.computer());
@@ -512,6 +519,38 @@ public final class Game {
         int moved = correct ? advanceFreely(piece, k) : moveBack(piece, k);
         piece.setPosition(before);
         return moved;
+    }
+
+    /** Seconds a player has for a question, 0 = no limit. */
+    public int questionSeconds() {
+        return help.seconds();
+    }
+
+    /** True if the current player may still remove two wrong answers from the open question. */
+    public boolean canUseFiftyFifty() {
+        return help.fiftyFifty() && phase == Phase.ANSWERING_QUESTION && !currentPlayer().isComputer()
+                && !fiftyFiftyUsed.contains(currentPlayer().color());
+    }
+
+    /**
+     * Uses the current player's only 50:50 of this game on the open question.
+     *
+     * @return the indexes of the two wrong answers to remove, in ascending order
+     */
+    public List<Integer> useFiftyFifty() {
+        if (!canUseFiftyFifty()) {
+            throw new IllegalStateException("The 50:50 cannot be used now");
+        }
+        List<Integer> wrong = new ArrayList<>();
+        for (int i = 0; i < Question.OPTION_COUNT; i++) {
+            if (!pendingQuestion.isCorrect(i)) {
+                wrong.add(i);
+            }
+        }
+        wrong.remove(rng.nextInt(wrong.size()));
+        fiftyFiftyUsed.add(currentPlayer().color());
+        fire(GameEvent.Type.HELP_USED, currentPlayer().name() + " used the 50:50: two wrong answers are gone.");
+        return List.copyOf(wrong);
     }
 
     /** Answers the pending question with answer index 0 to 3. Returns true if correct. */
@@ -856,6 +895,7 @@ public final class Game {
         private DiceStrategy multiplierDie;
         private boolean multiplierDieSet;
         private com.eduludo.Model.ai.AiLevel aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;
+        private QuestionHelp help = QuestionHelp.NONE;
         private boolean randomFirstPlayer;
         private DiceStrategy bonusDie;
 
@@ -873,6 +913,12 @@ public final class Game {
         /** Strength of the computer players; Medium when not set. */
         public Builder aiLevel(com.eduludo.Model.ai.AiLevel aiLevel) {
             this.aiLevel = Objects.requireNonNull(aiLevel);
+            return this;
+        }
+
+        /** Time limit and 50:50 for the questions; none when not set. */
+        public Builder questionHelp(QuestionHelp help) {
+            this.help = Objects.requireNonNull(help);
             return this;
         }
 

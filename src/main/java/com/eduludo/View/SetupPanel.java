@@ -2,6 +2,7 @@ package com.eduludo.View;
 
 import com.eduludo.Model.Difficulty;
 import com.eduludo.Model.Game;
+import com.eduludo.Model.QuestionHelp;
 import com.eduludo.Model.PlayerColor;
 import com.eduludo.Model.ai.AiLevel;
 
@@ -48,6 +49,11 @@ public final class SetupPanel extends JPanel {
         void startGame(Difficulty difficulty, List<Game.PlayerSpec> players);
 
         /** Starts a game whose computer players play at the given strength (SRS FR-1.5). */
+        default void startGame(Difficulty difficulty, AiLevel aiLevel, QuestionHelp help,
+                               List<Game.PlayerSpec> players) {
+            startGame(difficulty, aiLevel, players);
+        }
+
         default void startGame(Difficulty difficulty, AiLevel aiLevel, List<Game.PlayerSpec> players) {
             startGame(difficulty, players);
         }
@@ -77,6 +83,10 @@ public final class SetupPanel extends JPanel {
     private final JComboBox<Integer> count = new JComboBox<>(new Integer[] {2, 3, 4});
     private final JRadioButton[] levels = new JRadioButton[Difficulty.values().length];
     private final JComboBox<AiLevel> aiLevel = new JComboBox<>(AiLevel.values());
+    private static final int[] SECONDS = {0, 30, 60, 90};
+    private final JComboBox<String> questionTime = new JComboBox<>(
+            new String[] {"No time limit", "30 seconds", "60 seconds", "90 seconds"});
+    private final JCheckBox fiftyFifty = new JCheckBox("50:50 once per player", true);
     private final JTextField[] names = new JTextField[4];
     private final transient List<JComboBox<PlayerColor>> colors = new ArrayList<>();
     private final JCheckBox[] computer = new JCheckBox[4];
@@ -175,6 +185,26 @@ public final class SetupPanel extends JPanel {
 
         gc.gridx = 0;
         gc.gridy++;
+        form.add(Theme.label("Questions", Theme.BODY_BOLD, Theme.TEXT), gc);
+        gc.gridx = 1;
+        questionTime.setName("questionTime");
+        questionTime.setBackground(Theme.PANEL);
+        questionTime.setForeground(Theme.TEXT);
+        questionTime.setToolTipText("A question that is not answered in time counts as wrong");
+        fiftyFifty.setName("fiftyFifty");
+        fiftyFifty.setOpaque(false);
+        fiftyFifty.setFont(Theme.BODY);
+        fiftyFifty.setForeground(Theme.TEXT);
+        fiftyFifty.setToolTipText("Every person may remove two wrong answers from one question per game");
+        JPanel questionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        questionRow.setOpaque(false);
+        questionRow.add(questionTime);
+        questionRow.add(javax.swing.Box.createHorizontalStrut(14));
+        questionRow.add(fiftyFifty);
+        form.add(questionRow, gc);
+
+        gc.gridx = 0;
+        gc.gridy++;
         gc.gridwidth = 2;
         gc.fill = GridBagConstraints.HORIZONTAL;
         JPanel table = new JPanel(new GridLayout(0, 1, 0, 7));
@@ -221,7 +251,7 @@ public final class SetupPanel extends JPanel {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttons.setOpaque(false);
         RoundButton back = RoundButton.secondary("Back");
-        back.setIcon(Theme.assetIcon("back"));
+        back.setThemeIcon("back", 24);
         start.setIcon(Theme.assetIcon("pawn"));
         back.addActionListener(e -> actions.back());
         start.addActionListener(e -> {
@@ -231,7 +261,8 @@ public final class SetupPanel extends JPanel {
                 return;
             }
             error.setText(" ");
-            actions.startGame(selectedDifficulty(), (AiLevel) aiLevel.getSelectedItem(), players());
+            actions.startGame(selectedDifficulty(), (AiLevel) aiLevel.getSelectedItem(),
+                    new QuestionHelp(SECONDS[questionTime.getSelectedIndex()], fiftyFifty.isSelected()), players());
         });
         RoundButton profiles = RoundButton.secondary("Profiles");
         profiles.setToolTipText("Create, recolour or delete player profiles (optional)");
@@ -242,7 +273,7 @@ public final class SetupPanel extends JPanel {
         south.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         south.add(buttons, BorderLayout.EAST);
         card.add(south, BorderLayout.SOUTH);
-        card.setPreferredSize(new Dimension(680, 580));
+        card.setPreferredSize(new Dimension(680, 620));
         add(card);
         updateRows();
         // SRS FR-1.7: Start stays disabled while a field is invalid, and the reason is shown at once.
@@ -457,6 +488,16 @@ public final class SetupPanel extends JPanel {
         }
         updateRows();
         updateStart();
+    }
+
+    /** Restores the question extras of the previous game (used by "Play again"). */
+    public void prefillHelp(QuestionHelp help) {
+        for (int i = 0; i < SECONDS.length; i++) {
+            if (SECONDS[i] == help.seconds()) {
+                questionTime.setSelectedIndex(i);
+            }
+        }
+        fiftyFifty.setSelected(help.fiftyFifty());
     }
 
     /** Shows the colour name with a coloured square. */

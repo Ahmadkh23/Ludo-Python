@@ -80,6 +80,7 @@ public final class GamePanel extends JPanel {
     private final Timer clock;
     private transient Game game;
     private transient Actions actions;
+    private transient java.util.function.Function<Question, String> explainer = q -> null;
     private boolean rollAllowed;
     private boolean noLegalMove;
     private boolean rollAwaitingResolution;
@@ -100,7 +101,11 @@ public final class GamePanel extends JPanel {
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(levelLabel, BorderLayout.WEST);
-        top.add(timerLabel, BorderLayout.EAST);
+        JPanel timeAndSound = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
+        timeAndSound.setOpaque(false);
+        timeAndSound.add(timerLabel, BorderLayout.CENTER);
+        timeAndSound.add(new SoundToggle(), BorderLayout.EAST);
+        top.add(timeAndSound, BorderLayout.EAST);
         addRow(side, top, 0);
         addRow(side, Theme.label("Turn", Theme.SMALL, Theme.MUTED), Theme.SPACE_12);
         turnAccent.setPreferredSize(new Dimension(Theme.ACTIVE_ACCENT_WIDTH, 1));
@@ -420,8 +425,22 @@ public final class GamePanel extends JPanel {
         rollLabel.setText((roll.bonus() ? "Bonus: " : "") + roll.describe());
     }
 
+    /** The sound of an event; answers of people sound in the question dialog, when they are submitted. */
+    private static void playSound(GameEvent.Type type) {
+        switch (type) {
+            case ROLLED -> Sounds.play(Sounds.Effect.DICE);
+            case ENTERED -> Sounds.play(Sounds.Effect.ENTER);
+            case CAPTURED -> Sounds.play(Sounds.Effect.CAPTURE);
+            case SURPRISE -> Sounds.play(Sounds.Effect.SURPRISE);
+            case QUESTION_ASKED -> Sounds.play(Sounds.Effect.QUESTION);
+            case PIECE_FINISHED -> Sounds.play(Sounds.Effect.HOME);
+            default -> { }
+        }
+    }
+
     /** Adds a line to the game log, coloured by the kind of event. */
     public void log(GameEvent event) {
+        playSound(event.type());
         if (event.type() == GameEvent.Type.NO_MOVES) {
             noLegalMove = true;
             rollAwaitingResolution = false;
@@ -442,8 +461,8 @@ public final class GamePanel extends JPanel {
             case CAPTURED, THIRD_SIX -> Theme.DANGER;
             case PLAYER_FINISHED, GAME_OVER, PIECE_FINISHED -> Theme.SUCCESS;
             case SURPRISE, BONUS_ROLL, OPPONENT_MOVED -> Theme.SURPRISE;
-            case QUESTION_ASKED, QUESTION_ANSWERED -> Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM);
-            case TURN_CHANGED, GAME_STARTED -> Theme.PRIMARY_DARK;
+            case QUESTION_ASKED, QUESTION_ANSWERED, HELP_USED -> Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM);
+            case TURN_CHANGED, GAME_STARTED -> Theme.TEXT; // readable in both modes
             default -> Theme.TEXT;
         };
         StyleConstants.setForeground(attrs, color);
@@ -456,10 +475,17 @@ public final class GamePanel extends JPanel {
         log.setCaretPosition(doc.getLength());
     }
 
+    /** Where the "Why?" text of a question comes from; null for a question without one. */
+    public void setExplainer(java.util.function.Function<Question, String> explainer) {
+        this.explainer = java.util.Objects.requireNonNull(explainer);
+    }
+
     public int askQuestion(Question q, Player player) {
         Game shown = game;
         return QuestionDialog.ask(this, q, player.name(), player.color(),
-                right -> shown != null && shown.pendingQuestion() == q ? shown.squaresForAnswer(right) : q.level().steps());
+                right -> shown != null && shown.pendingQuestion() == q ? shown.squaresForAnswer(right) : q.level().steps(),
+                new QuestionDialog.Extras(shown == null ? 0 : shown.questionSeconds(),
+                        shown != null && shown.canUseFiftyFifty() ? shown::useFiftyFifty : null, explainer.apply(q)));
     }
 
     public int chooseOpponentPiece(List<Piece> candidates) {

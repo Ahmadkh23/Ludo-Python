@@ -50,9 +50,10 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     private final Prompter prompts;
     private final StartPanel startPanel;
     private final SetupPanel setupPanel;
-    private final GamePanel gamePanel = new GamePanel();
+    private final GamePanel gamePanel;
     private final HistoryPanel historyPanel;
     private final StatisticsPanel statisticsPanel;
+    private final com.eduludo.View.LearningPanel learningPanel;
     private final AdminController adminController;
     private final Random random = new SecureRandom();
     private GameController current;
@@ -60,6 +61,10 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
     private com.eduludo.service.ProfileService profiles =
             new com.eduludo.service.ProfileService(com.eduludo.persistence.ProfileRepository.inMemory());
     private List<com.eduludo.Model.Profile> profileCache;
+    /** The learning report; kept in memory unless {@link #useLearning} gives the database. */
+    private com.eduludo.service.LearningService learning =
+            new com.eduludo.service.LearningService(com.eduludo.persistence.AnswerRepository.inMemory());
+    private com.eduludo.Model.QuestionHelp lastHelp = com.eduludo.Model.QuestionHelp.NONE;
     private Difficulty lastDifficulty;
     private AiLevel lastAiLevel = AiLevel.MEDIUM;
     private List<Game.PlayerSpec> lastPlayers;
@@ -93,11 +98,16 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         this.history = history;
         this.saves = saves;
         this.statistics = new StatisticsService(history);
+        com.eduludo.View.Theme.installSwingDefaults(); // the remembered colours first: panels copy them when they are built
         this.frame = window.apply(this::exit);
+        this.gamePanel = new GamePanel();
         this.startPanel = new StartPanel(this);
         this.setupPanel = new SetupPanel(this);
         this.historyPanel = new HistoryPanel(this::showStart);
         this.statisticsPanel = new StatisticsPanel(this);
+        this.learningPanel = new com.eduludo.View.LearningPanel(this::showStart);
+        com.eduludo.service.ExplanationBook explanations = com.eduludo.service.ExplanationBook.bundled();
+        gamePanel.setExplainer(q -> explanations.explain(q).orElse(null));
         AdminPanel adminPanel = new AdminPanel();
         this.adminController = new AdminController(auth, questions, adminPanel, frame, this::showStart, prompts);
         frame.addScreen(MainFrame.START, startPanel);
@@ -105,6 +115,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         frame.addScreen(MainFrame.GAME, gamePanel);
         frame.addScreen(MainFrame.HISTORY, historyPanel);
         frame.addScreen(MainFrame.STATISTICS, statisticsPanel);
+        frame.addScreen(MainFrame.LEARNING, learningPanel);
         frame.addScreen(MainFrame.ADMIN, adminPanel);
     }
 
@@ -156,6 +167,34 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         return s.difficulty().displayName() + " game of "
                 + s.players().stream().map(GameSnapshot.PlayerState::name).collect(Collectors.joining(", "))
                 + ", played for " + GameRecord.formatSeconds(s.elapsedSeconds());
+    }
+
+    // ------------------------------------------------------------------ learning report
+
+    /** Uses the given answer store (the SQLite file {@code learning.db} in the game). */
+    public AppController useLearning(com.eduludo.service.LearningService service) {
+        this.learning = java.util.Objects.requireNonNull(service);
+        return this;
+    }
+
+    @Override
+    public void learningReport() {
+        try {
+            learningPanel.setReports(learning.reports());
+        } catch (RuntimeException e) {
+            learningPanel.setReports(List.of());
+            prompts.error(frame.component(), "The learning report could not be read:\n" + e.getMessage());
+        }
+        frame.show(MainFrame.LEARNING);
+    }
+
+    /** Keeps an answer for the report. The report is an extra: if it cannot be written, the game goes on. */
+    private void recordAnswer(com.eduludo.Model.Player player, com.eduludo.Model.Question question, boolean correct) {
+        try {
+            learning.record(player.name(), question, correct);
+        } catch (RuntimeException e) {
+            System.err.println("The answer was not kept for the learning report: " + e.getMessage());
+        }
     }
 
     // ------------------------------------------------------------------ player profiles (FR-12.1)
@@ -298,6 +337,7 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         // when the game ends or the player leaves it without saving again.
         lastDifficulty = snapshot.difficulty();
         lastAiLevel = snapshot.aiLevel();
+        lastHelp = new com.eduludo.Model.QuestionHelp(snapshot.questionHelp().seconds(), snapshot.questionHelp().fiftyFifty());
         lastPlayers = snapshot.players().stream()
                 .map(p -> new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();
         play(game, savedGames);
@@ -400,9 +440,16 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
 
     @Override
     public void startGame(Difficulty difficulty, AiLevel aiLevel, List<Game.PlayerSpec> players) {
+        startGame(difficulty, aiLevel, com.eduludo.Model.QuestionHelp.NONE, players);
+    }
+
+    @Override
+    public void startGame(Difficulty difficulty, AiLevel aiLevel, com.eduludo.Model.QuestionHelp help,
+                          List<Game.PlayerSpec> players) {
         Game game;
         try {
             Game.Builder builder = Game.builder().difficulty(difficulty).aiLevel(aiLevel).questions(questions)
+                    .questionHelp(help)
                     .random(random).randomFirstPlayer();
             for (Game.PlayerSpec p : players) {
                 builder.addPlayer(p.name(), p.color(), p.computer());
@@ -414,12 +461,14 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         }
         lastDifficulty = difficulty;
         lastAiLevel = aiLevel;
+        lastHelp = help;
         lastPlayers = List.copyOf(players);
         play(game, saves.newSlot());
     }
 
     private void play(Game game, SavedGameRepository savedGames) {
-        current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this);
+        current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this)
+                .onAnswer(this::recordAnswer);
         frame.show(MainFrame.GAME);
         current.start();
     }
@@ -436,7 +485,8 @@ public final class AppController implements StartPanel.Actions, SetupPanel.Actio
         current = null;
         if (playAgain) {
             setupPanel.prefill(lastDifficulty, lastAiLevel, lastPlayers);
-            startGame(lastDifficulty, lastAiLevel, lastPlayers);
+            setupPanel.prefillHelp(lastHelp);
+            startGame(lastDifficulty, lastAiLevel, lastHelp, lastPlayers);
         } else {
             showStart();
         }

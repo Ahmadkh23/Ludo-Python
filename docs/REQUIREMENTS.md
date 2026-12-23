@@ -86,6 +86,11 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 - Colour-coded game log; rules screen in the game; "Play again" with the same setup
 - History filter by level and average game time; question search and filter in the admin wizard
 - Admin password change, login lockout, session expiry, tamper detection with restore
+- Explanation of the correct answer after every built-in question (`service/ExplanationBook`, `LearningServiceTest`)
+- Learning report per person and course topic (`service/LearningService`, `View/LearningPanel`, `LearningServiceTest`)
+- 50:50 help once per person and an optional question timer (`Model/QuestionHelp`, `QuestionHelpTest`, `BonusCheck`)
+- Sound effects calculated in code, with a mute button that is remembered (`View/Sounds`, `BonusViewTest`)
+- Podium and confetti on the results screen (`View/Celebration`, `BonusCheck`)
 - Windows `.exe` with bundled Java; crash log instead of silent failure
 
 ## Interpretations of unclear points (decided by the team)

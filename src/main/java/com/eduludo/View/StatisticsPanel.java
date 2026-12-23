@@ -107,7 +107,7 @@ public final class StatisticsPanel extends JPanel {
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
         RoundButton backButton = RoundButton.secondary("Back");
-        backButton.setIcon(Theme.assetIcon("back"));
+        backButton.setThemeIcon("back", 24);
         backButton.addActionListener(e -> actions.back());
         bottom.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         bottom.add(backButton, BorderLayout.EAST);

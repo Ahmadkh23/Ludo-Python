@@ -362,6 +362,7 @@ public final class Dialogs {
         }
         JPanel center = new JPanel(new BorderLayout(0, 10));
         center.setOpaque(false);
+        center.add(new Celebration.Podium(record.ranking()), BorderLayout.NORTH);
         center.add(rows, BorderLayout.CENTER);
         JPanel facts = new JPanel(new GridLayout(0, 1, 0, 2));
         facts.setOpaque(false);
@@ -385,8 +386,12 @@ public final class Dialogs {
         buttons.add(rematch);
         root.add(buttons, BorderLayout.SOUTH);
         d.setContentPane(root);
-        d.setSize(Math.max(500, note.getPreferredSize().width + 90), 270 + record.ranking().size() * 46);
+        d.setSize(Math.max(500, note.getPreferredSize().width + 90), 452 + record.ranking().size() * 46);
         d.setLocationRelativeTo(owner);
+        Celebration.Confetti confetti = new Celebration.Confetti();
+        d.setGlassPane(confetti);
+        confetti.setVisible(true);
+        Sounds.play(Sounds.Effect.WIN);
         Theme.showDimmed(owner, d);
         return again[0];
     }
@@ -456,6 +461,13 @@ public final class Dialogs {
                 + "10% you choose an opponent piece and it moves back half a normal die roll (rounded up), "
                 + "10% back to the castle, 30% back 3 squares, 30% lose your next turn, "
                 + "10% bonus roll with the normal and UltraBoost dice (it does not count toward the three 6s).</li></ul>"
+                + "<h3>Extras</h3><ul>"
+                + "<li><b>50:50</b> - once per game every person may remove two wrong answers from a question.</li>"
+                + "<li><b>Question timer</b> - if it is switched on, a question not answered in time counts as wrong. "
+                + "Both are chosen on the setup screen.</li>"
+                + "<li><b>Why?</b> - after an answer the game explains the correct one. The <b>Learning report</b> on the "
+                + "main menu shows which course topics to practise.</li>"
+                + "<li><b>Ctrl+M</b> switches the sound off or on, <b>Ctrl+D</b> the dark mode.</li></ul>"
                 + "<h3>Levels</h3><ul>"
                 + "<li><b>" + Difficulty.EASY.displayName() + "</b> - 52-square track. 4 safe squares, 4 arrows. Normal die.</li>"
                 + "<li><b>" + Difficulty.MEDIUM.displayName() + "</b> - plus a 64-square outer ring. 8 safe, 8 arrows, "

@@ -3,6 +3,7 @@ package com.eduludo.persistence;
 import com.eduludo.Model.Difficulty;
 import com.eduludo.Model.GameSnapshot;
 import com.eduludo.Model.PlayerColor;
+import com.eduludo.Model.QuestionHelp;
 import com.eduludo.Model.QuestionLevel;
 import com.eduludo.Model.SquareType;
 
@@ -113,6 +114,11 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
         root.put("specialSquares", squares);
         root.put("aiLevel", s.aiLevel().name());
         root.put("askedQuestionIds", new ArrayList<Object>(s.askedQuestionIds()));
+        Map<String, Object> help = new LinkedHashMap<>();
+        help.put("seconds", s.questionHelp().seconds());
+        help.put("fiftyFifty", s.questionHelp().fiftyFifty());
+        help.put("used", new ArrayList<Object>(s.questionHelp().used().stream().map(Enum::name).toList()));
+        root.put("questionHelp", help);
         return root;
     }
 
@@ -154,7 +160,20 @@ public final class JsonSavedGameRepository implements SavedGameRepository {
                 bool(root.get("extraTurnOwed")), bool(root.get("bonusRollPending")),
                 bool(root.get("bonusRollActive")), players, finishOrder, squares,
                 root.get("aiLevel") == null ? null : com.eduludo.Model.ai.AiLevel.valueOf(string(root.get("aiLevel"))),
-                asked);
+                asked, help(root.get("questionHelp")));
+    }
+
+    /** The question extras; a save from before they existed has none. */
+    private static QuestionHelp help(Object json) {
+        if (json == null) {
+            return QuestionHelp.NONE;
+        }
+        Map<?, ?> m = map(json);
+        List<PlayerColor> used = new ArrayList<>();
+        for (Object c : list(m.get("used"))) {
+            used.add(PlayerColor.valueOf(string(c)));
+        }
+        return new QuestionHelp(toInt(m.get("seconds")), bool(m.get("fiftyFifty")), used);
     }
 
     private static Map<?, ?> map(Object o) {

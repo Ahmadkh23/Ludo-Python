@@ -39,6 +39,11 @@ public final class DataPaths {
         return base.resolve("profiles.db");
     }
 
+    /** The SQLite database with the answers people gave, for the learning report. */
+    public Path learning() {
+        return base.resolve("learning.db");
+    }
+
     /** The encrypted question file of Iteration 1 and 2; taken over into the database on the first start. */
     public Path questions() {
         return base.resolve("questions.dat");

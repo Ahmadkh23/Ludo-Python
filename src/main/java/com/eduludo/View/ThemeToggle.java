@@ -17,6 +17,7 @@ public final class ThemeToggle extends JToggleButton {
 
     public ThemeToggle() {
         putClientProperty("eduLudo.darkModeToggle", Boolean.TRUE);
+        setUI(new javax.swing.plaf.basic.BasicToggleButtonUI()); // the Windows one ignores our colours when selected
         setSelected(Theme.isDarkMode());
         setText("Dark mode");
         setIcon(new Theme.ModeIcon());

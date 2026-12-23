@@ -73,6 +73,18 @@ The full rules are in the game under **How to play**.
 On the board, Surprise squares use one neutral diamond marker. Every piece has a small badge with its colour letter
 and number (for example R1, G3), so the colours are never the only cue; stacked pieces are shown with offset positions.
 
+**Bonus features**
+
+- **Why?** After every answered question the game explains the correct answer (all 76 built-in questions; a question
+  that was changed or added in the Question manager has no explanation).
+- **50:50** Every person may remove two wrong answers from one question per game. Can be switched off on the Setup screen.
+- **Question timer** 30, 60 or 90 seconds, chosen on the Setup screen. The default is no time limit, as in the course
+  rules. If the time runs out, the selected answer is submitted; with nothing selected the question counts as wrong.
+- **Learning report** (main menu) Correct answers per person and course topic, and what to practise next. Only answers
+  of people are kept, not those of computer players.
+- **Sounds** for dice, captures, questions, answers and the win. The speaker button or **Ctrl+M** switches all sound off.
+- **Results screen** with a podium and confetti.
+
 **Profiles** (on the Setup screen) keep a player name with a preferred colour. Typing a profile's name on the Setup
 screen gives that seat the profile's colour, if no other seat uses it. Deleting a profile asks first and never
 changes the game history.
@@ -96,6 +108,7 @@ All data is saved in `<your home folder>/.eduludo/` (always writable, also when 
 | `history.csv` | finished games in the course CSV format (opens in Excel). Started from the lecturer's CSV on first run. Written through a temporary file. |
 | `history_pending.csv` | results that could not be written to the history yet; written automatically later |
 | `profiles.db` | player profiles (SQLite): name and preferred colour |
+| `learning.db` | answers for the learning report (SQLite): player name, topic, level, correct or not, time |
 | `admin.properties` | salted PBKDF2 hash of the admin password (never the password itself) |
 | `saves/save-<time>.json` | one file per saved game ("Save and quit"); "Resume saved game" lists them newest first |
 | `error.log` | written only if an unexpected error happens |
@@ -112,12 +125,13 @@ src/main/java/com/eduludo/
   Controller/           AppController, GameController, AdminController (Controller)
   View/                 Swing screens and dialogs (View), incl. StatisticsPanel + ReportTableAdapter (Adapter)
   service/              QuestionService – the only gateway to the question bank
+  service/              LearningService (learning report), ExplanationBook (why an answer is correct)
   service/stats/        StatisticsService and the reports (Template Method)
   service/command/      add / edit / delete commands with undo and redo (Command)
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
   persistence/          repositories (DAO): SQLite questions, CSV history (+ pending results), saved games (JSON)
 src/main/resources/     the 76 default questions + the lecturer's history CSV
-src/test/java/          361 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck (real dialogs)
+src/test/java/          374 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
 lib/                    sqlite-jdbc (packed into the JAR); JUnit 5 and JaCoCo (test tools only)
 ```
 

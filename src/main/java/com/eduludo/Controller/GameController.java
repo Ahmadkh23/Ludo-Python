@@ -36,6 +36,11 @@ public final class GameController implements GameListener, GamePanel.Actions {
         void gameQuit();
     }
 
+    /** Told about every question a person answered (for the learning report). */
+    public interface AnswerListener {
+        void answered(Player player, Question question, boolean correct);
+    }
+
     private static final int COMPUTER_ROLL_DELAY = 700;
     private static final int COMPUTER_MOVE_DELAY = 550;
     private static final int COMPUTER_ANSWER_DELAY = 1100;
@@ -55,6 +60,7 @@ public final class GameController implements GameListener, GamePanel.Actions {
     private boolean busy;
     private boolean stopped;
     private boolean saved;
+    private AnswerListener answers = (player, question, correct) -> { };
 
     public GameController(Game game, GamePanel view, ComputerPlayer computer, HistoryRepository history,
                           SavedGameRepository savedGames, Exit exit) {
@@ -64,6 +70,12 @@ public final class GameController implements GameListener, GamePanel.Actions {
         this.history = history;
         this.savedGames = savedGames;
         this.exit = exit;
+    }
+
+    /** Sets who is told about the answers of people; computer players are never reported. */
+    public GameController onAnswer(AnswerListener listener) {
+        this.answers = java.util.Objects.requireNonNull(listener);
+        return this;
     }
 
     public void start() {
@@ -273,7 +285,7 @@ public final class GameController implements GameListener, GamePanel.Actions {
                 } else {
                     int answer = view.askQuestion(q, player);
                     if (!stopped) {
-                        game.answer(answer);
+                        answers.answered(player, q, game.answer(answer));
                         next();
                     }
                 }

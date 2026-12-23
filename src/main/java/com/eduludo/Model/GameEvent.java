@@ -19,6 +19,7 @@ public record GameEvent(Type type, String message) {
         CAPTURED,
         QUESTION_ASKED,
         QUESTION_ANSWERED,
+        HELP_USED,
         SURPRISE,
         OPPONENT_MOVED,
         PIECE_FINISHED,

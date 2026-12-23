@@ -34,12 +34,13 @@ import java.util.Objects;
  * @param aiLevel        strength of the computer players (Iteration 3); saves without it resume at Medium
  * @param askedQuestionIds ids of the questions already asked in this game since its last full round of a level
  *                       (Iteration 3), so a resumed game does not ask them again; saves without it start empty
+ * @param questionHelp   question time limit and 50:50, with the players who used theirs; saves without it have none
  */
 public record GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
                            int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
                            boolean bonusRollActive, List<PlayerState> players, List<PlayerColor> finishOrder,
                            List<SpecialSquare> specialSquares, com.eduludo.Model.ai.AiLevel aiLevel,
-                           List<Integer> askedQuestionIds) {
+                           List<Integer> askedQuestionIds, QuestionHelp questionHelp) {
 
     public static final int CURRENT_VERSION = 1;
 
@@ -50,6 +51,17 @@ public record GameSnapshot(int version, Difficulty difficulty, long startedAtMil
                         List<SpecialSquare> specialSquares, com.eduludo.Model.ai.AiLevel aiLevel) {
         this(version, difficulty, startedAtMillis, elapsedSeconds, currentPlayer, consecutiveSixes, extraTurnOwed,
                 bonusRollPending, bonusRollActive, players, finishOrder, specialSquares, aiLevel, List.of());
+    }
+
+    /** A snapshot without question help (the form of games saved before Assignment 7). */
+    public GameSnapshot(int version, Difficulty difficulty, long startedAtMillis, long elapsedSeconds,
+                        int currentPlayer, int consecutiveSixes, boolean extraTurnOwed, boolean bonusRollPending,
+                        boolean bonusRollActive, List<PlayerState> players, List<PlayerColor> finishOrder,
+                        List<SpecialSquare> specialSquares, com.eduludo.Model.ai.AiLevel aiLevel,
+                        List<Integer> askedQuestionIds) {
+        this(version, difficulty, startedAtMillis, elapsedSeconds, currentPlayer, consecutiveSixes, extraTurnOwed,
+                bonusRollPending, bonusRollActive, players, finishOrder, specialSquares, aiLevel, askedQuestionIds,
+                QuestionHelp.NONE);
     }
 
     /** A snapshot with Medium computer players (the level of games saved before Iteration 3). */
@@ -68,6 +80,7 @@ public record GameSnapshot(int version, Difficulty difficulty, long startedAtMil
             aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;
         }
         askedQuestionIds = askedQuestionIds == null ? List.of() : List.copyOf(askedQuestionIds);
+        questionHelp = questionHelp == null ? QuestionHelp.NONE : questionHelp;
         players = List.copyOf(players);
         finishOrder = List.copyOf(finishOrder);
         specialSquares = List.copyOf(specialSquares);

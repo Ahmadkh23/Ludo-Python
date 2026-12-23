@@ -32,6 +32,10 @@ final class SpeechAudio {
     CompletableFuture<Void> play(String text) {
         int currentGeneration = generation;
         CompletableFuture<Void> finished = new CompletableFuture<>();
+        if (Sounds.isMuted()) {
+            finished.complete(null); // the text bubble still appears
+            return finished;
+        }
         PLAYER.execute(() -> {
             if (currentGeneration == generation) {
                 playClip(text, currentGeneration, finished);

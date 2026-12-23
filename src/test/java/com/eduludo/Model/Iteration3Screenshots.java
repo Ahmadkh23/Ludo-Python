@@ -102,7 +102,7 @@ public final class Iteration3Screenshots {
         List<JTextField> names = find(panel, JTextField.class);
         names.get(0).setText("Dana");
         names.get(1).setText("Omar");
-        List<JCheckBox> ai = find(panel, JCheckBox.class);
+        List<JCheckBox> ai = find(panel, JCheckBox.class).stream().filter(c -> "AI".equals(c.getText())).toList();
         ai.get(2).doClick();
         ai.get(3).doClick();
         find(panel, JComboBox.class).stream().filter(c -> "aiLevel".equals(c.getName())).findFirst().orElseThrow()

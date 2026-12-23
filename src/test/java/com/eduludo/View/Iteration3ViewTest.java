@@ -93,7 +93,7 @@ class Iteration3ViewTest {
                 }
             });
             List<JTextField> names = find(panel, JTextField.class);
-            List<JCheckBox> ai = find(panel, JCheckBox.class);
+            List<JCheckBox> ai = find(panel, JCheckBox.class).stream().filter(c -> "AI".equals(c.getText())).toList();
             ai.get(1).doClick();
             assertEquals("Computer-Green", names.get(1).getText());
             assertFalse(names.get(1).isEditable(), "the computer name is fixed");
@@ -144,6 +144,9 @@ class Iteration3ViewTest {
             names.get(0).setText("Dana");
             assertTrue(start.isEnabled(), "valid again");
             for (JCheckBox ai : find(panel, JCheckBox.class)) {
+                if (!"AI".equals(ai.getText())) {
+                    continue;
+                }
                 ai.doClick();
             }
             assertFalse(start.isEnabled(), "FR-1.1 at least one seat must be a person");

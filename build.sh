@@ -47,6 +47,10 @@ for check in Iteration1Check Iteration2Check; do
 done
 # The dialog checks open real windows (they close themselves); without a display they report that they were skipped.
 java -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec,append=true     -cp "build/classes${SEP}build/test-classes${SEP}${SQLITE}" com.eduludo.DialogDisplayCheck
+java -Deduludo.ui.out=build/ui -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec,append=true \
+    -cp "build/classes${SEP}build/test-classes${SEP}${SQLITE}" com.eduludo.View.BonusCheck
+java -javaagent:"$JACOCO_AGENT"=destfile=build/coverage/jacoco.exec,append=true \
+    -cp "build/classes${SEP}build/test-classes${SEP}${SQLITE}" com.eduludo.Controller.BonusPlayCheck build/ui dark
 
 echo "=== Coverage report (build/coverage/index.html)"
 java -jar "$JACOCO_CLI" report build/coverage/jacoco.exec --classfiles build/classes --sourcefiles src/main/java \
