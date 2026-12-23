@@ -61,7 +61,8 @@ public final class QuestionDialog extends JDialog {
 
         JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         header.setOpaque(false);
-        JLabel level = Theme.label("  " + q.level().displayName() + " question  ", Theme.BODY_BOLD, Theme.QUESTION_TAG_TEXT);
+        JLabel level = Theme.label("  " + q.level().displayName() + " question  ", Theme.BODY_BOLD,
+                Theme.contrastText(Theme.color(q.level())));
         level.setOpaque(true);
         level.setBackground(Theme.color(q.level()));
         header.add(level);

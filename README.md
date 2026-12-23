@@ -131,7 +131,7 @@ src/main/java/com/eduludo/
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
   persistence/          repositories (DAO): SQLite questions, CSV history (+ pending results), saved games (JSON)
 src/main/resources/     the 76 default questions + the lecturer's history CSV
-src/test/java/          374 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
+src/test/java/          377 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
 lib/                    sqlite-jdbc (packed into the JAR); JUnit 5 and JaCoCo (test tools only)
 ```
 

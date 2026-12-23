@@ -3,6 +3,10 @@
 Every requirement from the assignment (Ludo Project.pdf), where it is implemented, and the automated test that checks it.
 Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is not produced if a test fails.
 
+`RulebookRefereeTest` is an independent referee: it knows the rules in its own code, watches 360 complete games (all levels,
+2 to 4 players), checks every roll, move, capture, question, surprise and turn change, and writes how often each rule was
+seen to `build/rules-proof.txt`.
+
 ## Board and squares
 
 | # | Requirement | Implementation | Test |
@@ -37,7 +41,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 | # | Requirement | Implementation | Test |
 |---|---|---|---|
 | Q1 | Multiple choice, 4 answers | `Question` record validation | `invalidQuestionsAreRejected` |
-| Q2 | At least 30 questions over 3 levels, from the course material | `questions-default.json` (42: 13 easy / 15 medium / 14 hard; Agile, Scrum, MVC, Design Patterns, QA, SW design, Git, plus the six architecture questions of `questions_python.xlsx`, IDs 37-42) | `theDefaultQuestionBankIsValidAndLargeEnough` |
+| Q2 | At least 30 questions over 3 levels, from the course material | `questions-default.json` (76: 23 easy / 29 medium / 24 hard; Agile, Scrum, MVC, Design Patterns, QA, SW design, Git and the other course topics) | `theDefaultQuestionBankIsValidAndLargeEnough` |
 | Q3 | Right answer +1/+2/+3, wrong answer −1/−2/−3 by level | `Game.answer`, `QuestionLevel.steps` | `aCorrectAnswerMovesForwardByTheQuestionLevel`, `aWrongAnswerMovesBackByTheQuestionLevel`, `aWrongAnswerNeverMovesBehindTheStartSquare`, `aCorrectAnswerStopsAtTheFinish`, `aCorrectAnswerStopsBeforeAnOpponentBlock` |
 
 ## Game rules
@@ -68,7 +72,7 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 
 | # | Requirement | How it is met |
 |---|---|---|
-| D1 | Organised classes and data structures for history, profiles and questions | `GameRecord`, `Player`, `Question`, repositories – see [ARCHITECTURE.md](ARCHITECTURE.md). Player profiles are built from the history by name (`StatisticsService`, Players report: games, wins, places, fastest win); there is no separate saved profile file. |
+| D1 | Organised classes and data structures for history, profiles and questions | `GameRecord`, `Player`, `Question`, repositories – see [ARCHITECTURE.md](ARCHITECTURE.md). Player profiles are built from the history by name (`StatisticsService`, Players report: games, wins, places, fastest win); since Iteration 3 names with a preferred colour are also saved in `profiles.db`. |
 | D2 | Security of sensitive data (questions and answers) at the data level | AES-GCM encrypted bank + session check in `QuestionService` |
 | D3 | History in a fixed schema published by the course | Implemented. `CsvHistoryRepository` writes the lecturer's eight columns exactly, and the lecturer's CSV is bundled in the JAR and copied to `history.csv` on first run (`seedFromCourseTemplate`). A file that does not match the course header is reported and left untouched. See `data/lecturer-history-template.csv`. |
 | N1 | Java | Java 17+ (built with `--release 17`) |
@@ -101,4 +105,4 @@ Tests are in `src/test/java` and run on every build (`build.bat`); the JAR is no
 | Movement after a question or a surprise ("+3", "back 3") | Following the course clarification (ANSWERS.xlsx): the piece **does** capture and **does** trigger the square it lands on, so effects can chain. It stops before an opponent Double Block, never goes behind the start square or past the finish. A piece pushed back by the Sabotage surprise is the one exception: it can still capture, but its new square is not triggered, because it is not its owner's turn. |
 | Several single opponent pieces of different colours on the landing square | All of them are captured (each is "a single piece of another player"). |
 | Turn order | Clockwise seating: Red, Green, Yellow, Blue (only the colours in the game). |
-| Exact board drawings (start and arrow positions) | Taken from the description: Easy start = classic start square; Medium/Hard start = outer corner next to the castle; arrows = the end of each lap. If the official images differ, only `BoardFactory` changes. |
+| Exact board drawings (start and arrow positions) | As in the three pictures on page 2: Easy start = classic start square; Medium/Hard start = outer corner next to the castle; the arrows of a colour form a diagonal beside its castle (Hard, red: rows 7, 8, 9 in columns 0, 1, 2). Test: `RulebookRefereeTest.theRoutesFollowThePicturesOfTheAssignment`. All levels use the colour order of the Medium and Hard pictures (red top-left); the Easy picture shows other colours in the corners. |

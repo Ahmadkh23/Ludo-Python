@@ -86,7 +86,7 @@ All three boards are built from one red layout that is rotated 90° for every ot
 |---|---|---|---|---|
 | Easy | 15×15 | 52-square loop | 51 + 6 home = 57 | 4 (loop → home path) |
 | Medium | 17×17 | 64-square ring + 52 loop | 58 + 1 + 51 + 6 = 116 | 8 (ring → loop, loop → home) |
-| Hard | 19×19 | 72 ring + 64 ring + 52 loop | 72 + 58 + 1 + 51 + 6 = 188 | 12 |
+| Hard | 19×19 | 72 ring + 64 ring + 52 loop | 66 + 64 + 1 + 51 + 6 = 188 | 12 |
 
 A piece's position is just an index into its colour's path (`-1` = castle, last index = finish).
 Arrows are therefore automatic: after a colour's arrow square, its path continues on the next inner track.

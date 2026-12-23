@@ -563,9 +563,10 @@ public final class BoardCanvas extends JComponent {
             }
             case ARROW -> drawArrow(g, board, sq, cx, cy);
             case QUESTION -> {
-                glyph(g, "?", cx, cy, Theme.PANEL);
+                Color mark = Theme.contrastText(Theme.color(sq.questionLevel()));
+                glyph(g, "?", cx, cy, mark);
                 if (sq.questionLevel() != null) {
-                    cornerLetter(g, sq.questionLevel().displayName().substring(0, 1), sx, sy, Theme.PANEL);
+                    cornerLetter(g, sq.questionLevel().displayName().substring(0, 1), sx, sy, mark);
                 }
             }
             case SURPRISE -> {

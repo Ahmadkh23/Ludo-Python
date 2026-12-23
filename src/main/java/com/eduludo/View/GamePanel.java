@@ -461,7 +461,7 @@ public final class GamePanel extends JPanel {
             case CAPTURED, THIRD_SIX -> Theme.DANGER;
             case PLAYER_FINISHED, GAME_OVER, PIECE_FINISHED -> Theme.SUCCESS;
             case SURPRISE, BONUS_ROLL, OPPONENT_MOVED -> Theme.SURPRISE;
-            case QUESTION_ASKED, QUESTION_ANSWERED, HELP_USED -> Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM);
+            case QUESTION_ASKED, QUESTION_ANSWERED, HELP_USED -> Theme.textColor(com.eduludo.Model.QuestionLevel.MEDIUM);
             case TURN_CHANGED, GAME_STARTED -> Theme.TEXT; // readable in both modes
             default -> Theme.TEXT;
         };

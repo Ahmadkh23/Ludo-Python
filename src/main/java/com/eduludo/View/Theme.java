@@ -369,6 +369,7 @@ public final class Theme {
         }
         for (QuestionLevel level : QuestionLevel.values()) {
             transition.put(questionColor(level, wasDark), questionColor(level, dark));
+            transition.put(questionText(level, wasDark), questionText(level, dark));
         }
         lastColorTransition = transition;
         darkMode = dark;
@@ -469,10 +470,17 @@ public final class Theme {
     private static Color questionColor(QuestionLevel level, boolean darkPalette) {
         return switch (level) {
             case EASY -> new Color(darkPalette ? 0x68D391 : 0x2D8658);
-            case MEDIUM -> new Color(darkPalette ? 0xFFAE62 : 0xB85A14);
+            case MEDIUM -> new Color(darkPalette ? 0xFFD84D : 0xF7CB2D); // yellow, as the assignment asks
             case HARD -> new Color(darkPalette ? 0xFF7A82 : 0xB73840);
         };
     }
+
+    /** The question colour for writing on a panel: yellow is too pale to read on white. */
+    private static Color questionText(QuestionLevel level, boolean darkPalette) {
+        return level == QuestionLevel.MEDIUM && !darkPalette ? new Color(0x7A5B00) : questionColor(level, darkPalette);
+    }
+
+    public static Color textColor(QuestionLevel level) { return questionText(level, darkMode); }
 
     public static Color color(PlayerColor c) { return playerColor(c, false, darkMode); }
     public static Color light(PlayerColor c) { return playerColor(c, true, darkMode); }

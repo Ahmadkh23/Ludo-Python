@@ -18,7 +18,8 @@ import java.util.Set;
  *       (Green top-right, Yellow bottom-right, Blue bottom-left), so the board is fair for everyone.</li>
  *   <li>START (#): EASY uses the classic start square on the loop. MEDIUM/HARD put it on the outermost ring,
  *       in the corner next to the player's castle.</li>
- *   <li>ARROWS: the last square of a player's lap on each track. From there the path continues onto the next
+ *   <li>ARROWS: the last square of a player's lap on each track; a colour's arrows form a diagonal, as in the
+ *       pictures of the assignment. From there the path continues onto the next
  *       inner track (ring to ring, ring to loop, loop to home path).</li>
  *   <li>SAFE, QUESTION and SURPRISE squares are placed at random on the shared tracks at the start of every game.</li>
  * </ul>
@@ -100,17 +101,17 @@ public final class BoardFactory {
         for (int k = 0; k < rings; k++) {
             List<Cell> ring = perimeter(k, n);
             trackCells.addAll(ring);
-            if (k < rings - 1) {
-                // Full lap of an outer ring; it ends next to the corner where the next ring starts.
-                redPath.addAll(ring);
-                redArrows.add(ring.get(ring.size() - 1));
-            } else {
-                // Innermost ring: walk until the square next to the loop entry.
-                Cell arrow = new Cell(k + 7, k);
-                int idx = ring.indexOf(arrow);
-                redPath.addAll(ring.subList(0, idx + 1));
-                redArrows.add(arrow);
+            // The outermost ring is entered at its corner (#), an inner ring beside the arrow of the ring around it.
+            int entry = k == 0 ? 0 : ring.indexOf(new Cell(k + 6, k));
+            // The arrows of all tracks lie on one diagonal next to the castle (picture on page 2 of the assignment).
+            Cell arrow = new Cell(k + 7, k);
+            for (int i = entry; ; i = (i + 1) % ring.size()) {
+                redPath.add(ring.get(i));
+                if (ring.get(i).equals(arrow)) {
+                    break;
+                }
             }
+            redArrows.add(arrow);
         }
 
         List<Cell> loop = LOOP.stream().map(c -> c.shift(rings)).toList();
