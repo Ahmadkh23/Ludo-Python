@@ -973,6 +973,20 @@ public final class BoardCanvas extends JComponent {
         "Mom, I did it!", "Easy. Too easy.",
     };
 
+    /** Every line a piece can say (each needs a recording). */
+    static Set<String> allLines() {
+        Set<String> lines = new java.util.LinkedHashSet<>(CASTLE_EXIT_LINES);
+        for (String[][] talks : List.of(CONVERSATIONS, TRASH_TALK)) {
+            for (String[] talk : talks) {
+                lines.addAll(List.of(talk));
+            }
+        }
+        for (String[] group : List.of(SOLO, PICK_ME, CAPTURED, OUCH, COMFORT, FINISHED)) {
+            lines.addAll(List.of(group));
+        }
+        return lines;
+    }
+
     private String pick(String[] lines) {
         return lines[chatter.nextInt(lines.length)];
     }
@@ -1021,7 +1035,7 @@ public final class BoardCanvas extends JComponent {
         currentSpeech = new Speech(next.piece(), next.text(), ticks, ticks + next.end() - next.start(),
                 next.castleExit());
         if (isShowing()) {
-            currentPlayback = speechAudio.play(currentSpeech.text());
+            currentPlayback = speechAudio.play(currentSpeech.text(), currentSpeech.piece().owner().color());
         }
     }
 

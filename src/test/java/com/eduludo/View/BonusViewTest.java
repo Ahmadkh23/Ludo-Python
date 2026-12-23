@@ -106,11 +106,37 @@ class BonusViewTest {
             Sounds.setMuted(false);
             SwingUtilities.invokeAndWait(() -> new SoundToggle().doClick());
             assertTrue(Sounds.isMuted());
-            new SpeechAudio().play("Hello").get(2, TimeUnit.SECONDS); // muted voices finish at once
+            new SpeechAudio().play("Hello", com.eduludo.Model.PlayerColor.RED).get(2, TimeUnit.SECONDS); // muted voices finish at once
             SwingUtilities.invokeAndWait(() -> new SoundToggle().doClick());
             assertFalse(Sounds.isMuted());
         } finally {
             Sounds.setMuted(before);
+        }
+    }
+
+    /** Every line exists for every team, can be opened, and is even: no silence, no clipping, similar loudness. */
+    @Test
+    void everyTeamHasAClearRecordingOfEveryLine() throws Exception {
+        java.util.Set<String> shared = java.util.Set.of("FBI, open up!", "I'm freeeeeeeeee!", "OOF!", "*whistles*", "NOOO!");
+        assertEquals(239, BoardCanvas.allLines().size());
+        for (com.eduludo.Model.PlayerColor team : com.eduludo.Model.PlayerColor.values()) {
+            for (String line : BoardCanvas.allLines()) {
+                String what = team + ": " + line;
+                java.net.URL clip = SpeechAudio.recording(line, team);
+                assertTrue(clip != null, "no recording of " + what);
+                assertEquals(!shared.contains(line), clip.getPath().contains("/" + team.name().toLowerCase(java.util.Locale.ROOT)
+                        + "/"), "own voice for " + what);
+                try (var audio = SpeechAudio.open(clip)) {
+                    byte[] pcm = audio.readAllBytes();
+                    double seconds = pcm.length / 2.0 / audio.getFormat().getSampleRate();
+                    assertTrue(seconds > 0.25 && seconds < 5, what + " takes " + seconds + " s");
+                    int peak = 0;
+                    for (int i = 0; i < pcm.length; i += 2) {
+                        peak = Math.max(peak, Math.abs((short) ((pcm[i] & 0xFF) | (pcm[i + 1] << 8))));
+                    }
+                    assertTrue(peak > 5000 && peak < 32700, what + " has peak " + peak);
+                }
+            }
         }
     }
 

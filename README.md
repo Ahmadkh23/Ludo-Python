@@ -83,6 +83,7 @@ and number (for example R1, G3), so the colours are never the only cue; stacked 
 - **Learning report** (main menu) Correct answers per person and course topic, and what to practise next. Only answers
   of people are kept, not those of computer players.
 - **Sounds** for dice, captures, questions, answers and the win. The speaker button or **Ctrl+M** switches all sound off.
+- **Voices** Every team has its own natural voice for all lines of its pieces (`docs/voices/make_voices.py`).
 - **Results screen** with a podium and confetti.
 
 **Profiles** (on the Setup screen) keep a player name with a preferred colour. Typing a profile's name on the Setup
@@ -131,7 +132,7 @@ src/main/java/com/eduludo/
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
   persistence/          repositories (DAO): SQLite questions, CSV history (+ pending results), saved games (JSON)
 src/main/resources/     the 76 default questions + the lecturer's history CSV
-src/test/java/          377 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
+src/test/java/          378 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
 lib/                    sqlite-jdbc (packed into the JAR); JUnit 5 and JaCoCo (test tools only)
 ```
 

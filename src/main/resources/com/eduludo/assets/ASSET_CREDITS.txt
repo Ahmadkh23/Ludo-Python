@@ -15,6 +15,11 @@ icons/*.png
 Speech audio
 ============
 
+speech/red, speech/green, speech/yellow, speech/blue
+  The lines of the pieces, one synthetic voice per team, made with Kokoro-82M
+  (https://huggingface.co/hexgrad/Kokoro-82M), voices am_puck, af_heart, af_bella and
+  bm_george. Apache License 2.0. Script: docs/voices/make_voices.py.
+
 speech/6fbf480f817023a151ba.wav
   FBI OPEN UP PVII.mp3 by PaladinVII
   Source: https://freesound.org/people/PaladinVII/sounds/656732/
