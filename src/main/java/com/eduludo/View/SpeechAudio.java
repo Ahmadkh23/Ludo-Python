@@ -34,7 +34,7 @@ final class SpeechAudio {
     private Clip playing;
     private volatile int generation;
 
-    /** Says a line with the voice of the given team. */
+    /** Says a line with the voice of the given team; null = the big python. */
     CompletableFuture<Void> play(String text, PlayerColor team) {
         int currentGeneration = generation;
         CompletableFuture<Void> finished = new CompletableFuture<>();
@@ -115,7 +115,8 @@ final class SpeechAudio {
 
     /** The team's own recording of a line, or the one all teams share (real recordings); null if there is none. */
     static URL recording(String text, PlayerColor team) {
-        URL own = SpeechAudio.class.getResource(FOLDER + team.name().toLowerCase(Locale.ROOT) + "/" + fileName(text));
+        URL own = SpeechAudio.class.getResource(FOLDER
+                + (team == null ? "python" : team.name().toLowerCase(Locale.ROOT)) + "/" + fileName(text));
         return own != null ? own : SpeechAudio.class.getResource(FOLDER + fileName(text));
     }
 

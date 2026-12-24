@@ -1,14 +1,15 @@
-"""Records the lines of the pieces, one voice per colour (Kokoro-82M, Apache 2.0, runs offline).
+"""Records the lines of the snakes, one voice per colour and one for the big python (Kokoro-82M, Apache 2.0, offline).
 
   python make_voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin> <project folder> <output folder> [part parts]
 
 Needs: pip install kokoro-onnx scipy. A clip that already exists is kept, so an interrupted run can go on.
-Output: <colour>/<first ten bytes of SHA-256 of the line>.wav, 22,050 Hz mono, 8-bit mu-law (half the size of PCM).
+Output: <colour or python>/<first ten bytes of SHA-256 of the line>.wav, 22,050 Hz mono, 8-bit mu-law (half the size of PCM).
 """
 import hashlib, os, re, struct, sys
 import numpy as np
 
 TEAMS = {'red': ('am_puck', .80), 'green': ('af_heart', .86), 'yellow': ('af_bella', .84), 'blue': ('bm_george', 1.0)}
+PYTHON = ('am_fenrir', 1.0)
 # Real recordings, the same for every colour.
 RECORDED = {"FBI, open up!", "I'm freeeeeeeeee!", "OOF!", "*whistles*", "NOOO!"}
 # How the voice should read lines that are written in a special way.
@@ -39,6 +40,18 @@ def lines(project):
     s = open(project + '/src/main/java/com/eduludo/View/BoardCanvas.java', encoding='utf-8').read()
     body = s[s.index('CASTLE_EXIT_LINES = '):s.index('private String pick(')]
     return list(dict.fromkeys(re.findall(r'"([^"]*)"', body)))
+
+
+def snake_lines(project):
+    """The lines of SnakeLines.java: (speaker, line); the speaker is a colour or python."""
+    s = open(project + '/src/main/java/com/eduludo/View/SnakeLines.java', encoding='utf-8').read()
+    s = s[s.index('PYTHON_WELCOME'):]
+    text = r'"((?:[^"\\]|\\.)*)"'
+    found = [('python', t) for body in re.findall(r'PYTHON_\w+ = \{(.*?)\};', s, re.S) for t in re.findall(text, body)]
+    found += [('python', t) for t in re.findall(r'PlayerColor\.\w+, ' + text, s)]
+    for team, body in re.findall(r'add\(PlayerColor\.(\w+), When\.\w+,(.*?)\);\n', s, re.S):
+        found += [(team.lower(), t) for t in re.findall(text, body)]
+    return list(dict.fromkeys(found))
 
 
 def file_name(line):
@@ -90,13 +103,19 @@ def main():
     spoken = [t for t in lines(project) if t not in RECORDED]
     unknown = [t for t in SAY if t not in spoken]
     assert not unknown, unknown
-    jobs = [(team, t) for t in spoken for team in TEAMS][part::parts]
+    snakes = snake_lines(project)
+    own = set(snakes)
+    jobs = ([(team, t) for t in spoken for team in TEAMS] + snakes)[part::parts]
     for n, (team, t) in enumerate(jobs):
         os.makedirs(f'{out}/{team}', exist_ok=True)
         path = f'{out}/{team}/{file_name(t)}'
         if not os.path.exists(path):
-            voice, speed = TEAMS[team]
-            a, sr = kokoro.create(SAY.get(t, t), voice=voice, speed=speed, lang='en-gb' if voice[0] == 'b' else 'en-us')
+            voice, speed = PYTHON if team == 'python' else TEAMS[team]
+            say = SAY.get(t, t)
+            if (team, t) in own and t not in spoken:  # the short lines of the snakes are a little faster
+                speed = max(speed, .9)
+                say = t.replace('EduLudo', 'Edu Ludo').replace('Wheee', 'Wheeee')
+            a, sr = kokoro.create(say, voice=voice, speed=speed, lang='en-gb' if voice[0] == 'b' else 'en-us')
             save_mulaw(path, finish(a, sr))
         if n % 25 == 0:
             print(f'part {part}: {n}/{len(jobs)}', flush=True)
