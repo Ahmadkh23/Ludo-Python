@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Board.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Board.java</span></div><h1>Board.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The game board: a square grid holding every track square, plus the path that each colour follows.
+ * &lt;p&gt;
+ * A colour's path is the ordered list of cells its pieces walk: index 0 is the START (#) square and the
+ * last index is the finish square at the centre. Arrows are handled by the path itself: when a path
+ * reaches its own arrow, the next cell is on the next inner track.
+ * &lt;p&gt;
+ * Instances are built only by {@link BoardFactory} (Factory pattern).
+ */
+public final class Board {
+
+    private final Difficulty difficulty;
+    private final int size;
+<span class="fc" id="L23">    private final Map&lt;Cell, Square&gt; squares = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L24">    private final Map&lt;PlayerColor, List&lt;Cell&gt;&gt; paths = new EnumMap&lt;&gt;(PlayerColor.class);</span>
+<span class="fc" id="L25">    private final Map&lt;PlayerColor, double[]&gt; castleCenters = new EnumMap&lt;&gt;(PlayerColor.class);</span>
+    private final List&lt;Cell&gt; trackCells;
+
+<span class="fc" id="L28">    Board(Difficulty difficulty, int size, List&lt;Cell&gt; trackCells) {</span>
+<span class="fc" id="L29">        this.difficulty = difficulty;</span>
+<span class="fc" id="L30">        this.size = size;</span>
+<span class="fc" id="L31">        this.trackCells = List.copyOf(trackCells);</span>
+<span class="fc" id="L32">    }</span>
+
+    void addSquare(Square square) {
+<span class="fc" id="L35">        squares.put(square.cell(), square);</span>
+<span class="fc" id="L36">    }</span>
+
+    void setPath(PlayerColor color, List&lt;Cell&gt; path) {
+<span class="fc" id="L39">        paths.put(color, List.copyOf(path));</span>
+<span class="fc" id="L40">    }</span>
+
+    void setCastleCenter(PlayerColor color, double row, double col) {
+<span class="fc" id="L43">        castleCenters.put(color, new double[] {row, col});</span>
+<span class="fc" id="L44">    }</span>
+
+    public Difficulty difficulty() {
+<span class="fc" id="L47">        return difficulty;</span>
+    }
+
+    /** Side length of the grid (15, 17 or 19). */
+    public int size() {
+<span class="fc" id="L52">        return size;</span>
+    }
+
+    public Square square(Cell cell) {
+<span class="fc" id="L56">        return squares.get(cell);</span>
+    }
+
+    public Collection&lt;Square&gt; squares() {
+<span class="fc" id="L60">        return Collections.unmodifiableCollection(squares.values());</span>
+    }
+
+    /** The shared tracks (outer rings + the 52-square loop), without the coloured home paths. */
+    public List&lt;Cell&gt; trackCells() {
+<span class="fc" id="L65">        return trackCells;</span>
+    }
+
+    public List&lt;Cell&gt; path(PlayerColor color) {
+<span class="fc" id="L69">        return paths.get(color);</span>
+    }
+
+    /** Index of the finish square in every path. */
+    public int finishIndex() {
+<span class="fc" id="L74">        return paths.get(PlayerColor.RED).size() - 1;</span>
+    }
+
+    /** Centre of a colour's castle in continuous grid coordinates {row, col} (for drawing). */
+    public double[] castleCenter(PlayerColor color) {
+<span class="fc" id="L79">        return castleCenters.get(color).clone();</span>
+    }
+
+    /** Number of squares of the given type. */
+    public long count(SquareType type) {
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        return squares.values().stream().filter(s -&gt; s.type() == type).count();</span>
+    }
+
+    /** Number of question squares of the given level. */
+    public long countQuestions(QuestionLevel level) {
+<span class="fc" id="L89">        return squares.values().stream()</span>
+<span class="fc bfc" id="L90" title="All 4 branches covered.">                .filter(s -&gt; s.type() == SquareType.QUESTION &amp;&amp; s.questionLevel() == level)</span>
+<span class="fc" id="L91">                .count();</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

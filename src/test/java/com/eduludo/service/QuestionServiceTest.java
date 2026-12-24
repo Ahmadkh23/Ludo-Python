@@ -5,7 +5,7 @@ import com.eduludo.Model.QuestionLevel;
 import com.eduludo.persistence.QuestionRepository;
 import com.eduludo.security.AdminSession;
 import com.eduludo.security.AuthService;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,9 +16,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Question access rules: players draw random questions, only a logged-in admin can see or change the bank. */
 public class QuestionServiceTest {
@@ -113,6 +113,39 @@ public class QuestionServiceTest {
                 "last hard question can't change level");
         assertThrows(IllegalArgumentException.class, () -> oneHard.update(session, q(999, QuestionLevel.EASY)), "unknown id");
         assertEquals(31, oneHard.listAll(session).size(), "nothing changed");
+    }
+
+    @Test
+    void aBankThatIsTooSmallIsReportedBeforeAGameStarts() throws IOException {
+        // SRS FR-1.7 / FR-5.1: at least 30 questions and at least 10 of every level.
+        assertEquals(null, service(10, 10, 10).bankProblem(), "30 questions, 10 per level: usable");
+        String fewHard = service(15, 15, 5).bankProblem();
+        assertTrue(fewHard != null && fewHard.contains("Hard: 5"), fewHard);
+        String tooFew = service(9, 10, 10).bankProblem();
+        assertTrue(tooFew != null && tooFew.contains("now 29") && tooFew.contains("Easy: 9"), tooFew);
+    }
+
+    @Test
+    void aLevelAlreadyBelowTenCanStillBeEditedAndGrow() throws IOException {
+        // SRS FR-10.5 (white-box WB-K1, edge e6): a level that already has fewer than 10 questions is not refused
+        // when the change does not make it smaller.
+        QuestionService s = service(15, 15, 5); // ids 31-35 are HARD
+        s.update(session, q(31, QuestionLevel.HARD));
+        s.update(session, q(1, QuestionLevel.HARD));
+        assertEquals(6, s.listAll(session).stream().filter(q -> q.level() == QuestionLevel.HARD).count());
+        assertThrows(IllegalStateException.class, () -> s.delete(session, 32), "but it may not get smaller");
+    }
+
+    @Test
+    void aLevelCannotGoBelowTenQuestions() throws IOException {
+        // SRS FR-10.5: 11 easy questions -> one may go, the 10th is kept.
+        QuestionService s = service(11, 15, 15);
+        s.delete(session, 1);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> s.delete(session, 2));
+        assertTrue(e.getMessage().contains("At least " + QuestionService.MIN_PER_LEVEL + " Easy"), e.getMessage());
+        assertThrows(IllegalStateException.class, () -> s.update(session, q(3, QuestionLevel.HARD)),
+                "moving an easy question to another level is refused too");
+        assertEquals(10, s.listAll(session).stream().filter(q -> q.level() == QuestionLevel.EASY).count());
     }
 
     @Test

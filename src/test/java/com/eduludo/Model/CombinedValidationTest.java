@@ -1,16 +1,16 @@
 package com.eduludo.Model;
 
 import com.eduludo.persistence.CsvHistoryRepository;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Checks that span the model and the course CSV history. */
 public class CombinedValidationTest {

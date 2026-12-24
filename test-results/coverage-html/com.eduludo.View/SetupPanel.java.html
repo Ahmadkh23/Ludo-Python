@@ -1,0 +1,522 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SetupPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">SetupPanel.java</span></div><h1>SetupPanel.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.Game;
+import com.eduludo.Model.PlayerColor;
+import com.eduludo.Model.ai.AiLevel;
+
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JTextField;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Game setup: number of players (2-4), difficulty, and for each player a name, a unique colour and whether the
+ * computer plays. Input is checked here for a friendly message, and again by {@link Game.Builder}.
+ */
+public final class SetupPanel extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    /** Implemented by the AppController. */
+    public interface Actions {
+        void startGame(Difficulty difficulty, List&lt;Game.PlayerSpec&gt; players);
+
+        /** Starts a game whose computer players play at the given strength (SRS FR-1.5). */
+        default void startGame(Difficulty difficulty, AiLevel aiLevel, List&lt;Game.PlayerSpec&gt; players) {
+<span class="fc" id="L52">            startGame(difficulty, players);</span>
+<span class="fc" id="L53">        }</span>
+
+        void back();
+
+        /** The saved player profiles (SRS FR-12.1); none by default. */
+        default List&lt;com.eduludo.Model.Profile&gt; profiles() {
+<span class="fc" id="L59">            return List.of();</span>
+        }
+
+        /** Opens the profile manager. */
+        default void manageProfiles() {
+<span class="nc" id="L64">        }</span>
+
+        /**
+         * Why no game can start with the current question bank (SRS FR-1.7, FR-5.1: at least 30 questions and at
+         * least 10 per level), or null when the bank is usable.
+         */
+        default String bankProblem() {
+<span class="fc" id="L71">            return null;</span>
+        }
+    }
+
+    private final transient Actions actions;
+
+<span class="fc" id="L77">    private final JComboBox&lt;Integer&gt; count = new JComboBox&lt;&gt;(new Integer[] {2, 3, 4});</span>
+<span class="fc" id="L78">    private final JRadioButton[] levels = new JRadioButton[Difficulty.values().length];</span>
+<span class="fc" id="L79">    private final JComboBox&lt;AiLevel&gt; aiLevel = new JComboBox&lt;&gt;(AiLevel.values());</span>
+<span class="fc" id="L80">    private final JTextField[] names = new JTextField[4];</span>
+<span class="fc" id="L81">    private final transient List&lt;JComboBox&lt;PlayerColor&gt;&gt; colors = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L82">    private final JCheckBox[] computer = new JCheckBox[4];</span>
+<span class="fc" id="L83">    private final JPanel[] rows = new JPanel[4];</span>
+<span class="fc" id="L84">    private final JLabel error = Theme.label(&quot; &quot;, Theme.BODY_BOLD, Theme.DANGER);</span>
+<span class="fc" id="L85">    private final RoundButton start = RoundButton.primary(&quot;Start game&quot;);</span>
+
+    public SetupPanel(Actions actions) {
+<span class="fc" id="L88">        super(new GridBagLayout());</span>
+<span class="fc" id="L89">        this.actions = actions;</span>
+<span class="fc" id="L90">        setOpaque(false);</span>
+<span class="fc" id="L91">        JPanel card = new JPanel(new BorderLayout(0, 16));</span>
+<span class="fc" id="L92">        card.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L93">        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER, 1, true),</span>
+<span class="fc" id="L94">                BorderFactory.createEmptyBorder(28, 34, 28, 34)));</span>
+<span class="fc" id="L95">        JPanel heading = new JPanel(new BorderLayout(14, 0));</span>
+<span class="fc" id="L96">        heading.setOpaque(false);</span>
+<span class="fc" id="L97">        JLabel mark = new JLabel(Theme.assetIcon(&quot;pawn&quot;));</span>
+<span class="fc" id="L98">        mark.setOpaque(true);</span>
+<span class="fc" id="L99">        mark.setBackground(Theme.PRIMARY);</span>
+<span class="fc" id="L100">        mark.setBorder(BorderFactory.createEmptyBorder(9, 9, 9, 9));</span>
+<span class="fc" id="L101">        heading.add(mark, BorderLayout.WEST);</span>
+<span class="fc" id="L102">        JPanel headingText = new JPanel(new GridLayout(0, 1, 0, 3));</span>
+<span class="fc" id="L103">        headingText.setOpaque(false);</span>
+<span class="fc" id="L104">        headingText.add(Theme.label(&quot;Set up your table&quot;, Theme.HEADING, Theme.TEXT));</span>
+<span class="fc" id="L105">        headingText.add(Theme.label(&quot;Choose a level and who's playing.&quot;, Theme.SMALL, Theme.MUTED));</span>
+<span class="fc" id="L106">        heading.add(headingText, BorderLayout.CENTER);</span>
+<span class="fc" id="L107">        card.add(heading, BorderLayout.NORTH);</span>
+
+<span class="fc" id="L109">        JPanel form = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L110">        form.setOpaque(false);</span>
+<span class="fc" id="L111">        GridBagConstraints gc = new GridBagConstraints();</span>
+<span class="fc" id="L112">        gc.insets = new Insets(6, 4, 6, 4);</span>
+<span class="fc" id="L113">        gc.anchor = GridBagConstraints.WEST;</span>
+<span class="fc" id="L114">        gc.gridx = 0;</span>
+<span class="fc" id="L115">        gc.gridy = 0;</span>
+<span class="fc" id="L116">        form.add(Theme.label(&quot;Players&quot;, Theme.BODY_BOLD, Theme.TEXT), gc);</span>
+<span class="fc" id="L117">        gc.gridx = 1;</span>
+<span class="fc" id="L118">        count.setSelectedItem(4);</span>
+<span class="fc" id="L119">        count.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L120">        count.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L121">        count.setRenderer(new DefaultListCellRenderer() {</span>
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public Component getListCellRendererComponent(JList&lt;?&gt; list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+<span class="fc" id="L127">                JLabel label = (JLabel) super.getListCellRendererComponent(</span>
+                        list, value, index, isSelected, cellHasFocus);
+<span class="fc" id="L129">                label.setOpaque(true);</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">                label.setBackground(isSelected ? Theme.PRIMARY : Theme.PANEL);</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">                label.setForeground(isSelected ? Theme.readableText(Theme.PRIMARY, Theme.WHITE) : Theme.TEXT);</span>
+<span class="fc" id="L132">                return label;</span>
+            }
+        });
+<span class="fc" id="L135">        count.addActionListener(e -&gt; updateRows());</span>
+<span class="fc" id="L136">        form.add(count, gc);</span>
+
+<span class="fc" id="L138">        gc.gridx = 0;</span>
+<span class="fc" id="L139">        gc.gridy++;</span>
+<span class="fc" id="L140">        gc.anchor = GridBagConstraints.NORTHWEST;</span>
+<span class="fc" id="L141">        form.add(Theme.label(&quot;Level&quot;, Theme.BODY_BOLD, Theme.TEXT), gc);</span>
+<span class="fc" id="L142">        gc.gridx = 1;</span>
+<span class="fc" id="L143">        JPanel levelPanel = new JPanel(new GridLayout(0, 1, 0, 2));</span>
+<span class="fc" id="L144">        levelPanel.setOpaque(false);</span>
+<span class="fc" id="L145">        ButtonGroup group = new ButtonGroup();</span>
+<span class="fc" id="L146">        String[] descriptions = {</span>
+                &quot;Easy - classic 52-square board, normal die&quot;,
+                &quot;Medium - +64-square ring, questions, surprises, Boost die&quot;,
+                &quot;Hard - +72-square ring, more questions and surprises, UltraBoost die&quot;};
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        for (Difficulty d : Difficulty.values()) {</span>
+<span class="fc" id="L151">            JRadioButton rb = new JRadioButton(descriptions[d.ordinal()]);</span>
+<span class="fc" id="L152">            rb.setOpaque(false);</span>
+<span class="fc" id="L153">            rb.setFont(Theme.BODY);</span>
+<span class="fc" id="L154">            rb.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L155">            rb.setIconTextGap(10);</span>
+<span class="fc" id="L156">            group.add(rb);</span>
+<span class="fc" id="L157">            levels[d.ordinal()] = rb;</span>
+<span class="fc" id="L158">            levelPanel.add(rb);</span>
+        }
+<span class="fc" id="L160">        levels[Difficulty.EASY.ordinal()].setSelected(true);</span>
+<span class="fc" id="L161">        form.add(levelPanel, gc);</span>
+
+<span class="fc" id="L163">        gc.gridx = 0;</span>
+<span class="fc" id="L164">        gc.gridy++;</span>
+<span class="fc" id="L165">        gc.anchor = GridBagConstraints.WEST;</span>
+<span class="fc" id="L166">        form.add(Theme.label(&quot;Computer level&quot;, Theme.BODY_BOLD, Theme.TEXT), gc);</span>
+<span class="fc" id="L167">        gc.gridx = 1;</span>
+<span class="fc" id="L168">        aiLevel.setSelectedItem(AiLevel.MEDIUM);</span>
+<span class="fc" id="L169">        aiLevel.setName(&quot;aiLevel&quot;);</span>
+<span class="fc" id="L170">        aiLevel.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L171">        aiLevel.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L172">        aiLevel.setToolTipText(&quot;Easy: random moves, 50% correct answers. Medium: simple priorities, 70%. &quot;</span>
+                + &quot;Hard: scores every move, 90%.&quot;);
+<span class="fc" id="L174">        form.add(aiLevel, gc);</span>
+
+<span class="fc" id="L176">        gc.gridx = 0;</span>
+<span class="fc" id="L177">        gc.gridy++;</span>
+<span class="fc" id="L178">        gc.gridwidth = 2;</span>
+<span class="fc" id="L179">        gc.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="fc" id="L180">        JPanel table = new JPanel(new GridLayout(0, 1, 0, 7));</span>
+<span class="fc" id="L181">        table.setOpaque(false);</span>
+<span class="fc" id="L182">        JPanel header = row(Theme.label(&quot;Name&quot;, Theme.SMALL, Theme.MUTED), Theme.label(&quot;Colour&quot;, Theme.SMALL, Theme.MUTED),</span>
+<span class="fc" id="L183">                Theme.label(&quot;Computer&quot;, Theme.SMALL, Theme.MUTED));</span>
+<span class="fc" id="L184">        table.add(header);</span>
+<span class="fc" id="L185">        PlayerColor[] all = PlayerColor.values();</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        for (int i = 0; i &lt; 4; i++) {</span>
+<span class="fc" id="L187">            names[i] = new JTextField(&quot;Player &quot; + (i + 1), 14);</span>
+<span class="fc" id="L188">            names[i].setFont(Theme.BODY);</span>
+<span class="fc" id="L189">            names[i].setBackground(Theme.PANEL);</span>
+<span class="fc" id="L190">            names[i].setForeground(Theme.TEXT);</span>
+<span class="fc" id="L191">            names[i].setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),</span>
+<span class="fc" id="L192">                    BorderFactory.createEmptyBorder(3, 8, 3, 8)));</span>
+<span class="fc" id="L193">            ((AbstractDocument) names[i].getDocument()).setDocumentFilter(new MaxLength(Game.Builder.MAX_NAME_LENGTH));</span>
+<span class="fc" id="L194">            JComboBox&lt;PlayerColor&gt; cb = new JComboBox&lt;&gt;(all);</span>
+<span class="fc" id="L195">            cb.setSelectedItem(all[i]);</span>
+<span class="fc" id="L196">            cb.setRenderer(new ColorRenderer());</span>
+<span class="fc" id="L197">            colors.add(cb);</span>
+<span class="fc" id="L198">            computer[i] = new JCheckBox();</span>
+<span class="fc" id="L199">            computer[i].setText(&quot;AI&quot;);</span>
+<span class="fc" id="L200">            computer[i].setToolTipText(&quot;Play this seat with a computer opponent&quot;);</span>
+<span class="fc" id="L201">            computer[i].setForeground(Theme.TEXT);</span>
+<span class="fc" id="L202">            computer[i].setFont(Theme.SMALL);</span>
+<span class="fc" id="L203">            computer[i].setOpaque(false);</span>
+<span class="fc" id="L204">            int seat = i;</span>
+<span class="fc" id="L205">            computer[i].addActionListener(e -&gt; nameComputerSeat(seat));</span>
+<span class="fc" id="L206">            cb.addActionListener(e -&gt; nameComputerSeat(seat));</span>
+<span class="fc" id="L207">            rows[i] = row(names[i], cb, computer[i]);</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">            rows[i].setBackground(i % 2 == 0 ? Theme.PANEL : Theme.SETUP_ALTERNATE);</span>
+<span class="fc" id="L209">            rows[i].setBorder(BorderFactory.createCompoundBorder(</span>
+<span class="fc" id="L210">                    BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.color(all[i])),</span>
+<span class="fc" id="L211">                    BorderFactory.createEmptyBorder(4, 8, 4, 4)));</span>
+<span class="fc" id="L212">            rows[i].setOpaque(true);</span>
+<span class="fc" id="L213">            table.add(rows[i]);</span>
+        }
+<span class="fc" id="L215">        form.add(table, gc);</span>
+<span class="fc" id="L216">        card.add(form, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L218">        JPanel south = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L219">        south.setOpaque(false);</span>
+<span class="fc" id="L220">        south.add(error, BorderLayout.CENTER);</span>
+<span class="fc" id="L221">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));</span>
+<span class="fc" id="L222">        buttons.setOpaque(false);</span>
+<span class="fc" id="L223">        RoundButton back = RoundButton.secondary(&quot;Back&quot;);</span>
+<span class="fc" id="L224">        back.setIcon(Theme.assetIcon(&quot;back&quot;));</span>
+<span class="fc" id="L225">        start.setIcon(Theme.assetIcon(&quot;pawn&quot;));</span>
+<span class="fc" id="L226">        back.addActionListener(e -&gt; actions.back());</span>
+<span class="fc" id="L227">        start.addActionListener(e -&gt; {</span>
+<span class="fc" id="L228">            String problem = validateInput();</span>
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">            if (problem != null) {</span>
+<span class="nc" id="L230">                error.setText(problem);</span>
+<span class="nc" id="L231">                return;</span>
+            }
+<span class="fc" id="L233">            error.setText(&quot; &quot;);</span>
+<span class="fc" id="L234">            actions.startGame(selectedDifficulty(), (AiLevel) aiLevel.getSelectedItem(), players());</span>
+<span class="fc" id="L235">        });</span>
+<span class="fc" id="L236">        RoundButton profiles = RoundButton.secondary(&quot;Profiles&quot;);</span>
+<span class="fc" id="L237">        profiles.setToolTipText(&quot;Create, recolour or delete player profiles (optional)&quot;);</span>
+<span class="pc" id="L238">        profiles.addActionListener(e -&gt; actions.manageProfiles());</span>
+<span class="fc" id="L239">        buttons.add(profiles);</span>
+<span class="fc" id="L240">        buttons.add(back);</span>
+<span class="fc" id="L241">        buttons.add(start);</span>
+<span class="fc" id="L242">        south.add(ThemeToggle.forFooter(), BorderLayout.WEST);</span>
+<span class="fc" id="L243">        south.add(buttons, BorderLayout.EAST);</span>
+<span class="fc" id="L244">        card.add(south, BorderLayout.SOUTH);</span>
+<span class="fc" id="L245">        card.setPreferredSize(new Dimension(680, 580));</span>
+<span class="fc" id="L246">        add(card);</span>
+<span class="fc" id="L247">        updateRows();</span>
+        // SRS FR-1.7: Start stays disabled while a field is invalid, and the reason is shown at once.
+<span class="fc" id="L249">        javax.swing.event.DocumentListener check = new javax.swing.event.DocumentListener() {</span>
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+<span class="fc" id="L252">                updateStart();</span>
+<span class="fc" id="L253">            }</span>
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+<span class="fc" id="L257">                updateStart();</span>
+<span class="fc" id="L258">            }</span>
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+<span class="nc" id="L262">                updateStart();</span>
+<span class="nc" id="L263">            }</span>
+        };
+<span class="fc bfc" id="L265" title="All 2 branches covered.">        for (int i = 0; i &lt; 4; i++) {</span>
+<span class="fc" id="L266">            int seat = i;</span>
+<span class="fc" id="L267">            names[i].getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {</span>
+                @Override
+                public void insertUpdate(javax.swing.event.DocumentEvent e) {
+<span class="fc" id="L270">                    javax.swing.SwingUtilities.invokeLater(() -&gt; applyProfileColour(actions, seat));</span>
+<span class="fc" id="L271">                }</span>
+
+                @Override
+                public void removeUpdate(javax.swing.event.DocumentEvent e) {
+<span class="fc" id="L275">                    javax.swing.SwingUtilities.invokeLater(() -&gt; applyProfileColour(actions, seat));</span>
+<span class="fc" id="L276">                }</span>
+
+                @Override
+                public void changedUpdate(javax.swing.event.DocumentEvent e) {
+<span class="nc" id="L280">                }</span>
+            });
+<span class="fc" id="L282">            names[i].getDocument().addDocumentListener(check);</span>
+<span class="fc" id="L283">            colors.get(i).addActionListener(e -&gt; updateStart());</span>
+<span class="fc" id="L284">            computer[i].addActionListener(e -&gt; updateStart());</span>
+        }
+<span class="fc" id="L286">        count.addActionListener(e -&gt; updateStart());</span>
+<span class="fc" id="L287">        updateStart();</span>
+<span class="fc" id="L288">    }</span>
+
+    /**
+     * SRS FR-12.1: when the name typed for a person matches a profile (ignoring case), that seat takes the
+     * profile's preferred colour; if another seat uses it, the first free colour (SRS FR-1.3).
+     */
+    void applyProfileColour(Actions actions, int seat) {
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        if (computer[seat].isSelected()) {</span>
+<span class="fc" id="L296">            return;</span>
+        }
+<span class="fc" id="L298">        String typed = names[seat].getText().strip();</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">        for (com.eduludo.Model.Profile p : actions.profiles()) {</span>
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">            if (p.name().equalsIgnoreCase(typed)) {</span>
+<span class="fc" id="L301">                int active = (Integer) count.getSelectedItem();</span>
+<span class="fc" id="L302">                java.util.Set&lt;Object&gt; used = new java.util.HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">                for (int j = 0; j &lt; active; j++) {</span>
+<span class="fc bfc" id="L304" title="All 2 branches covered.">                    if (j != seat) {</span>
+<span class="fc" id="L305">                        used.add(colors.get(j).getSelectedItem());</span>
+                    }
+                }
+<span class="fc bfc" id="L308" title="All 2 branches covered.">                if (!used.contains(p.colour())) {</span>
+<span class="fc" id="L309">                    colors.get(seat).setSelectedItem(p.colour());</span>
+<span class="fc" id="L310">                    return;</span>
+                }
+                // SRS FR-1.3: on a conflict the first free colour is assigned.
+<span class="pc bpc" id="L313" title="1 of 2 branches missed.">                for (PlayerColor c : PlayerColor.values()) {</span>
+<span class="pc bpc" id="L314" title="1 of 2 branches missed.">                    if (!used.contains(c)) {</span>
+<span class="fc" id="L315">                        colors.get(seat).setSelectedItem(c);</span>
+<span class="fc" id="L316">                        return;</span>
+                    }
+                }
+<span class="nc" id="L319">                return;</span>
+            }
+<span class="nc" id="L321">        }</span>
+<span class="fc" id="L322">    }</span>
+
+    /** Enables Start only for a valid setup and shows what is wrong otherwise. */
+    private void updateStart() {
+<span class="fc" id="L326">        String problem = validateInput();</span>
+<span class="fc bfc" id="L327" title="All 2 branches covered.">        start.setEnabled(problem == null);</span>
+<span class="fc" id="L328">        start.setToolTipText(problem);</span>
+<span class="fc bfc" id="L329" title="All 2 branches covered.">        error.setText(problem == null ? &quot; &quot; : problem);</span>
+<span class="fc" id="L330">        updateAiLevel();</span>
+<span class="fc" id="L331">    }</span>
+
+    /** The computer level only matters when at least one playing seat is a computer. */
+    private void updateAiLevel() {
+<span class="fc" id="L335">        int n = (Integer) count.getSelectedItem();</span>
+<span class="fc" id="L336">        boolean anyComputer = false;</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        for (int i = 0; i &lt; n; i++) {</span>
+<span class="fc" id="L338">            anyComputer |= computer[i].isSelected();</span>
+        }
+<span class="fc" id="L340">        aiLevel.setEnabled(anyComputer);</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">        aiLevel.setToolTipText(anyComputer</span>
+<span class="fc" id="L342">                ? &quot;Easy: random moves, 50% correct answers. Medium: simple priorities, 70%. Hard: scores every move, 90%.&quot;</span>
+<span class="fc" id="L343">                : &quot;Tick AI for a seat to choose how strong the computer plays.&quot;);</span>
+<span class="fc" id="L344">    }</span>
+
+    @Override
+    protected void paintComponent(java.awt.Graphics graphics) {
+<span class="fc" id="L348">        java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();</span>
+<span class="fc" id="L349">        Theme.paintTabletop(g, this);</span>
+<span class="fc" id="L350">        g.dispose();</span>
+<span class="fc" id="L351">    }</span>
+
+    private static JPanel row(Component name, Component color, Component bot) {
+<span class="fc" id="L354">        JPanel p = new JPanel(new GridBagLayout());</span>
+<span class="fc" id="L355">        p.setOpaque(false);</span>
+<span class="fc" id="L356">        GridBagConstraints c = new GridBagConstraints();</span>
+<span class="fc" id="L357">        c.insets = new Insets(0, 0, 0, 10);</span>
+<span class="fc" id="L358">        c.fill = GridBagConstraints.HORIZONTAL;</span>
+<span class="fc" id="L359">        c.weightx = 1;</span>
+<span class="fc" id="L360">        name.setPreferredSize(new Dimension(260, 32));</span>
+<span class="fc" id="L361">        p.add(name, c);</span>
+<span class="fc" id="L362">        c.weightx = 0;</span>
+<span class="fc" id="L363">        color.setPreferredSize(new Dimension(150, 32));</span>
+<span class="fc" id="L364">        p.add(color, c);</span>
+<span class="fc" id="L365">        bot.setPreferredSize(new Dimension(80, 32));</span>
+<span class="fc" id="L366">        p.add(bot, c);</span>
+<span class="fc" id="L367">        return p;</span>
+    }
+
+    private void updateRows() {
+<span class="fc" id="L371">        int n = (Integer) count.getSelectedItem();</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">        for (int i = 0; i &lt; 4; i++) {</span>
+<span class="fc bfc" id="L373" title="All 2 branches covered.">            boolean on = i &lt; n;</span>
+<span class="fc" id="L374">            names[i].setEnabled(on);</span>
+<span class="fc" id="L375">            colors.get(i).setEnabled(on);</span>
+<span class="fc" id="L376">            computer[i].setEnabled(on);</span>
+        }
+<span class="fc" id="L378">    }</span>
+
+    /** SRS FR-1.2: a computer seat is called &quot;Computer-&amp;lt;Colour&amp;gt;&quot;; unticking gives back an editable name. */
+    private void nameComputerSeat(int seat) {
+<span class="fc" id="L382">        boolean ai = computer[seat].isSelected();</span>
+<span class="fc" id="L383">        String current = names[seat].getText().strip();</span>
+<span class="fc bfc" id="L384" title="All 2 branches covered.">        if (ai) {</span>
+<span class="fc" id="L385">            names[seat].setText(computerName((PlayerColor) colors.get(seat).getSelectedItem()));</span>
+<span class="fc bfc" id="L386" title="All 2 branches covered.">        } else if (current.startsWith(&quot;Computer-&quot;)) {</span>
+<span class="fc" id="L387">            names[seat].setText(&quot;Player &quot; + (seat + 1));</span>
+        }
+<span class="fc bfc" id="L389" title="All 2 branches covered.">        names[seat].setEditable(!ai);</span>
+<span class="fc" id="L390">    }</span>
+
+    /** The name of a computer seat, for example &quot;Computer-Red&quot;. */
+    public static String computerName(PlayerColor color) {
+<span class="fc" id="L394">        return &quot;Computer-&quot; + color.displayName();</span>
+    }
+
+    private Difficulty selectedDifficulty() {
+<span class="pc bpc" id="L398" title="1 of 2 branches missed.">        for (Difficulty d : Difficulty.values()) {</span>
+<span class="pc bpc" id="L399" title="1 of 2 branches missed.">            if (levels[d.ordinal()].isSelected()) {</span>
+<span class="fc" id="L400">                return d;</span>
+            }
+        }
+<span class="nc" id="L403">        return Difficulty.EASY;</span>
+    }
+
+    private List&lt;Game.PlayerSpec&gt; players() {
+<span class="fc" id="L407">        int n = (Integer) count.getSelectedItem();</span>
+<span class="fc" id="L408">        List&lt;Game.PlayerSpec&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">        for (int i = 0; i &lt; n; i++) {</span>
+<span class="fc" id="L410">            list.add(new Game.PlayerSpec(names[i].getText().strip(), (PlayerColor) colors.get(i).getSelectedItem(),</span>
+<span class="fc" id="L411">                    computer[i].isSelected()));</span>
+        }
+<span class="fc" id="L413">        return list;</span>
+    }
+
+    /** Returns null when the setup is valid, otherwise a message for the user. */
+    String validateInput() {
+<span class="fc" id="L418">        List&lt;Game.PlayerSpec&gt; list = players();</span>
+<span class="fc" id="L419">        Set&lt;PlayerColor&gt; used = EnumSet.noneOf(PlayerColor.class);</span>
+<span class="fc" id="L420">        Set&lt;String&gt; usedNames = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L421" title="All 2 branches covered.">        for (Game.PlayerSpec p : list) {</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">            if (p.name().isEmpty()) {</span>
+<span class="fc" id="L423">                return &quot;Every player needs a name.&quot;;</span>
+            }
+<span class="fc bfc" id="L425" title="All 4 branches covered.">            if (p.name().indexOf(',') &gt;= 0 || p.name().indexOf('&quot;') &gt;= 0</span>
+<span class="pc bpc" id="L426" title="2 of 4 branches missed.">                    || p.name().indexOf('\n') &gt;= 0 || p.name().indexOf('\r') &gt;= 0) {</span>
+<span class="fc" id="L427">                return &quot;Names cannot contain commas, quotation marks or line breaks.&quot;;</span>
+            }
+<span class="fc bfc" id="L429" title="All 2 branches covered.">            if (!usedNames.add(p.name().toLowerCase(Locale.ROOT))) {</span>
+<span class="fc" id="L430">                return &quot;Two players have the same name: &quot; + p.name();</span>
+            }
+<span class="fc bfc" id="L432" title="All 2 branches covered.">            if (!used.add(p.color())) {</span>
+<span class="fc" id="L433">                return &quot;Each player must choose a different colour.&quot;;</span>
+            }
+<span class="fc" id="L435">        }</span>
+<span class="fc bfc" id="L436" title="All 2 branches covered.">        if (list.stream().allMatch(Game.PlayerSpec::computer)) {</span>
+<span class="fc" id="L437">            return &quot;At least one player must be a person.&quot;;</span>
+        }
+<span class="pc bpc" id="L439" title="1 of 2 branches missed.">        return actions == null ? null : actions.bankProblem();</span>
+    }
+
+    /** Checks the setup again, e.g. after the question bank was changed in Question management. */
+    public void refreshStart() {
+<span class="fc" id="L444">        updateStart();</span>
+<span class="fc" id="L445">    }</span>
+
+    /** Restores the previous setup (used by &quot;Play again&quot;). */
+    public void prefill(Difficulty difficulty, AiLevel computerLevel, List&lt;Game.PlayerSpec&gt; players) {
+<span class="nc" id="L449">        levels[difficulty.ordinal()].setSelected(true);</span>
+<span class="nc" id="L450">        aiLevel.setSelectedItem(computerLevel);</span>
+<span class="nc" id="L451">        count.setSelectedItem(players.size());</span>
+<span class="nc bnc" id="L452" title="All 2 branches missed.">        for (int i = 0; i &lt; players.size(); i++) {</span>
+<span class="nc" id="L453">            names[i].setText(players.get(i).name());</span>
+<span class="nc" id="L454">            colors.get(i).setSelectedItem(players.get(i).color());</span>
+<span class="nc" id="L455">            computer[i].setSelected(players.get(i).computer());</span>
+<span class="nc bnc" id="L456" title="All 2 branches missed.">            names[i].setEditable(!players.get(i).computer());</span>
+        }
+<span class="nc" id="L458">        updateRows();</span>
+<span class="nc" id="L459">        updateStart();</span>
+<span class="nc" id="L460">    }</span>
+
+    /** Shows the colour name with a coloured square. */
+    private static final class ColorRenderer extends DefaultListCellRenderer {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Component getListCellRendererComponent(JList&lt;?&gt; list, Object value, int index, boolean selected,
+                                                      boolean focus) {
+<span class="fc" id="L469">            JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focus);</span>
+<span class="pc bpc" id="L470" title="1 of 2 branches missed.">            if (value instanceof PlayerColor pc) {</span>
+<span class="fc" id="L471">                l.setText(pc.displayName());</span>
+<span class="fc" id="L472">                l.setIcon(new javax.swing.Icon() {</span>
+                    @Override
+                    public void paintIcon(Component c, java.awt.Graphics g, int x, int y) {
+<span class="fc" id="L475">                        g.setColor(Theme.color(pc));</span>
+<span class="fc" id="L476">                        g.fillRoundRect(x, y, 14, 14, 4, 4);</span>
+<span class="fc" id="L477">                        g.setColor(Color.DARK_GRAY);</span>
+<span class="fc" id="L478">                        g.drawRoundRect(x, y, 14, 14, 4, 4);</span>
+<span class="fc" id="L479">                    }</span>
+
+                    @Override
+                    public int getIconWidth() {
+<span class="fc" id="L483">                        return 16;</span>
+                    }
+
+                    @Override
+                    public int getIconHeight() {
+<span class="fc" id="L488">                        return 15;</span>
+                    }
+                });
+            }
+<span class="fc" id="L492">            return l;</span>
+        }
+    }
+
+    /** Limits a text field to a maximum number of characters. */
+    static final class MaxLength extends DocumentFilter {
+        private final int max;
+
+<span class="fc" id="L500">        MaxLength(int max) {</span>
+<span class="fc" id="L501">            this.max = max;</span>
+<span class="fc" id="L502">        }</span>
+
+        @Override
+        public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr) throws BadLocationException {
+<span class="nc" id="L506">            replace(fb, offset, 0, text, attr);</span>
+<span class="nc" id="L507">        }</span>
+
+        @Override
+        public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
+                throws BadLocationException {
+<span class="pc bpc" id="L512" title="1 of 2 branches missed.">            String t = text == null ? &quot;&quot; : text;</span>
+<span class="fc" id="L513">            int allowed = max - (fb.getDocument().getLength() - length);</span>
+<span class="pc bpc" id="L514" title="1 of 2 branches missed.">            if (allowed &lt;= 0) {</span>
+<span class="nc" id="L515">                return;</span>
+            }
+<span class="fc bfc" id="L517" title="All 2 branches covered.">            super.replace(fb, offset, length, t.length() &gt; allowed ? t.substring(0, allowed) : t, attrs);</span>
+<span class="fc" id="L518">        }</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

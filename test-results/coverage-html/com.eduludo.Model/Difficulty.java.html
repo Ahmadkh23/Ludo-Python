@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Difficulty.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Difficulty.java</span></div><h1>Difficulty.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import com.eduludo.Model.dice.BoostDice;
+import com.eduludo.Model.dice.DiceStrategy;
+import com.eduludo.Model.dice.UltraBoostDice;
+
+/**
+ * Game difficulty as defined in the specification.
+ * &lt;ul&gt;
+ *   &lt;li&gt;EASY   - 52-square track + home paths. 4 safe, 4 arrows. Normal die only.&lt;/li&gt;
+ *   &lt;li&gt;MEDIUM - adds a 64-square outer ring. 8 safe, 8 arrows, 6 questions, 2 surprises. Normal + Boost die.&lt;/li&gt;
+ *   &lt;li&gt;HARD   - adds another 72-square ring. 12 safe, 12 arrows, 9 questions, 3 surprises. Normal + UltraBoost die.&lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+<span class="fc" id="L15">public enum Difficulty {</span>
+<span class="fc" id="L16">    EASY(&quot;Easy&quot;, 0, 4, 0, 0),</span>
+<span class="fc" id="L17">    MEDIUM(&quot;Medium&quot;, 1, 8, 2, 2),</span>
+<span class="fc" id="L18">    HARD(&quot;Hard&quot;, 2, 12, 3, 3);</span>
+
+    private final String displayName;
+    private final int outerRings;
+    private final int safeSquares;
+    private final int questionsPerLevel;
+    private final int surpriseSquares;
+
+<span class="fc" id="L26">    Difficulty(String displayName, int outerRings, int safeSquares, int questionsPerLevel, int surpriseSquares) {</span>
+<span class="fc" id="L27">        this.displayName = displayName;</span>
+<span class="fc" id="L28">        this.outerRings = outerRings;</span>
+<span class="fc" id="L29">        this.safeSquares = safeSquares;</span>
+<span class="fc" id="L30">        this.questionsPerLevel = questionsPerLevel;</span>
+<span class="fc" id="L31">        this.surpriseSquares = surpriseSquares;</span>
+<span class="fc" id="L32">    }</span>
+
+    public String displayName() {
+<span class="fc" id="L35">        return displayName;</span>
+    }
+
+    /** Number of extra rings around the classic 15x15 board. */
+    public int outerRings() {
+<span class="fc" id="L40">        return outerRings;</span>
+    }
+
+    /** Side length of the square grid. */
+    public int gridSize() {
+<span class="fc" id="L45">        return 15 + 2 * outerRings;</span>
+    }
+
+    public int safeSquares() {
+<span class="fc" id="L49">        return safeSquares;</span>
+    }
+
+    public int questionsPerLevel() {
+<span class="fc" id="L53">        return questionsPerLevel;</span>
+    }
+
+    public int surpriseSquares() {
+<span class="fc" id="L57">        return surpriseSquares;</span>
+    }
+
+    /** One arrow per player per track transition (ring to ring, ring to track, track to home path). */
+    public int arrowSquares() {
+<span class="fc" id="L62">        return 4 * (outerRings + 1);</span>
+    }
+
+    /** The extra multiplier die used at this level, or {@code null} on EASY. */
+    public DiceStrategy createMultiplierDie() {
+<span class="fc bfc" id="L67" title="All 3 branches covered.">        return switch (this) {</span>
+<span class="fc" id="L68">            case EASY -&gt; null;</span>
+<span class="fc" id="L69">            case MEDIUM -&gt; new BoostDice();</span>
+<span class="fc" id="L70">            case HARD -&gt; new UltraBoostDice();</span>
+        };
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,93 @@
+"""Writes explanations.json: why the correct answer of each built-in question is correct (shown after answering).
+
+Run:  python docs/questions/make_explanations.py
+The key is the question id in questions-default.json. The build checks that every built-in question has one.
+"""
+import json, os
+
+WHY = {
+1: "The Agile Manifesto (2001) lists four values and twelve principles. Scrum, XP and Kanban teams all build on it.",
+2: "The Product Owner decides what is most valuable and orders the Product Backlog. The Scrum Master looks after the process, and the Developers build the Increment.",
+3: "A Sprint has a fixed length of one month or less and ends with a usable Increment. The fixed length gives the team a regular chance to inspect and adapt.",
+4: "The Model holds the data and the rules and knows nothing about the screen. In EduLudo, the class Game is part of the Model.",
+5: "The View only shows the state of the Model. Keeping rules out of it means the look can change without breaking the logic.",
+6: "Singleton hides the constructor and offers one shared instance. Use it carefully: global access makes classes harder to test.",
+7: "A unit test checks one small piece of code by itself, so it runs fast and a failure points directly at the faulty code.",
+8: "A defect is a gap between what the system does and what it should do. A wish for something new is a change request, not a defect.",
+9: "git add stages changes and git commit stores them locally. Only git push sends the commits to the remote repository.",
+10: "The Manifesto prefers working software over comprehensive documentation. The other three options turn its values around.",
+11: "The Daily Scrum is a 15-minute event for the Developers to check progress toward the Sprint Goal and adjust their plan. It is not a report to a manager.",
+12: "UML is the Unified Modeling Language: a standard set of diagrams, such as class, sequence and use-case diagrams, for describing software.",
+13: "In Observer, a subject notifies all registered observers when its state changes. EduLudo uses it: the game fires events and the screen updates.",
+14: "Strategy puts each algorithm in its own class behind one interface, so they can be swapped at runtime. The dice in EduLudo work this way.",
+15: "Factory Method moves the decision about the concrete class into one place, so the client code depends only on the general type.",
+16: "S stands for Single Responsibility: a class should have only one reason to change.",
+17: "Black-box tests come from the specification. White-box tests come from the structure of the code, such as its branches and paths.",
+18: "A change can break something that used to work. Regression tests run the old checks again after every change to catch this.",
+19: "The Retrospective looks at how the team works and plans improvements. The product itself is inspected in the Sprint Review.",
+20: "The template names the user, the goal and the benefit. Given / When / Then is used for acceptance criteria.",
+21: "Values in one class should be handled the same way, so one value per class is enough. This keeps the number of tests small.",
+22: "The Controller sits between user and Model: it receives the input, asks the Model to change and selects the View.",
+23: "High cohesion means a module does one job. Low coupling means it depends little on others, so a change stays local.",
+24: "Git merges different lines by itself. When both branches changed the same lines, a person must decide which version is right.",
+25: "Adapter translates one interface into the one the client expects. Facade is different: it offers a simpler interface to a whole subsystem.",
+26: "A decorator wraps one object and adds behaviour at runtime. With subclassing, every combination of features would need its own class.",
+27: "Command stores each action as an object that can execute and undo itself. EduLudo's question manager uses it for Undo and Redo.",
+28: "If code works with the base class, it must also work with any subclass. A subclass that breaks the promises of its parent violates the principle.",
+29: "Both high-level and low-level modules should depend on abstractions. The details can then be replaced without touching the high-level code.",
+30: "Errors often sit at the edges, so you test the limits 1 and 100 and their invalid neighbours 0 and 101.",
+31: "Statement coverage only says that each statement ran at least once. It does not say that the results were checked or that all paths were tried.",
+32: "First a failing test (Red), then the simplest code that passes (Green), then clean-up while the tests stay green (Refactor).",
+33: "The Definition of Done is a shared quality agreement. Work that does not meet it is not part of the Increment.",
+34: "Velocity is the amount of work finished per Sprint. It helps one team to plan; it should not be used to compare teams.",
+35: "Verification checks the product against its specification. Validation checks that it is what the customer really needs.",
+36: "A sequence diagram shows objects side by side and their messages from top to bottom, in the order of time.",
+37: "With the rules in the Model, a new View can be added without touching them. The price is more classes and more coordination.",
+38: "Layers separate responsibilities, which helps maintenance. When layers run on different machines, every call crosses the network and costs time.",
+39: "All components share data through the repository instead of talking to each other. If it fails, or its data model must change, everyone is affected.",
+40: "The publisher only sends events and does not know who listens, so consumers are easy to add. Order and duplicates must then be handled on purpose.",
+41: "Clients only need to know the services, so servers can be added or moved. The network brings delays, and any server can fail.",
+42: "Each filter transforms its input independently, so filters can be reused and rearranged. They must agree on the data format in the pipes.",
+43: "In the waterfall model one phase follows another. A requirement that changes late means redoing phases that were already finished.",
+44: "The Manifesto values working software over comprehensive documentation. Documentation still has value, but the running screen comes first.",
+45: "The Scrum Guide makes one person accountable for the order of the Product Backlog: the Product Owner. Others may advise.",
+46: "Boehm's spiral model is driven by risk: every loop finds and reduces the biggest risks before more is built.",
+47: "A full column shows where work is stuck. The limit makes the team help there instead of starting even more work.",
+48: "Stable requirements and documents that must be approved per phase suit a plan-driven process. The V-model also links each phase to its tests.",
+49: "The Scrum Guide says that an item which does not meet the Definition of Done cannot be released or even presented at the Sprint Review. It returns to the Product Backlog.",
+50: "It says how well the system must work (within 5 seconds), not what it does. That makes it a non-functional performance requirement.",
+51: "It names who wants it, what they want and why: as a player, I want ..., so that ... . The other sentences describe the system or the code.",
+52: "Validation asks whether these are the right requirements. Reviews with the customer and prototypes find mistakes before they become expensive.",
+53: "Nobody can test the word 'fast'. A number and a condition make the requirement verifiable.",
+54: "People cannot easily explain what they do by habit. Watching them at work (ethnography) shows it.",
+55: "Won't have means: agreed not to do it this time. Working on R4 used time that the planned requirement R3 needed.",
+56: "The matrix shows which design parts and tests belong to a requirement, so the effect of a change can be found quickly.",
+57: "A review finds problems early, when they are cheap to fix. It looks at the code, not at the person, and it does not replace testing.",
+58: "In a walkthrough the author guides the group through the work. In a formal inspection, a moderator leads the meeting.",
+59: "The moderator plans and leads the inspection and keeps to the process. The author should not lead the inspection of their own work.",
+60: "Documents can be reviewed before any code exists. In testing, one failure can hide other defects; a reader can find them all in one session.",
+61: "Each inspector looks for defects alone first, often with a checklist. The meeting then collects and discusses what they found.",
+62: "About 200 to 400 lines per hour is a commonly recommended review rate. At 2,000 lines an hour, finding nothing proves very little.",
+63: "The tests come only from the written rule, without seeing the code. That is black-box testing.",
+64: "Only one class is tested, without the board, window or database. That makes it a unit test.",
+65: "The classes are: too short (0), valid (1 to 20) and too long (over 20). The lengths 0, 10 and 25 take one value from each.",
+66: "Two-value analysis takes each limit and its nearest neighbour outside: 0 and 1, then 20 and 21.",
+67: "With x = 5 every statement runs, so statement coverage is 100%. The case where the condition is false never runs, so only one of two branches is covered.",
+68: "Top-down testing replaces missing lower modules with stubs. Bottom-up testing needs drivers that call the lower modules.",
+69: "V(G) is the number of decisions plus 1. Two if statements give 2 + 1 = 3.",
+70: "Corrective maintenance repairs faults found after delivery. A crash is a fault.",
+71: "Refactoring improves the inner structure without changing the behaviour. The passing tests support that nothing changed.",
+72: "Adaptive maintenance fits the software to a changed environment, such as a new Java or Windows version.",
+73: "Perfective maintenance adds or improves things that users ask for, such as new features and better speed.",
+74: "A quick solution saves time now, but every later change costs more until the code is cleaned up. That extra cost is like interest on a debt.",
+75: "Lehman's law of increasing complexity says that an evolving system becomes more complex unless work is done to reduce it. Refactoring is that work.",
+76: "Characterization tests record what the code does today. If a small change alters that behaviour, a test fails and warns you.",
+}
+
+here = os.path.dirname(os.path.abspath(__file__))
+res = os.path.join(here, "..", "..", "src", "main", "resources", "com", "eduludo")
+ids = {q["id"] for q in json.load(open(os.path.join(res, "questions-default.json"), encoding="utf-8"))}
+assert ids == set(WHY), (ids - set(WHY), set(WHY) - ids)
+with open(os.path.join(res, "explanations.json"), "w", encoding="utf-8", newline="\n") as f:
+    json.dump({str(k): v for k, v in sorted(WHY.items())}, f, ensure_ascii=False, indent=1)
+print(len(WHY), "explanations, longest", max(map(len, WHY.values())))

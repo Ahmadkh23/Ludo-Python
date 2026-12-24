@@ -1,7 +1,7 @@
 package com.eduludo.Model;
 
 import com.eduludo.Model.ai.ComputerPlayer;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Plays complete games on every level and with every player count, and checks the rules of the

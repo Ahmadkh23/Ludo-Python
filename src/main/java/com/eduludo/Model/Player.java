@@ -13,7 +13,8 @@ public final class Player {
     private final PlayerColor color;
     private final boolean computer;
     private final List<Piece> pieces = new ArrayList<>(PIECES_PER_PLAYER);
-    private boolean skipNextTurn;
+    /** Turns this player still has to miss (SRS FR-6.5: several "lose a turn" surprises add up). */
+    private int turnsToMiss;
 
     Player(String name, PlayerColor color, boolean computer, int finishIndex) {
         this.name = name;
@@ -59,11 +60,35 @@ public final class Player {
     }
 
     public boolean isSkipNextTurn() {
-        return skipNextTurn;
+        return turnsToMiss > 0;
+    }
+
+    /** How many turns this player still has to miss. */
+    public int turnsToMiss() {
+        return turnsToMiss;
     }
 
     void setSkipNextTurn(boolean skipNextTurn) {
-        this.skipNextTurn = skipNextTurn;
+        this.turnsToMiss = skipNextTurn ? Math.max(1, turnsToMiss) : 0;
+    }
+
+    void setTurnsToMiss(int turns) {
+        if (turns < 0) {
+            throw new IllegalArgumentException("Turns to miss cannot be negative");
+        }
+        this.turnsToMiss = turns;
+    }
+
+    /** One more turn to miss. */
+    void addTurnToMiss() {
+        turnsToMiss++;
+    }
+
+    /** Uses up one missed turn. */
+    void missTurn() {
+        if (turnsToMiss > 0) {
+            turnsToMiss--;
+        }
     }
 
     @Override

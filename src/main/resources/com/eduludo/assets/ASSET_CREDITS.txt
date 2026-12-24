@@ -15,6 +15,11 @@ icons/*.png
 Speech audio
 ============
 
+speech/red, speech/green, speech/yellow, speech/blue, speech/python
+  The lines of the snakes, one synthetic voice per team and one for the big python, made
+  with Kokoro-82M (https://huggingface.co/hexgrad/Kokoro-82M), voices am_puck, af_heart,
+  af_bella, bm_george and am_fenrir. Apache License 2.0. Script: docs/voices/make_voices.py.
+
 speech/6fbf480f817023a151ba.wav
   FBI OPEN UP PVII.mp3 by PaladinVII
   Source: https://freesound.org/people/PaladinVII/sounds/656732/
@@ -42,3 +47,10 @@ speech/09434b0ea372ed2eab9f.wav
   Source: https://freesound.org/people/Sadiquecat/sounds/818184/
   Creative Commons CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
   Freesound preview converted to mono PCM WAV at 22,050 Hz.
+
+3D pictures and films
+=====================
+
+start/*.film, scene/*.film, scene/*.jpg, scene/*.png
+  Made by Team Python: our own 3D scene, no outside models or pictures.
+  Sources: docs/start-page.

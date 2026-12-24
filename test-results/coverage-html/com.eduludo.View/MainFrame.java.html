@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MainFrame.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">MainFrame.java</span></div><h1>MainFrame.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
+/** The application window. Screens are switched with a CardLayout. */
+public final class MainFrame extends JFrame implements AppWindow {
+
+    private static final long serialVersionUID = 1L;
+
+    public static final String START = &quot;start&quot;;
+    public static final String SETUP = &quot;setup&quot;;
+    public static final String GAME = &quot;game&quot;;
+    public static final String HISTORY = &quot;history&quot;;
+    public static final String ADMIN = &quot;admin&quot;;
+    public static final String STATISTICS = &quot;statistics&quot;;
+
+<span class="fc" id="L25">    private final CardLayout cards = new CardLayout();</span>
+<span class="fc" id="L26">    private final JPanel root = new JPanel(cards);</span>
+
+    public MainFrame(Runnable onCloseRequest) {
+<span class="fc" id="L29">        super(&quot;EduLudo - Educational Ludo&quot;);</span>
+<span class="fc" id="L30">        Theme.installSwingDefaults();</span>
+<span class="fc" id="L31">        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);</span>
+<span class="fc" id="L32">        addWindowListener(new WindowAdapter() {</span>
+            @Override
+            public void windowClosing(WindowEvent e) {
+<span class="nc" id="L35">                onCloseRequest.run();</span>
+<span class="nc" id="L36">            }</span>
+        });
+<span class="fc" id="L38">        root.setBackground(Theme.BACKGROUND);</span>
+<span class="fc" id="L39">        setContentPane(root);</span>
+<span class="fc" id="L40">        fitToScreen();</span>
+<span class="fc" id="L41">        setIconImage(AppIcon.create(64));</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Uses 1280x860 when it fits, otherwise the usable screen area (laptops with display scaling are often smaller),
+     * so the window never opens larger than the screen.
+     */
+    private void fitToScreen() {
+<span class="fc" id="L49">        Rectangle usable = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();</span>
+<span class="fc" id="L50">        int width = Math.min(1280, usable.width);</span>
+<span class="fc" id="L51">        int height = Math.min(860, usable.height);</span>
+<span class="fc" id="L52">        setMinimumSize(new Dimension(Math.min(900, width), Math.min(640, height)));</span>
+<span class="fc" id="L53">        setSize(width, height);</span>
+<span class="fc" id="L54">        setLocationRelativeTo(null);</span>
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">        if (width &lt; 1280 || height &lt; 860) {</span>
+<span class="fc" id="L56">            setExtendedState(MAXIMIZED_BOTH);</span>
+        }
+<span class="fc" id="L58">    }</span>
+
+    @Override
+    public void addScreen(String name, JPanel panel) {
+<span class="fc" id="L62">        root.add(panel, name);</span>
+<span class="fc" id="L63">    }</span>
+
+    @Override
+    public void show(String name) {
+<span class="fc" id="L67">        cards.show(root, name);</span>
+<span class="fc" id="L68">    }</span>
+
+    @Override
+    public void open() {
+<span class="nc" id="L72">        setVisible(true);</span>
+<span class="nc" id="L73">    }</span>
+
+    @Override
+    public void close() {
+<span class="nc" id="L77">        dispose();</span>
+<span class="nc" id="L78">    }</span>
+
+    @Override
+    public java.awt.Component component() {
+<span class="fc" id="L82">        return this;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

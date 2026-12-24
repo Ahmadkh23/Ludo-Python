@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.security</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.eduludo.security;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Properties;
+
+/**
+ * Protects the question management wizard (admin only).
+ *
+ * &lt;ul&gt;
+ *   &lt;li&gt;The admin password is stored only as a salted PBKDF2 hash ({@link PasswordHasher}).&lt;/li&gt;
+ *   &lt;li&gt;On the first visit, the admin creates the password (8 to 64 characters, SRS FR-10.2).&lt;/li&gt;
+ *   &lt;li&gt;Five wrong passwords lock the login for 60 seconds (brute-force protection).&lt;/li&gt;
+ *   &lt;li&gt;A successful login returns an {@link AdminSession} that expires after 15 minutes. The question
+ *       service checks it on every protected operation, so the protection is in the logic layer and not
+ *       only in the UI.&lt;/li&gt;
+ * &lt;/ul&gt;
+ */
+public final class AuthService {
+
+    public static final int MAX_ATTEMPTS = 5;
+<span class="fc" id="L35">    public static final Duration LOCKOUT = Duration.ofSeconds(60);</span>
+    /** SRS FR-10.3: an admin session ends after 5 minutes without any admin action. */
+<span class="fc" id="L37">    public static final Duration IDLE_TIMEOUT = Duration.ofMinutes(5);</span>
+    /** A session never lasts longer than this, even while it is in use. */
+<span class="fc" id="L39">    public static final Duration SESSION_TTL = Duration.ofMinutes(15);</span>
+    public static final int MIN_PASSWORD_LENGTH = 8;
+    /** SRS FR-10.2: at most 64 characters. */
+    public static final int MAX_PASSWORD_LENGTH = 64;
+<span class="fc" id="L43">    private final Map&lt;String, Instant&gt; lastUse = new HashMap&lt;&gt;();</span>
+
+    private final Path credentialsFile;
+    private final Clock clock;
+    private final int iterations;
+<span class="fc" id="L48">    private final Map&lt;String, Instant&gt; sessions = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L49">    private final SecureRandom random = new SecureRandom();</span>
+    private BankOwner bank;
+
+    public AuthService(Path credentialsFile) {
+<span class="nc" id="L53">        this(credentialsFile, Clock.systemUTC(), PasswordHasher.DEFAULT_ITERATIONS);</span>
+<span class="nc" id="L54">    }</span>
+
+    /** For tests: custom clock and a lower iteration count. */
+<span class="fc" id="L57">    public AuthService(Path credentialsFile, Clock clock, int iterations) {</span>
+<span class="fc" id="L58">        this.credentialsFile = credentialsFile;</span>
+<span class="fc" id="L59">        this.clock = clock;</span>
+<span class="fc" id="L60">        this.iterations = iterations;</span>
+<span class="fc" id="L61">    }</span>
+
+    /** Links the password to the data it protects (see {@link BankOwner}). */
+    public synchronized void bindTo(BankOwner bank) {
+<span class="fc" id="L65">        this.bank = bank;</span>
+<span class="fc" id="L66">    }</span>
+
+    /** True once an admin password exists. */
+    public boolean isConfigured() {
+<span class="fc" id="L70">        return Files.exists(credentialsFile);</span>
+    }
+
+    /**
+     * True when the password file is gone but the question bank still belongs to an admin: a new password may only
+     * be set after the bank is reset to the original questions.
+     */
+    public synchronized boolean isPasswordFileMissing() {
+<span class="fc bfc" id="L78" title="All 6 branches covered.">        return !isConfigured() &amp;&amp; bank != null &amp;&amp; bank.owner() != null;</span>
+    }
+
+    /** Returns null if the password is acceptable, otherwise the reason. */
+    public static String validateNewPassword(char[] password) {
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">        if (password == null || password.length &lt; MIN_PASSWORD_LENGTH) {</span>
+<span class="fc" id="L84">            return &quot;The password must have at least &quot; + MIN_PASSWORD_LENGTH + &quot; characters.&quot;;</span>
+        }
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (password.length &gt; MAX_PASSWORD_LENGTH) {</span>
+<span class="fc" id="L87">            return &quot;The password can have at most &quot; + MAX_PASSWORD_LENGTH + &quot; characters.&quot;;</span>
+        }
+<span class="fc" id="L89">        return null; // SRS FR-10.2: 8-64 characters; nothing else is required</span>
+    }
+
+    /** First-time setup. Only allowed while no admin password exists. */
+    public synchronized void createAdmin(char[] password) {
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (isConfigured()) {</span>
+<span class="fc" id="L95">            throw new SecurityException(&quot;An admin password already exists&quot;);</span>
+        }
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (isPasswordFileMissing()) {</span>
+<span class="fc" id="L98">            throw new SecurityException(&quot;The admin password file is missing, but the question bank belongs to an &quot;</span>
+                    + &quot;admin. A new password can only be set after the questions are reset to the original ones.&quot;);
+        }
+<span class="fc" id="L101">        String problem = validateNewPassword(password);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (problem != null) {</span>
+<span class="fc" id="L103">            throw new IllegalArgumentException(problem);</span>
+        }
+<span class="fc" id="L105">        String id = newId();</span>
+<span class="fc" id="L106">        Properties p = new Properties();</span>
+<span class="fc" id="L107">        p.setProperty(&quot;id&quot;, id);</span>
+<span class="fc" id="L108">        setPassword(p, password);</span>
+<span class="fc" id="L109">        save(p);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (bank != null) {</span>
+<span class="fc" id="L111">            bank.setOwner(id);</span>
+        }
+<span class="fc" id="L113">    }</span>
+
+    /**
+     * Checks the password.
+     *
+     * @throws SecurityException with a user-readable message if it is wrong or the login is locked
+     */
+    public synchronized AdminSession login(char[] password) {
+<span class="fc" id="L121">        Instant now = clock.instant();</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (!isConfigured()) {</span>
+<span class="nc" id="L123">            throw new SecurityException(&quot;No admin password has been set yet&quot;);</span>
+        }
+<span class="fc" id="L125">        Properties p = load();</span>
+        // The lockout is kept in the file, so restarting the game does not give five new attempts.
+<span class="fc" id="L127">        Instant lockedUntil = Instant.ofEpochMilli(Long.parseLong(p.getProperty(&quot;lockedUntil&quot;, &quot;0&quot;)));</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (now.isBefore(lockedUntil)) {</span>
+<span class="fc" id="L129">            long secs = Duration.between(now, lockedUntil).toSeconds() + 1;</span>
+<span class="fc" id="L130">            throw new SecurityException(&quot;Too many wrong attempts. Try again in &quot; + secs + &quot; seconds.&quot;);</span>
+        }
+<span class="fc" id="L132">        int failedAttempts = Integer.parseInt(p.getProperty(&quot;failedAttempts&quot;, &quot;0&quot;));</span>
+<span class="fc" id="L133">        byte[] salt = Base64.getDecoder().decode(p.getProperty(&quot;salt&quot;));</span>
+<span class="fc" id="L134">        byte[] hash = Base64.getDecoder().decode(p.getProperty(&quot;hash&quot;));</span>
+<span class="fc" id="L135">        int iters = Integer.parseInt(p.getProperty(&quot;iterations&quot;));</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (!PasswordHasher.verify(password, salt, iters, hash)) {</span>
+<span class="fc" id="L137">            failedAttempts++;</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">            if (failedAttempts &gt;= MAX_ATTEMPTS) {</span>
+<span class="fc" id="L139">                p.setProperty(&quot;failedAttempts&quot;, &quot;0&quot;);</span>
+<span class="fc" id="L140">                p.setProperty(&quot;lockedUntil&quot;, Long.toString(now.plus(LOCKOUT).toEpochMilli()));</span>
+<span class="fc" id="L141">                save(p);</span>
+<span class="fc" id="L142">                throw new SecurityException(&quot;Wrong password. Login is locked for &quot; + LOCKOUT.toSeconds() + &quot; seconds.&quot;);</span>
+            }
+<span class="fc" id="L144">            p.setProperty(&quot;failedAttempts&quot;, Integer.toString(failedAttempts));</span>
+<span class="fc" id="L145">            save(p);</span>
+<span class="fc" id="L146">            throw new SecurityException(&quot;Wrong password (&quot; + (MAX_ATTEMPTS - failedAttempts) + &quot; attempts left).&quot;);</span>
+        }
+<span class="fc" id="L148">        requireSameOwner(p);</span>
+<span class="fc bfc" id="L149" title="All 4 branches covered.">        if (failedAttempts != 0 || p.getProperty(&quot;lockedUntil&quot;) != null) {</span>
+<span class="fc" id="L150">            p.remove(&quot;failedAttempts&quot;);</span>
+<span class="fc" id="L151">            p.remove(&quot;lockedUntil&quot;);</span>
+<span class="fc" id="L152">            save(p);</span>
+        }
+<span class="fc" id="L154">        byte[] tokenBytes = new byte[24];</span>
+<span class="fc" id="L155">        random.nextBytes(tokenBytes);</span>
+<span class="fc" id="L156">        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);</span>
+<span class="fc" id="L157">        Instant expires = now.plus(SESSION_TTL);</span>
+<span class="fc" id="L158">        sessions.put(token, expires);</span>
+<span class="fc" id="L159">        lastUse.put(token, now);</span>
+<span class="fc" id="L160">        return new AdminSession(token, expires);</span>
+    }
+
+    public synchronized boolean isValid(AdminSession session) {
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (session == null) {</span>
+<span class="fc" id="L165">            return false;</span>
+        }
+<span class="fc" id="L167">        Instant expires = sessions.get(session.token());</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (expires == null) {</span>
+<span class="fc" id="L169">            return false;</span>
+        }
+<span class="fc" id="L171">        Instant now = clock.instant();</span>
+<span class="fc" id="L172">        Instant used = lastUse.getOrDefault(session.token(), now);</span>
+<span class="fc bfc" id="L173" title="All 4 branches covered.">        if (!now.isBefore(expires) || !now.isBefore(used.plus(IDLE_TIMEOUT))) {</span>
+<span class="fc" id="L174">            sessions.remove(session.token());</span>
+<span class="fc" id="L175">            lastUse.remove(session.token());</span>
+<span class="fc" id="L176">            return false;</span>
+        }
+<span class="fc" id="L178">        lastUse.put(session.token(), now); // every admin action keeps the session alive</span>
+<span class="fc" id="L179">        return true;</span>
+    }
+
+    /**
+     * True if the session has ended (logged out, idle for {@link #IDLE_TIMEOUT}, or past its hard limit).
+     * Unlike {@link #isValid} this check does not count as activity, so a screen timer can call it.
+     */
+    public synchronized boolean hasExpired(AdminSession session) {
+<span class="pc bpc" id="L187" title="1 of 4 branches missed.">        if (session == null || !sessions.containsKey(session.token())) {</span>
+<span class="fc" id="L188">            return true;</span>
+        }
+<span class="fc" id="L190">        Instant now = clock.instant();</span>
+<span class="fc" id="L191">        Instant used = lastUse.getOrDefault(session.token(), now);</span>
+<span class="pc bpc" id="L192" title="1 of 4 branches missed.">        return !now.isBefore(sessions.get(session.token())) || !now.isBefore(used.plus(IDLE_TIMEOUT));</span>
+    }
+
+    /** @throws SecurityException if the session is missing, expired or logged out */
+    public void requireValid(AdminSession session) {
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        if (!isValid(session)) {</span>
+<span class="fc" id="L198">            throw new SecurityException(&quot;Admin login required (the session is missing or expired)&quot;);</span>
+        }
+<span class="fc" id="L200">    }</span>
+
+    public synchronized void logout(AdminSession session) {
+<span class="pc bpc" id="L203" title="1 of 2 branches missed.">        if (session != null) {</span>
+<span class="fc" id="L204">            sessions.remove(session.token());</span>
+<span class="fc" id="L205">            lastUse.remove(session.token());</span>
+        }
+<span class="fc" id="L207">    }</span>
+
+    /** Changes the admin password. Needs a valid session and the current password. */
+    public synchronized void changePassword(AdminSession session, char[] currentPassword, char[] newPassword) {
+<span class="fc" id="L211">        requireValid(session);</span>
+<span class="fc" id="L212">        Properties p = load();</span>
+<span class="fc" id="L213">        Instant lockedUntil = Instant.ofEpochMilli(Long.parseLong(p.getProperty(&quot;lockedUntil&quot;, &quot;0&quot;)));</span>
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">        if (clock.instant().isBefore(lockedUntil)) {</span>
+<span class="nc" id="L215">            logout(session);</span>
+<span class="nc" id="L216">            throw new SecurityException(&quot;Too many wrong attempts. Try again in &quot;</span>
+<span class="nc" id="L217">                    + (Duration.between(clock.instant(), lockedUntil).toSeconds() + 1) + &quot; seconds.&quot;);</span>
+        }
+<span class="fc" id="L219">        byte[] salt = Base64.getDecoder().decode(p.getProperty(&quot;salt&quot;));</span>
+<span class="fc" id="L220">        byte[] hash = Base64.getDecoder().decode(p.getProperty(&quot;hash&quot;));</span>
+<span class="fc" id="L221">        int iters = Integer.parseInt(p.getProperty(&quot;iterations&quot;));</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (!PasswordHasher.verify(currentPassword, salt, iters, hash)) {</span>
+            // A wrong current password counts toward the same lockout as a wrong login (SRS FR-10.1).
+<span class="fc" id="L224">            int failedAttempts = Integer.parseInt(p.getProperty(&quot;failedAttempts&quot;, &quot;0&quot;)) + 1;</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">            if (failedAttempts &gt;= MAX_ATTEMPTS) {</span>
+<span class="fc" id="L226">                p.setProperty(&quot;failedAttempts&quot;, &quot;0&quot;);</span>
+<span class="fc" id="L227">                p.setProperty(&quot;lockedUntil&quot;, Long.toString(clock.instant().plus(LOCKOUT).toEpochMilli()));</span>
+<span class="fc" id="L228">                save(p);</span>
+<span class="fc" id="L229">                logout(session);</span>
+<span class="fc" id="L230">                throw new SecurityException(&quot;The current password is wrong. You were logged out and login is locked for &quot;</span>
+<span class="fc" id="L231">                        + LOCKOUT.toSeconds() + &quot; seconds.&quot;);</span>
+            }
+<span class="fc" id="L233">            p.setProperty(&quot;failedAttempts&quot;, Integer.toString(failedAttempts));</span>
+<span class="fc" id="L234">            save(p);</span>
+<span class="fc" id="L235">            throw new SecurityException(&quot;The current password is wrong (&quot; + (MAX_ATTEMPTS - failedAttempts) + &quot; attempts left).&quot;);</span>
+        }
+<span class="fc" id="L237">        String problem = validateNewPassword(newPassword);</span>
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">        if (problem != null) {</span>
+<span class="nc" id="L239">            throw new IllegalArgumentException(problem);</span>
+        }
+<span class="fc" id="L241">        setPassword(p, newPassword);</span>
+<span class="fc" id="L242">        p.remove(&quot;failedAttempts&quot;);</span>
+<span class="fc" id="L243">        p.remove(&quot;lockedUntil&quot;);</span>
+<span class="fc" id="L244">        save(p);</span>
+<span class="fc" id="L245">    }</span>
+
+    /**
+     * The password file must belong to this question bank. A bank without an owner (made before owners were
+     * recorded) is linked to the admin at the first login.
+     */
+    private void requireSameOwner(Properties p) {
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (bank == null) {</span>
+<span class="fc" id="L253">            return;</span>
+        }
+<span class="fc" id="L255">        String owner = bank.owner();</span>
+<span class="fc" id="L256">        String id = p.getProperty(&quot;id&quot;);</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        if (owner == null) {</span>
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">            if (id == null) {</span>
+<span class="nc" id="L259">                id = newId();</span>
+<span class="nc" id="L260">                p.setProperty(&quot;id&quot;, id);</span>
+<span class="nc" id="L261">                save(p);</span>
+            }
+<span class="fc" id="L263">            bank.setOwner(id);</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        } else if (!owner.equals(id)) {</span>
+<span class="fc" id="L265">            throw new SecurityException(&quot;This admin password file does not belong to this question bank&quot;);</span>
+        }
+<span class="fc" id="L267">    }</span>
+
+    private String newId() {
+<span class="fc" id="L270">        byte[] bytes = new byte[16];</span>
+<span class="fc" id="L271">        random.nextBytes(bytes);</span>
+<span class="fc" id="L272">        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);</span>
+    }
+
+    private void setPassword(Properties p, char[] password) {
+<span class="fc" id="L276">        byte[] salt = PasswordHasher.newSalt();</span>
+<span class="fc" id="L277">        byte[] hash = PasswordHasher.hash(password, salt, iterations);</span>
+<span class="fc" id="L278">        p.setProperty(&quot;algorithm&quot;, &quot;PBKDF2WithHmacSHA256&quot;);</span>
+<span class="fc" id="L279">        p.setProperty(&quot;iterations&quot;, Integer.toString(iterations));</span>
+<span class="fc" id="L280">        p.setProperty(&quot;salt&quot;, Base64.getEncoder().encodeToString(salt));</span>
+<span class="fc" id="L281">        p.setProperty(&quot;hash&quot;, Base64.getEncoder().encodeToString(hash));</span>
+<span class="fc" id="L282">        Arrays.fill(hash, (byte) 0);</span>
+<span class="fc" id="L283">    }</span>
+
+    private void save(Properties p) {
+        try {
+<span class="fc" id="L287">            Files.createDirectories(credentialsFile.toAbsolutePath().getParent());</span>
+<span class="fc" id="L288">            Path tmp = credentialsFile.resolveSibling(credentialsFile.getFileName() + &quot;.tmp&quot;);</span>
+<span class="fc" id="L289">            try (OutputStream out = Files.newOutputStream(tmp)) {</span>
+<span class="fc" id="L290">                p.store(out, &quot;EduLudo admin credentials - salted PBKDF2 hash, never the plain password&quot;);</span>
+            }
+<span class="fc" id="L292">            Files.move(tmp, credentialsFile, StandardCopyOption.REPLACE_EXISTING);</span>
+<span class="nc" id="L293">        } catch (IOException e) {</span>
+<span class="nc" id="L294">            throw new UncheckedIOException(&quot;Could not save admin credentials&quot;, e);</span>
+<span class="fc" id="L295">        }</span>
+<span class="fc" id="L296">    }</span>
+
+    private Properties load() {
+<span class="fc" id="L299">        Properties p = new Properties();</span>
+<span class="fc" id="L300">        try (InputStream in = Files.newInputStream(credentialsFile)) {</span>
+<span class="fc" id="L301">            p.load(in);</span>
+<span class="nc" id="L302">        } catch (IOException e) {</span>
+<span class="nc" id="L303">            throw new UncheckedIOException(&quot;Could not read admin credentials&quot;, e);</span>
+<span class="fc" id="L304">        }</span>
+<span class="pc bpc" id="L305" title="3 of 6 branches missed.">        if (p.getProperty(&quot;salt&quot;) == null || p.getProperty(&quot;hash&quot;) == null || p.getProperty(&quot;iterations&quot;) == null) {</span>
+<span class="nc" id="L306">            throw new SecurityException(&quot;The admin credentials file is damaged&quot;);</span>
+        }
+<span class="fc" id="L308">        return p;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

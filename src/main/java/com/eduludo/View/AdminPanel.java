@@ -36,6 +36,12 @@ public final class AdminPanel extends JPanel {
 
         void delete(Question q);
 
+        /** Takes back the last add, edit or delete. */
+        void undo();
+
+        /** Carries out again the change that was undone last. */
+        void redo();
+
         void changePassword();
 
         void logout();
@@ -61,6 +67,11 @@ public final class AdminPanel extends JPanel {
     private final JLabel status = Theme.label(" ", Theme.BODY, Theme.MUTED);
     private final JTextField search = new JTextField(18);
     private final JComboBox<String> levelFilter = new JComboBox<>(new String[] {"All levels", "Easy", "Medium", "Hard"});
+    /** SRS FR-10.6: filter by topic. */
+    private final JComboBox<String> topicFilter = new JComboBox<>(new String[] {ALL_TOPICS});
+    private static final String ALL_TOPICS = "All topics";
+    private final RoundButton undo = RoundButton.secondary("Undo");
+    private final RoundButton redo = RoundButton.secondary("Redo");
     private transient Actions actions;
 
     public AdminPanel() {
@@ -78,6 +89,7 @@ public final class AdminPanel extends JPanel {
         filters.add(Theme.label("Search:", Theme.BODY, Theme.MUTED));
         filters.add(search);
         filters.add(levelFilter);
+        filters.add(topicFilter);
         top.add(filters, BorderLayout.EAST);
         add(top, BorderLayout.NORTH);
 
@@ -109,6 +121,7 @@ public final class AdminPanel extends JPanel {
             }
         });
         JScrollPane scroll = new JScrollPane(table);
+        scroll.setColumnHeaderView(table.getTableHeader()); // also before the window is shown (screenshots)
         scroll.setBackground(Theme.PANEL);
         scroll.getViewport().setBackground(Theme.PANEL);
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
@@ -132,6 +145,9 @@ public final class AdminPanel extends JPanel {
         };
         search.getDocument().addDocumentListener(dl);
         levelFilter.addActionListener(e -> applyFilter());
+        levelFilter.setName("levelFilter");
+        topicFilter.setName("topicFilter");
+        topicFilter.addActionListener(e -> applyFilter());
         search.setBackground(Theme.PANEL);
         search.setForeground(Theme.TEXT);
         search.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),
@@ -166,6 +182,37 @@ public final class AdminPanel extends JPanel {
         });
         password.addActionListener(e -> actions.changePassword());
         logout.addActionListener(e -> actions.logout());
+        undo.setIcon(Theme.assetIcon("undo", 20, Theme.TEXT));
+        redo.setIcon(mirrored(Theme.assetIcon("undo", 20, Theme.TEXT)));
+        undo.addActionListener(e -> actions.undo());
+        redo.addActionListener(e -> actions.redo());
+        setUndoRedo(null, null);
+        // Ctrl+Z / Ctrl+Y, as in every editor.
+        javax.swing.InputMap keys = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        keys.put(javax.swing.KeyStroke.getKeyStroke("control Z"), "undo");
+        keys.put(javax.swing.KeyStroke.getKeyStroke("control Y"), "redo");
+        getActionMap().put("undo", new javax.swing.AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (undo.isEnabled() && actions != null) {
+                    actions.undo();
+                }
+            }
+        });
+        getActionMap().put("redo", new javax.swing.AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (redo.isEnabled() && actions != null) {
+                    actions.redo();
+                }
+            }
+        });
+        buttons.add(undo);
+        buttons.add(redo);
         buttons.add(add);
         buttons.add(edit);
         buttons.add(delete);
@@ -183,6 +230,28 @@ public final class AdminPanel extends JPanel {
         g.dispose();
     }
 
+    /**
+     * Updates the Undo and Redo buttons.
+     *
+     * @param undoWhat what Undo would take back (for example "edit question #12"), or null if nothing
+     * @param redoWhat what Redo would carry out again, or null if nothing
+     */
+    public void setUndoRedo(String undoWhat, String redoWhat) {
+        undo.setEnabled(undoWhat != null);
+        redo.setEnabled(redoWhat != null);
+        undo.setToolTipText(undoWhat == null ? "Nothing to undo" : "Undo " + undoWhat + " (Ctrl+Z)");
+        redo.setToolTipText(redoWhat == null ? "Nothing to redo" : "Redo " + redoWhat + " (Ctrl+Y)");
+    }
+
+    private static javax.swing.ImageIcon mirrored(javax.swing.ImageIcon icon) {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(icon.getIconWidth(), icon.getIconHeight(),
+                java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.drawImage(icon.getImage(), icon.getIconWidth(), 0, -icon.getIconWidth(), icon.getIconHeight(), null);
+        g.dispose();
+        return new javax.swing.ImageIcon(img);
+    }
+
     public void setActions(Actions actions) {
         this.actions = actions;
     }
@@ -190,6 +259,15 @@ public final class AdminPanel extends JPanel {
     public void setQuestions(List<Question> questions) {
         model.rows = new ArrayList<>(questions);
         model.fireTableDataChanged();
+        Object topic = topicFilter.getSelectedItem();
+        topicFilter.removeAllItems();
+        topicFilter.addItem(ALL_TOPICS);
+        questions.stream().map(Question::topic).filter(t -> !t.isEmpty()).distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER).forEach(topicFilter::addItem);
+        topicFilter.setSelectedItem(topic != null ? topic : ALL_TOPICS);
+        if (topicFilter.getSelectedIndex() < 0) {
+            topicFilter.setSelectedIndex(0);
+        }
         long easy = questions.stream().filter(q -> q.level() == QuestionLevel.EASY).count();
         long medium = questions.stream().filter(q -> q.level() == QuestionLevel.MEDIUM).count();
         long hard = questions.stream().filter(q -> q.level() == QuestionLevel.HARD).count();
@@ -216,6 +294,10 @@ public final class AdminPanel extends JPanel {
         if (lvl > 0) {
             String name = QuestionLevel.values()[lvl - 1].displayName();
             filters.add(RowFilter.regexFilter("^" + Pattern.quote(name) + "$", 1));
+        }
+        Object topic = topicFilter.getSelectedItem();
+        if (topic != null && !ALL_TOPICS.equals(topic)) {
+            filters.add(RowFilter.regexFilter("^" + Pattern.quote(topic.toString()) + "$", 2));
         }
         sorter.setRowFilter(filters.isEmpty() ? null : RowFilter.andFilter(filters));
     }

@@ -18,7 +18,8 @@ import java.util.Set;
  *       (Green top-right, Yellow bottom-right, Blue bottom-left), so the board is fair for everyone.</li>
  *   <li>START (#): EASY uses the classic start square on the loop. MEDIUM/HARD put it on the outermost ring,
  *       in the corner next to the player's castle.</li>
- *   <li>ARROWS: the last square of a player's lap on each track. From there the path continues onto the next
+ *   <li>ARROWS: the last square of a player's lap on each track; a colour's arrows form a diagonal, as in the
+ *       pictures of the assignment. From there the path continues onto the next
  *       inner track (ring to ring, ring to loop, loop to home path).</li>
  *   <li>SAFE, QUESTION and SURPRISE squares are placed at random on the shared tracks at the start of every game.</li>
  * </ul>
@@ -38,6 +39,55 @@ public final class BoardFactory {
         return board;
     }
 
+    /**
+     * Rebuilds the board of a saved game: the fixed layout plus the random squares it had.
+     *
+     * @throws IllegalArgumentException if a saved square is not a free square of the shared tracks
+     */
+    public static Board restore(Difficulty difficulty, List<GameSnapshot.SpecialSquare> specialSquares) {
+        Board board = createLayout(difficulty);
+        requireLevelCounts(difficulty, specialSquares);
+        for (GameSnapshot.SpecialSquare s : specialSquares) {
+            Square square = board.square(new Cell(s.row(), s.col()));
+            if (square == null || square.type() != SquareType.REGULAR || !board.trackCells().contains(square.cell())) {
+                throw new IllegalArgumentException("The saved board has a special square in an invalid place: "
+                        + s.row() + "," + s.col());
+            }
+            switch (s.type()) {
+                case SAFE -> square.makeSafe();
+                case QUESTION -> square.makeQuestion(s.level());
+                default -> square.makeSurprise();
+            }
+        }
+        return board;
+    }
+
+    /** Every level has a fixed number of each random square (B11); a save file with other numbers was edited. */
+    private static void requireLevelCounts(Difficulty difficulty, List<GameSnapshot.SpecialSquare> squares) {
+        int safe = 0;
+        int surprise = 0;
+        java.util.Map<QuestionLevel, Integer> questions = new java.util.EnumMap<>(QuestionLevel.class);
+        java.util.Set<Cell> cells = new java.util.HashSet<>();
+        for (GameSnapshot.SpecialSquare s : squares) {
+            if (!cells.add(new Cell(s.row(), s.col()))) {
+                throw new IllegalArgumentException("The saved board has two special squares on " + s.row() + "," + s.col());
+            }
+            switch (s.type()) {
+                case SAFE -> safe++;
+                case QUESTION -> questions.merge(s.level(), 1, Integer::sum);
+                default -> surprise++;
+            }
+        }
+        boolean questionsOk = true;
+        for (QuestionLevel level : QuestionLevel.values()) {
+            questionsOk &= questions.getOrDefault(level, 0) == difficulty.questionsPerLevel();
+        }
+        if (safe != difficulty.safeSquares() || surprise != difficulty.surpriseSquares() || !questionsOk) {
+            throw new IllegalArgumentException("The saved board does not have the special squares of the "
+                    + difficulty.displayName() + " level");
+        }
+    }
+
     /** Builds only the fixed layout (tracks, START, ARROW and HOME squares) with no random squares. */
     public static Board createLayout(Difficulty difficulty) {
         int n = difficulty.gridSize();
@@ -51,17 +101,17 @@ public final class BoardFactory {
         for (int k = 0; k < rings; k++) {
             List<Cell> ring = perimeter(k, n);
             trackCells.addAll(ring);
-            if (k < rings - 1) {
-                // Full lap of an outer ring; it ends next to the corner where the next ring starts.
-                redPath.addAll(ring);
-                redArrows.add(ring.get(ring.size() - 1));
-            } else {
-                // Innermost ring: walk until the square next to the loop entry.
-                Cell arrow = new Cell(k + 7, k);
-                int idx = ring.indexOf(arrow);
-                redPath.addAll(ring.subList(0, idx + 1));
-                redArrows.add(arrow);
+            // The outermost ring is entered at its corner (#), an inner ring beside the arrow of the ring around it.
+            int entry = k == 0 ? 0 : ring.indexOf(new Cell(k + 6, k));
+            // The arrows of all tracks lie on one diagonal next to the castle (picture on page 2 of the assignment).
+            Cell arrow = new Cell(k + 7, k);
+            for (int i = entry; ; i = (i + 1) % ring.size()) {
+                redPath.add(ring.get(i));
+                if (ring.get(i).equals(arrow)) {
+                    break;
+                }
             }
+            redArrows.add(arrow);
         }
 
         List<Cell> loop = LOOP.stream().map(c -> c.shift(rings)).toList();

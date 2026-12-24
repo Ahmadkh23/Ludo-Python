@@ -496,13 +496,13 @@
   {
     "id": 39,
     "level": "HARD",
-    "topic": "Microservices architecture",
-    "text": "An application has independently changing business capabilities. Which trade-off best describes organizing them as microservices?",
+    "topic": "Repository architecture",
+    "text": "In a repository architecture, all components share one central data store. Which benefit and cost fit this pattern?",
     "options": [
-      "All services share one database so data stays consistent; this simplifies deployment but limits the choice of programming language.",
-      "Each class becomes its own service; this improves cohesion but increases the build time of the single deployable.",
-      "Each capability is deployed as its own service; this allows separate releases but makes monitoring and data consistency harder.",
-      "All services are released together as one version; this keeps interfaces aligned but requires a service registry."
+      "Each component keeps its own copy of the data; this avoids a single point of failure but makes the copies drift apart.",
+      "Components exchange all data through messages only; this removes the shared store but makes every component depend on the others.",
+      "Components need not send data to each other, as the repository holds it all; but it is a single point of failure and its data model is hard to change.",
+      "The repository runs the business rules of every component; this keeps each component small and simple, but makes the repository the only place where tests can be run."
     ],
     "correct": 2
   },
@@ -522,13 +522,13 @@
   {
     "id": 41,
     "level": "HARD",
-    "topic": "Hexagonal architecture",
-    "text": "A system must run with a real database, an in-memory test store, and different interfaces. What is the main benefit and cost of ports-and-adapters architecture?",
+    "topic": "Client-server architecture",
+    "text": "A system is organised as a set of services offered by servers and used by clients over a network. Which benefit and cost fit the client-server pattern?",
     "options": [
-      "The core uses the outside only through ports and adapters; this allows testing without real infrastructure but adds interfaces.",
-      "The core calls database and UI libraries directly through shared utility classes; this reduces boilerplate but makes tests slower.",
-      "Adapters hold the business rules so the core stays small; this simplifies the domain but repeats logic in every adapter.",
-      "Ports are network endpoints for remote services; this enables distribution but means the application must run online."
+      "Servers can be distributed and added without changing the clients, but each service can fail on its own and the network adds delays.",
+      "Clients and servers must always run on the same computer, which makes testing easy but limits scaling.",
+      "Every client keeps a full copy of all the services, which removes the network traffic between them but makes updating the services almost impossible.",
+      "Servers call the clients to ask what to do next, which keeps the servers simple but couples them to every client."
     ],
     "correct": 0
   },
@@ -544,5 +544,447 @@
       "The whole pipeline runs on a single thread; this makes ordering predictable but prevents stages from being reused."
     ],
     "correct": 1
+  },
+  {
+    "id": 43,
+    "level": "EASY",
+    "topic": "Waterfall model",
+    "text": "What is the main characteristic of the waterfall process model?",
+    "options": [
+      "Requirements, design, implementation and testing are repeated in short iterations of two to four weeks, each ending with a demo.",
+      "Each phase is finished and signed off before the next one starts, so a late change of requirements is expensive.",
+      "Development starts with the code, and the requirements and design documents are written only after the system is delivered.",
+      "The customer works next to the developers every day and decides the order of the work."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 44,
+    "level": "EASY",
+    "topic": "Agile Manifesto",
+    "text": "Two days before the sprint ends, a team can either finish the save-game screen so it runs, or write a 30-page design document for it. Which choice follows a value of the Agile Manifesto?",
+    "options": [
+      "Write the design document first, because the next team will need it to maintain the screen",
+      "Do half of each, so that some working software and some documentation are ready",
+      "Finish the working screen: working software over comprehensive documentation",
+      "Write the document, because a full plan makes responding to change easier later"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 45,
+    "level": "MEDIUM",
+    "topic": "Scrum",
+    "text": "In Scrum, who is accountable for ordering the Product Backlog?",
+    "options": [
+      "The Product Owner",
+      "The Scrum Master",
+      "The Developers, by voting at the Sprint Planning",
+      "The stakeholders who pay for the product"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 46,
+    "level": "MEDIUM",
+    "topic": "Spiral model",
+    "text": "What distinguishes Boehm's spiral model from the other classic process models?",
+    "options": [
+      "It removes the requirements phase, because the requirements are discovered while the code is written.",
+      "It delivers the whole system in one single release at the end of the project, after one long test phase.",
+      "It replaces all reviews with automated tests that are run at the end of every loop of the spiral.",
+      "Each loop includes a risk analysis, and the main risks are resolved before the next part is built."
+    ],
+    "correct": 3
+  },
+  {
+    "id": 47,
+    "level": "MEDIUM",
+    "topic": "Kanban",
+    "text": "A Kanban team limits its \"In testing\" column to 3 items. What is the main purpose of this work-in-progress (WIP) limit?",
+    "options": [
+      "To make the testers work faster by giving each of them a personal target of three finished items per day.",
+      "To make the bottleneck visible: when the column is full, people stop starting new work and help finish the items there.",
+      "To fix the length of every iteration to three days, so that the team can plan a release at the end of each one.",
+      "To make sure that exactly three items are released every week, which gives the customer a predictable plan."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 48,
+    "level": "HARD",
+    "topic": "Choosing a process",
+    "text": "A team builds the control software of a medical device. The requirements are stable and well understood, and a regulator must approve the documents of every phase. Which process fits best?",
+    "options": [
+      "Pure Scrum with no written documents, because working software is the only evidence that the regulator will accept.",
+      "Code-and-fix, because the requirements are already known and stable, so the team can start coding on the first day.",
+      "A plan-driven process such as the V-model, because each phase produces documents that can be reviewed and approved.",
+      "Kanban without phases, because a work-in-progress limit gives the regulator the same control as a phase approval."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 49,
+    "level": "HARD",
+    "topic": "Definition of Done",
+    "text": "At the end of a Sprint one Product Backlog item does not meet the Definition of Done. What does the Scrum Guide say should happen to it?",
+    "options": [
+      "It is shown at the Sprint Review as done, and the remaining work is finished early in the next Sprint.",
+      "The Scrum Master marks it as done, so that the Sprint Goal is met and the velocity stays the same.",
+      "The Sprint is extended by a few days until the item meets the Definition of Done and can be released.",
+      "It is not presented as done; it goes back to the Product Backlog for future consideration."
+    ],
+    "correct": 3
+  },
+  {
+    "id": 50,
+    "level": "EASY",
+    "topic": "Non-functional requirements",
+    "text": "\"The main menu shall appear within 5 seconds after the game is started.\" What kind of requirement is this?",
+    "options": [
+      "A non-functional (performance) requirement",
+      "A functional requirement",
+      "A domain requirement about the rules of Ludo",
+      "A design constraint about the programming language"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 51,
+    "level": "EASY",
+    "topic": "User stories",
+    "text": "Which sentence follows the usual user-story template?",
+    "options": [
+      "The system shall store every finished game in the history.csv file.",
+      "As a player, I want to resume a saved game so that I can finish it later.",
+      "The GameController calls GameSnapshot.restore() when the Resume button is pressed.",
+      "History must be fast, simple and easy to use for every player of the game."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 52,
+    "level": "MEDIUM",
+    "topic": "Requirements validation",
+    "text": "Which activity checks that the documented requirements describe what the customer really needs?",
+    "options": [
+      "Unit testing of the finished classes, after all of the code has been written",
+      "Measuring the code coverage of the test suite at the end of the project",
+      "Requirements validation, e.g. an SRS review with the customer or a prototype",
+      "Refactoring the code before the release, so it follows the design"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 53,
+    "level": "MEDIUM",
+    "topic": "Verifiable requirements",
+    "text": "A requirement says: \"The game should be fast.\" What is the main problem, and how should it be fixed?",
+    "options": [
+      "It is too technical; the word \"fast\" should be replaced by the name of the Java class that draws the board.",
+      "It is not verifiable; it needs a measurable value, e.g. \"the board appears within 2 seconds on the reference PC\".",
+      "It is a functional requirement, so it should be moved from the SRS to the design document of the game engine.",
+      "It has no problem; during system testing the testers can decide for themselves what \"fast\" means for each screen."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 54,
+    "level": "MEDIUM",
+    "topic": "Requirements elicitation",
+    "text": "Teachers find it hard to explain how they choose quiz questions during a lesson. Which elicitation technique helps most to discover this hidden (tacit) knowledge?",
+    "options": [
+      "Sending a long questionnaire to all the teachers by e-mail",
+      "Reading the code and the help pages of an older quiz program",
+      "Asking the developers to guess how the teachers choose",
+      "Observing teachers in real lessons (ethnography)"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 55,
+    "level": "HARD",
+    "topic": "MoSCoW prioritisation",
+    "text": "Only 3 of 4 requirements fit in the release. The customer marked R1 Must, R2 Should, R3 Could and R4 Won't. A developer finished R4 first because it was easy, and R3 was not done. In MoSCoW terms, what went wrong?",
+    "options": [
+      "Nothing: once the Must haves are planned, any requirement may be done, including the Won't haves",
+      "R2 should have been dropped instead, because Should haves are cut before Could haves",
+      "R4 was agreed to be out of scope for this release (Won't have this time), so time went to work nobody planned",
+      "R4 should have been done first, because the easiest requirements are always done first"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 56,
+    "level": "HARD",
+    "topic": "Requirements traceability",
+    "text": "Why does a team keep a traceability matrix that links each requirement to its design elements and tests?",
+    "options": [
+      "To find every design part and every test that must change when a requirement changes (impact analysis).",
+      "So that the code compiles faster, because the compiler can skip the classes that no requirement uses.",
+      "Because a complete matrix replaces the need to write and run tests for each requirement.",
+      "So that the requirements can be written after the code, by copying the class names into the SRS."
+    ],
+    "correct": 0
+  },
+  {
+    "id": 57,
+    "level": "EASY",
+    "topic": "Software reviews",
+    "text": "What is the main purpose of a code review?",
+    "options": [
+      "To grade the author's performance for the yearly evaluation",
+      "To find defects and points to improve early, before testing or the users",
+      "To replace all testing, so that no unit or system test cases need to be written",
+      "To approve the release date of the product with the managers"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 58,
+    "level": "EASY",
+    "topic": "Walkthrough",
+    "text": "In which type of review does the author lead the participants through the document or code and explain it?",
+    "options": [
+      "A walkthrough",
+      "A formal audit by an external body",
+      "A load test",
+      "A regression test run"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 59,
+    "level": "MEDIUM",
+    "topic": "Inspection roles",
+    "text": "In a formal (Fagan) inspection, who plans the inspection, leads the meeting and makes sure the process is followed?",
+    "options": [
+      "The author of the code",
+      "The project's customer",
+      "The newest member of the team",
+      "The moderator"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 60,
+    "level": "MEDIUM",
+    "topic": "Reviews and testing",
+    "text": "Why can inspections find some defects that testing finds late or not at all?",
+    "options": [
+      "Because inspections run the program many times faster than the automated tests do, so more inputs are tried.",
+      "Because inspections need no people, so they can be repeated every night by the build server at no cost.",
+      "Because they can check requirements and designs before any code runs, and one defect cannot hide another one.",
+      "Because inspections prove that the program has no defects, while a test can only show that defects exist."
+    ],
+    "correct": 2
+  },
+  {
+    "id": 61,
+    "level": "HARD",
+    "topic": "Inspection process",
+    "text": "What happens in the individual preparation stage of a formal inspection?",
+    "options": [
+      "The author fixes all the defects that were found in the meeting and sends the new version to the moderator.",
+      "Each inspector studies the material alone before the meeting, usually with a checklist, and notes possible defects.",
+      "The team runs the unit tests on the code and records the statement and branch coverage for the meeting.",
+      "The moderator sends the code to the customer, who approves it before the inspection meeting may start."
+    ],
+    "correct": 1
+  },
+  {
+    "id": 62,
+    "level": "HARD",
+    "topic": "Review rate",
+    "text": "A team reviewed 2,000 lines of code in one hour and found no defects. What is the most reasonable conclusion?",
+    "options": [
+      "The code is very likely defect-free, because 2,000 lines were checked and nothing was found.",
+      "The reviewers were experts, so the result can be trusted even at that speed.",
+      "The team can skip unit testing for this code and test it only at system level.",
+      "The review was far too fast to be effective, so the result says little about the code."
+    ],
+    "correct": 3
+  },
+  {
+    "id": 63,
+    "level": "EASY",
+    "topic": "Black-box testing",
+    "text": "A tester gets only the SRS rule \"a roll of 6 lets a token leave its castle\" and no access to the source code. She writes tests with rolls 1 to 6. What kind of testing is this?",
+    "options": [
+      "Black-box testing: the tests come from the specification of the behaviour",
+      "White-box testing: the tests come from the branches and conditions of the code",
+      "Statement coverage testing: the tests execute every statement",
+      "Regression testing of faults found in earlier versions of the code"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 64,
+    "level": "EASY",
+    "topic": "Unit testing",
+    "text": "A JUnit test creates one NormalDice object with a fixed seed and checks that every roll is between 1 and 6. The board, the window and the database are not used. Which test level is this?",
+    "options": [
+      "A system test of the whole installed game, run on the reference computer",
+      "A unit test: one small unit is checked in isolation from the rest",
+      "An integration test of several modules that call each other through interfaces",
+      "An acceptance test against the users' criteria before release"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 65,
+    "level": "MEDIUM",
+    "topic": "Equivalence partitioning",
+    "text": "A player name must have 1 to 20 characters. Which set of name lengths covers each equivalence class exactly once?",
+    "options": [
+      "1 and 20",
+      "10, 11 and 12",
+      "0, 10 and 25",
+      "0 and 21"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 66,
+    "level": "MEDIUM",
+    "topic": "Boundary value analysis",
+    "text": "For the same rule (1 to 20 characters), which name lengths does two-value boundary value analysis test?",
+    "options": [
+      "1, 10 and 20",
+      "0, 1, 20 and 21",
+      "1, 2, 19 and 20",
+      "-1, 0, 21 and 100"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 67,
+    "level": "MEDIUM",
+    "topic": "Statement and branch coverage",
+    "text": "The code is: if (x > 0) { y = 1; }  One test runs it with x = 5. Which coverage does this single test give?",
+    "options": [
+      "100% statement coverage and 50% branch coverage",
+      "50% statement coverage and 100% branch coverage",
+      "100% statement coverage and 100% branch coverage",
+      "0% statement coverage"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 68,
+    "level": "HARD",
+    "topic": "Integration testing",
+    "text": "The team tests GameController top-down, but QuestionService and the SQLite repository below it are not written yet. What does the test use in their place, and what would bottom-up integration need instead?",
+    "options": [
+      "Drivers in place of the missing services now; bottom-up integration would need stubs instead",
+      "A copy of another project's database now; bottom-up integration would need nothing extra",
+      "Stubs that return fixed questions in place of the missing services; bottom-up would need drivers",
+      "Nothing until every module is written; then one big-bang test of the whole game is run"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 69,
+    "level": "HARD",
+    "topic": "Cyclomatic complexity",
+    "text": "A method contains exactly two separate if statements without else, one after the other, and no loops. What is its cyclomatic complexity V(G)?",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "correct": 2
+  },
+  {
+    "id": 70,
+    "level": "EASY",
+    "topic": "Corrective maintenance",
+    "text": "Players report that the game crashes when a saved game is resumed. Fixing this is which type of maintenance?",
+    "options": [
+      "Corrective maintenance",
+      "Adaptive maintenance",
+      "Perfective maintenance",
+      "Preventive maintenance"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 71,
+    "level": "EASY",
+    "topic": "Refactoring",
+    "text": "A developer splits a 200-line method of the game engine into five small methods with clear names. All JUnit tests still pass and the game plays exactly as before. What did the developer do?",
+    "options": [
+      "Added a new feature that the users asked for in the last release",
+      "Refactoring: the structure changed, the external behaviour did not",
+      "Ported the program to another language with the same behaviour",
+      "Corrective maintenance of a fault that was reported after delivery"
+    ],
+    "correct": 1
+  },
+  {
+    "id": 72,
+    "level": "MEDIUM",
+    "topic": "Adaptive maintenance",
+    "text": "The game must keep working on a new Java version and a new Windows release, with no new features. Which type of maintenance is this?",
+    "options": [
+      "Corrective",
+      "Perfective",
+      "Emergency",
+      "Adaptive"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 73,
+    "level": "MEDIUM",
+    "topic": "Perfective maintenance",
+    "text": "After the release, users ask for a statistics screen and faster loading of the history. Doing this is mainly which type of maintenance?",
+    "options": [
+      "Perfective",
+      "Corrective",
+      "Adaptive",
+      "Preventive"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 74,
+    "level": "MEDIUM",
+    "topic": "Technical debt",
+    "text": "What does \"technical debt\" describe?",
+    "options": [
+      "The money a company still owes for the licences of the tools and libraries it uses",
+      "The number of bug reports that are still open when a new version is released",
+      "The time testers spend on regression tests after every change",
+      "The future extra work caused by choosing a quick solution now instead of a better one"
+    ],
+    "correct": 3
+  },
+  {
+    "id": 75,
+    "level": "HARD",
+    "topic": "Laws of software evolution",
+    "text": "Over three iterations every new feature of a game was added to the same class, which now has 950 lines, and each change takes longer than the last. Which of Lehman's laws describes this, and what does it imply?",
+    "options": [
+      "Increasing complexity: an evolving system's structure degrades, so time must be planned to refactor it",
+      "Continuing growth only: the size grows but the complexity stays the same, so nothing has to be done",
+      "Self-regulation: the system will simplify itself in the next releases if it is left alone",
+      "Declining quality: it only affects systems without tests, so the JUnit tests already prevent it"
+    ],
+    "correct": 0
+  },
+  {
+    "id": 76,
+    "level": "HARD",
+    "topic": "Changing legacy code",
+    "text": "You must change an old class that has no tests. What is the safest first step?",
+    "options": [
+      "Rewrite the whole class from scratch in one step, so the old code does not have to be understood.",
+      "Change the code directly and ask the users to report any problems they notice after the release.",
+      "Delete the parts of the class you do not understand, and then add tests for the parts that are left.",
+      "Write characterization tests that capture what the class does now, then change it in small steps."
+    ],
+    "correct": 3
   }
 ]

@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MiniJson.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">MiniJson.java</span></div><h1>MiniJson.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Minimal JSON reader/writer (objects, arrays, strings, numbers, booleans, null), so the project
+ * needs no external libraries and the runnable JAR works on any machine with Java.
+ * Objects become {@code LinkedHashMap&lt;String,Object&gt;}, arrays {@code List&lt;Object&gt;}, numbers {@code Long} or {@code Double}.
+ */
+public final class MiniJson {
+
+    /**
+     * How deeply objects and arrays may be nested. The question file needs 3 levels
+     * (array of questions, each question object, its array of answers), so this is far more than
+     * any real file uses. Without a limit, a file nested thousands of levels deep ends the parser
+     * with a {@link StackOverflowError}, which is an {@link Error} and not caught by the callers
+     * that handle a damaged file.
+     */
+    static final int MAX_DEPTH = 64;
+
+    private final String s;
+    private int pos;
+    private int depth;
+
+<span class="fc" id="L29">    private MiniJson(String s) {</span>
+<span class="fc" id="L30">        this.s = s;</span>
+<span class="fc" id="L31">    }</span>
+
+    public static Object parse(String text) {
+<span class="fc" id="L34">        MiniJson p = new MiniJson(text);</span>
+<span class="fc" id="L35">        p.skipWs();</span>
+<span class="fc" id="L36">        Object value = p.readValue();</span>
+<span class="fc" id="L37">        p.skipWs();</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (p.pos != p.s.length()) {</span>
+<span class="fc" id="L39">            throw p.error(&quot;Unexpected trailing characters&quot;);</span>
+        }
+<span class="fc" id="L41">        return value;</span>
+    }
+
+    public static String write(Object value) {
+<span class="fc" id="L45">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L46">        writeValue(sb, value, 0);</span>
+<span class="fc" id="L47">        return sb.toString();</span>
+    }
+
+    // ---------------------------------------------------------------- reading
+
+    private Object readValue() {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (pos &gt;= s.length()) {</span>
+<span class="fc" id="L54">            throw error(&quot;Unexpected end of input&quot;);</span>
+        }
+<span class="fc" id="L56">        char c = s.charAt(pos);</span>
+<span class="fc bfc" id="L57" title="All 7 branches covered.">        return switch (c) {</span>
+<span class="fc" id="L58">            case '{' -&gt; readNested(this::readObject);</span>
+<span class="fc" id="L59">            case '[' -&gt; readNested(this::readArray);</span>
+<span class="fc" id="L60">            case '&quot;' -&gt; readString();</span>
+<span class="fc" id="L61">            case 't' -&gt; literal(&quot;true&quot;, Boolean.TRUE);</span>
+<span class="fc" id="L62">            case 'f' -&gt; literal(&quot;false&quot;, Boolean.FALSE);</span>
+<span class="fc" id="L63">            case 'n' -&gt; literal(&quot;null&quot;, null);</span>
+<span class="fc" id="L64">            default -&gt; readNumber();</span>
+        };
+    }
+
+    /** Runs a nested read one level deeper, refusing input that is nested too deeply. */
+    private &lt;T&gt; T readNested(Supplier&lt;T&gt; reader) {
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (depth &gt;= MAX_DEPTH) {</span>
+<span class="fc" id="L71">            throw error(&quot;JSON is nested deeper than &quot; + MAX_DEPTH + &quot; levels&quot;);</span>
+        }
+<span class="fc" id="L73">        depth++;</span>
+        try {
+<span class="fc" id="L75">            return reader.get();</span>
+        } finally {
+<span class="fc" id="L77">            depth--;</span>
+        }
+    }
+
+    private Map&lt;String, Object&gt; readObject() {
+<span class="fc" id="L82">        Map&lt;String, Object&gt; map = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L83">        pos++;</span>
+<span class="fc" id="L84">        skipWs();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (peek() == '}') {</span>
+<span class="fc" id="L86">            pos++;</span>
+<span class="fc" id="L87">            return map;</span>
+        }
+        while (true) {
+<span class="fc" id="L90">            skipWs();</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (peek() != '&quot;') {</span>
+<span class="fc" id="L92">                throw error(&quot;Expected a property name&quot;);</span>
+            }
+<span class="fc" id="L94">            String key = readString();</span>
+<span class="fc" id="L95">            skipWs();</span>
+<span class="fc" id="L96">            expect(':');</span>
+<span class="fc" id="L97">            skipWs();</span>
+<span class="fc" id="L98">            map.put(key, readValue());</span>
+<span class="fc" id="L99">            skipWs();</span>
+<span class="fc" id="L100">            char c = next();</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (c == '}') {</span>
+<span class="fc" id="L102">                return map;</span>
+            }
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">            if (c != ',') {</span>
+<span class="nc" id="L105">                throw error(&quot;Expected ',' or '}'&quot;);</span>
+            }
+<span class="fc" id="L107">        }</span>
+    }
+
+    private List&lt;Object&gt; readArray() {
+<span class="fc" id="L111">        List&lt;Object&gt; list = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L112">        pos++;</span>
+<span class="fc" id="L113">        skipWs();</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (peek() == ']') {</span>
+<span class="fc" id="L115">            pos++;</span>
+<span class="fc" id="L116">            return list;</span>
+        }
+        while (true) {
+<span class="fc" id="L119">            skipWs();</span>
+<span class="fc" id="L120">            list.add(readValue());</span>
+<span class="fc" id="L121">            skipWs();</span>
+<span class="fc" id="L122">            char c = next();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            if (c == ']') {</span>
+<span class="fc" id="L124">                return list;</span>
+            }
+<span class="fc bfc" id="L126" title="All 2 branches covered.">            if (c != ',') {</span>
+<span class="fc" id="L127">                throw error(&quot;Expected ',' or ']'&quot;);</span>
+            }
+<span class="fc" id="L129">        }</span>
+    }
+
+    private String readString() {
+<span class="fc" id="L133">        expect('&quot;');</span>
+<span class="fc" id="L134">        StringBuilder sb = new StringBuilder();</span>
+        while (true) {
+<span class="fc" id="L136">            char c = next();</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">            if (c == '&quot;') {</span>
+<span class="fc" id="L138">                return sb.toString();</span>
+            }
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            if (c == '\\') {</span>
+<span class="fc" id="L141">                char e = next();</span>
+<span class="fc bfc" id="L142" title="All 10 branches covered.">                switch (e) {</span>
+<span class="fc" id="L143">                    case '&quot;' -&gt; sb.append('&quot;');</span>
+<span class="fc" id="L144">                    case '\\' -&gt; sb.append('\\');</span>
+<span class="fc" id="L145">                    case '/' -&gt; sb.append('/');</span>
+<span class="fc" id="L146">                    case 'b' -&gt; sb.append('\b');</span>
+<span class="fc" id="L147">                    case 'f' -&gt; sb.append('\f');</span>
+<span class="fc" id="L148">                    case 'n' -&gt; sb.append('\n');</span>
+<span class="fc" id="L149">                    case 'r' -&gt; sb.append('\r');</span>
+<span class="fc" id="L150">                    case 't' -&gt; sb.append('\t');</span>
+                    case 'u' -&gt; {
+<span class="fc bfc" id="L152" title="All 2 branches covered.">                        if (pos + 4 &gt; s.length()) {</span>
+<span class="fc" id="L153">                            throw error(&quot;Bad unicode escape&quot;);</span>
+                        }
+<span class="fc" id="L155">                        sb.append((char) Integer.parseInt(s.substring(pos, pos + 4), 16));</span>
+<span class="fc" id="L156">                        pos += 4;</span>
+<span class="fc" id="L157">                    }</span>
+<span class="fc" id="L158">                    default -&gt; throw error(&quot;Bad escape \\&quot; + e);</span>
+                }
+<span class="fc" id="L160">            } else {</span>
+<span class="fc" id="L161">                sb.append(c);</span>
+            }
+<span class="fc" id="L163">        }</span>
+    }
+
+    private Object readNumber() {
+<span class="fc" id="L167">        int start = pos;</span>
+<span class="fc bfc" id="L168" title="All 4 branches covered.">        while (pos &lt; s.length() &amp;&amp; &quot;+-0123456789.eE&quot;.indexOf(s.charAt(pos)) &gt;= 0) {</span>
+<span class="fc" id="L169">            pos++;</span>
+        }
+<span class="fc" id="L171">        String num = s.substring(start, pos);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (num.isEmpty()) {</span>
+<span class="fc" id="L173">            throw error(&quot;Unexpected character '&quot; + s.charAt(start) + &quot;'&quot;);</span>
+        }
+        try {
+<span class="fc bfc" id="L176" title="All 6 branches covered.">            if (num.contains(&quot;.&quot;) || num.contains(&quot;e&quot;) || num.contains(&quot;E&quot;)) {</span>
+<span class="fc" id="L177">                return Double.parseDouble(num);</span>
+            }
+<span class="fc" id="L179">            return Long.parseLong(num);</span>
+<span class="fc" id="L180">        } catch (NumberFormatException ex) {</span>
+<span class="fc" id="L181">            throw error(&quot;Bad number &quot; + num);</span>
+        }
+    }
+
+    private Object literal(String word, Object value) {
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (!s.startsWith(word, pos)) {</span>
+<span class="fc" id="L187">            throw error(&quot;Expected &quot; + word);</span>
+        }
+<span class="fc" id="L189">        pos += word.length();</span>
+<span class="fc" id="L190">        return value;</span>
+    }
+
+    private void skipWs() {
+<span class="fc bfc" id="L194" title="All 4 branches covered.">        while (pos &lt; s.length() &amp;&amp; Character.isWhitespace(s.charAt(pos))) {</span>
+<span class="fc" id="L195">            pos++;</span>
+        }
+<span class="fc" id="L197">    }</span>
+
+    private char peek() {
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        if (pos &gt;= s.length()) {</span>
+<span class="fc" id="L201">            throw error(&quot;Unexpected end of input&quot;);</span>
+        }
+<span class="fc" id="L203">        return s.charAt(pos);</span>
+    }
+
+    private char next() {
+<span class="fc" id="L207">        char c = peek();</span>
+<span class="fc" id="L208">        pos++;</span>
+<span class="fc" id="L209">        return c;</span>
+    }
+
+    private void expect(char c) {
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (next() != c) {</span>
+<span class="fc" id="L214">            throw error(&quot;Expected '&quot; + c + &quot;'&quot;);</span>
+        }
+<span class="fc" id="L216">    }</span>
+
+    private IllegalArgumentException error(String msg) {
+<span class="fc" id="L219">        return new IllegalArgumentException(&quot;Invalid JSON at position &quot; + pos + &quot;: &quot; + msg);</span>
+    }
+
+    // ---------------------------------------------------------------- writing
+
+    private static void writeValue(StringBuilder sb, Object v, int indent) {
+<span class="fc bfc" id="L225" title="All 2 branches covered.">        if (v == null) {</span>
+<span class="fc" id="L226">            sb.append(&quot;null&quot;);</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        } else if (v instanceof String str) {</span>
+<span class="fc" id="L228">            writeString(sb, str);</span>
+<span class="fc bfc" id="L229" title="All 4 branches covered.">        } else if (v instanceof Number || v instanceof Boolean) {</span>
+<span class="fc" id="L230">            sb.append(v);</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        } else if (v instanceof Map&lt;?, ?&gt; map) {</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">            if (map.isEmpty()) {</span>
+<span class="fc" id="L233">                sb.append(&quot;{}&quot;);</span>
+<span class="fc" id="L234">                return;</span>
+            }
+<span class="fc" id="L236">            sb.append(&quot;{\n&quot;);</span>
+<span class="fc" id="L237">            int i = 0;</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">            for (Map.Entry&lt;?, ?&gt; e : map.entrySet()) {</span>
+<span class="fc" id="L239">                pad(sb, indent + 1);</span>
+<span class="fc" id="L240">                writeString(sb, String.valueOf(e.getKey()));</span>
+<span class="fc" id="L241">                sb.append(&quot;: &quot;);</span>
+<span class="fc" id="L242">                writeValue(sb, e.getValue(), indent + 1);</span>
+<span class="fc bfc" id="L243" title="All 2 branches covered.">                sb.append(++i &lt; map.size() ? &quot;,\n&quot; : &quot;\n&quot;);</span>
+<span class="fc" id="L244">            }</span>
+<span class="fc" id="L245">            pad(sb, indent);</span>
+<span class="fc" id="L246">            sb.append('}');</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">        } else if (v instanceof List&lt;?&gt; list) {</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">            if (list.isEmpty()) {</span>
+<span class="fc" id="L249">                sb.append(&quot;[]&quot;);</span>
+<span class="fc" id="L250">                return;</span>
+            }
+<span class="fc" id="L252">            sb.append(&quot;[\n&quot;);</span>
+<span class="fc bfc" id="L253" title="All 2 branches covered.">            for (int i = 0; i &lt; list.size(); i++) {</span>
+<span class="fc" id="L254">                pad(sb, indent + 1);</span>
+<span class="fc" id="L255">                writeValue(sb, list.get(i), indent + 1);</span>
+<span class="fc bfc" id="L256" title="All 2 branches covered.">                sb.append(i + 1 &lt; list.size() ? &quot;,\n&quot; : &quot;\n&quot;);</span>
+            }
+<span class="fc" id="L258">            pad(sb, indent);</span>
+<span class="fc" id="L259">            sb.append(']');</span>
+        } else {
+<span class="fc" id="L261">            throw new IllegalArgumentException(&quot;Cannot write &quot; + v.getClass());</span>
+        }
+<span class="fc" id="L263">    }</span>
+
+    private static void writeString(StringBuilder sb, String str) {
+<span class="fc" id="L266">        sb.append('&quot;');</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">        for (int i = 0; i &lt; str.length(); i++) {</span>
+<span class="fc" id="L268">            char c = str.charAt(i);</span>
+<span class="pc bpc" id="L269" title="2 of 6 branches missed.">            switch (c) {</span>
+<span class="fc" id="L270">                case '&quot;' -&gt; sb.append(&quot;\\\&quot;&quot;);</span>
+<span class="nc" id="L271">                case '\\' -&gt; sb.append(&quot;\\\\&quot;);</span>
+<span class="fc" id="L272">                case '\n' -&gt; sb.append(&quot;\\n&quot;);</span>
+<span class="nc" id="L273">                case '\r' -&gt; sb.append(&quot;\\r&quot;);</span>
+<span class="fc" id="L274">                case '\t' -&gt; sb.append(&quot;\\t&quot;);</span>
+                default -&gt; {
+<span class="fc bfc" id="L276" title="All 2 branches covered.">                    if (c &lt; 0x20) {</span>
+<span class="fc" id="L277">                        sb.append(String.format(&quot;\\u%04x&quot;, (int) c));</span>
+                    } else {
+<span class="fc" id="L279">                        sb.append(c);</span>
+                    }
+                }
+            }
+        }
+<span class="fc" id="L284">        sb.append('&quot;');</span>
+<span class="fc" id="L285">    }</span>
+
+    private static void pad(StringBuilder sb, int indent) {
+<span class="fc" id="L288">        sb.append(&quot;  &quot;.repeat(indent));</span>
+<span class="fc" id="L289">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

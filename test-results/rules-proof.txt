@@ -1,0 +1,31 @@
+Complete games watched by the referee: 360
+     360 x  B1 the level has its squares: stars, arrows, starts, questions, surprises
+    3774 x  C1 landing on one opponent piece sends it to its castle
+     311 x  C2 no capture on a star
+     898 x  C3 no capture on a # square
+      40 x  C4 no capture on a surprise square
+       2 x  C5 a question square does not protect
+    1412 x  C6 a Double Block stops the opponent before it
+      30 x  C7 an opponent's Double Block on # keeps a piece in the castle
+  157364 x  D1 steps = normal die x (N-1) of the level's own die
+     720 x  E1 a player with 4 pieces home gets the next place
+     360 x  E2 the game ends when all players but one have finished
+    8168 x  M1 a piece leaves the castle only with a 6, to its own #
+    2245 x  M2 a 6 lets a piece out even when the multiplier is x0
+    8554 x  M3 no piece on the board and no 6: the turn passes
+  156791 x  M4 exactly the legal moves are offered
+  117252 x  M5 the chosen piece, and only it, goes to its target
+   27410 x  M6 a roll past the finish is not allowed
+    3943 x  Q1 the question has the level of its square
+    1949 x  Q2 right answer: 1 / 2 / 3 squares forward
+    1994 x  Q3 wrong answer: 1 / 2 / 3 squares back, never behind #
+     134 x  S1 surprise: straight to the finish
+     145 x  S2 surprise: an opponent's piece moves back half a normal roll
+     119 x  S3 surprise: back to the castle
+     372 x  S4 surprise: 3 squares back
+     402 x  S5 surprise: the next turn is lost
+     117 x  S6 surprise: extra roll with the UltraBoost die
+   25511 x  T1 a 6 gives another roll
+     573 x  T2 the third 6 in a row is cancelled and the turn passes
+  130793 x  T3 the turn goes clockwise to the next player still playing
+     402 x  T4 a player who must miss a turn is skipped

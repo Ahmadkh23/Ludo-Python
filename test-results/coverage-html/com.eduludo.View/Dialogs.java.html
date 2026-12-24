@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Dialogs.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">Dialogs.java</span></div><h1>Dialogs.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameRecord;
+import com.eduludo.Model.Piece;
+
+import javax.swing.BorderFactory;
+import javax.swing.JDialog;
+import javax.swing.JEditorPane;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.WindowConstants;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.Window;
+import java.util.List;
+
+/** Small dialogs used during the game: opponent choice, game over, rules, errors. */
+public final class Dialogs {
+
+    private Dialogs() {
+    }
+
+    public static void error(Component parent, String message) {
+<span class="fc" id="L31">        message(parent, &quot;EduLudo&quot;, message, false);</span>
+<span class="fc" id="L32">    }</span>
+
+    public static void info(Component parent, String title, String message) {
+<span class="nc" id="L35">        message(parent, title, message, false);</span>
+<span class="nc" id="L36">    }</span>
+
+    public static boolean confirm(Component parent, String title, String message) {
+<span class="fc" id="L39">        return message(parent, title, message, true);</span>
+    }
+
+    /**
+     * SRS FR-9.4: the finished game could not be written to the history. Returns true for &quot;Retry&quot;, false for
+     * &quot;Keep for later&quot; (also when the dialog is closed, so the result is never lost).
+     */
+    public static boolean retryHistory(Component parent, String reason) {
+<span class="nc" id="L47">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L48">        JDialog dialog = new JDialog(owner, &quot;Game history&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L49">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
+<span class="nc" id="L50">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));</span>
+<span class="nc" id="L51">        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));</span>
+<span class="nc" id="L52">        JTextArea body = new JTextArea(&quot;The result of this game could not be written to the history:\n&quot; + reason</span>
+                + &quot;\n\nRetry now, or keep the result for later: it is written automatically the next time the &quot;
+                + &quot;game starts or another game ends.&quot;);
+<span class="nc" id="L55">        body.setEditable(false);</span>
+<span class="nc" id="L56">        body.setFocusable(false);</span>
+<span class="nc" id="L57">        body.setLineWrap(true);</span>
+<span class="nc" id="L58">        body.setWrapStyleWord(true);</span>
+<span class="nc" id="L59">        body.setOpaque(false);</span>
+<span class="nc" id="L60">        body.setFont(Theme.BODY);</span>
+<span class="nc" id="L61">        body.setForeground(Theme.TEXT);</span>
+<span class="nc" id="L62">        body.setRows(5);</span>
+<span class="nc" id="L63">        root.add(body, BorderLayout.CENTER);</span>
+<span class="nc" id="L64">        boolean[] retry = {false};</span>
+<span class="nc" id="L65">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
+<span class="nc" id="L66">        actions.setOpaque(false);</span>
+<span class="nc" id="L67">        RoundButton later = RoundButton.secondary(&quot;Keep for later&quot;);</span>
+<span class="nc" id="L68">        later.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="nc" id="L69">        RoundButton again = RoundButton.primary(&quot;Retry&quot;);</span>
+<span class="nc" id="L70">        again.addActionListener(e -&gt; {</span>
+<span class="nc" id="L71">            retry[0] = true;</span>
+<span class="nc" id="L72">            dialog.dispose();</span>
+<span class="nc" id="L73">        });</span>
+<span class="nc" id="L74">        actions.add(later);</span>
+<span class="nc" id="L75">        actions.add(again);</span>
+<span class="nc" id="L76">        dialog.getRootPane().setDefaultButton(again);</span>
+<span class="nc" id="L77">        root.add(actions, BorderLayout.SOUTH);</span>
+<span class="nc" id="L78">        dialog.setContentPane(root);</span>
+<span class="nc" id="L79">        dialog.setSize(560, 270);</span>
+<span class="nc" id="L80">        dialog.setLocationRelativeTo(owner);</span>
+<span class="nc" id="L81">        Theme.showDimmed(owner, dialog);</span>
+<span class="nc" id="L82">        return retry[0];</span>
+    }
+
+    /**
+     * SRS FR-11.3: the saved games, newest first, with Resume and Delete. A save that cannot be loaded is shown as
+     * &quot;Cannot be loaded&quot; and can only be deleted.
+     */
+    public static Prompter.SaveChoice chooseSave(Component parent, List&lt;String&gt; rows, List&lt;Boolean&gt; loadable) {
+<span class="fc" id="L90">        Window owner = Theme.windowOf(parent);</span>
+<span class="fc" id="L91">        JDialog dialog = new JDialog(owner, &quot;Resume saved game&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L92">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
+<span class="fc" id="L93">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
+<span class="fc" id="L94">        root.setBorder(BorderFactory.createEmptyBorder(18, 22, 16, 22));</span>
+<span class="fc" id="L95">        root.add(Theme.label(&quot;Saved games, newest first&quot;, Theme.BODY_BOLD, Theme.TEXT), BorderLayout.NORTH);</span>
+<span class="fc" id="L96">        javax.swing.JList&lt;String&gt; list = new javax.swing.JList&lt;&gt;(rows.toArray(new String[0]));</span>
+<span class="fc" id="L97">        list.setName(&quot;saves&quot;);</span>
+<span class="fc" id="L98">        list.setFont(Theme.BODY);</span>
+<span class="fc" id="L99">        list.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L100">        list.setSelectedIndex(0);</span>
+<span class="fc" id="L101">        root.add(new javax.swing.JScrollPane(list), BorderLayout.CENTER);</span>
+<span class="fc" id="L102">        Prompter.SaveChoice[] choice = {null};</span>
+<span class="fc" id="L103">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
+<span class="fc" id="L104">        actions.setOpaque(false);</span>
+<span class="fc" id="L105">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
+<span class="fc" id="L106">        cancel.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="fc" id="L107">        RoundButton delete = RoundButton.danger(&quot;Delete&quot;);</span>
+<span class="fc" id="L108">        delete.addActionListener(e -&gt; {</span>
+<span class="nc" id="L109">            choice[0] = new Prompter.SaveChoice(list.getSelectedIndex(), true);</span>
+<span class="nc" id="L110">            dialog.dispose();</span>
+<span class="nc" id="L111">        });</span>
+<span class="fc" id="L112">        RoundButton resume = RoundButton.primary(&quot;Resume&quot;);</span>
+<span class="fc" id="L113">        resume.addActionListener(e -&gt; {</span>
+<span class="nc" id="L114">            choice[0] = new Prompter.SaveChoice(list.getSelectedIndex(), false);</span>
+<span class="nc" id="L115">            dialog.dispose();</span>
+<span class="nc" id="L116">        });</span>
+<span class="fc" id="L117">        list.addListSelectionListener(e -&gt; {</span>
+<span class="nc" id="L118">            int i = list.getSelectedIndex();</span>
+<span class="nc bnc" id="L119" title="All 4 branches missed.">            resume.setEnabled(i &gt;= 0 &amp;&amp; loadable.get(i));</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">            delete.setEnabled(i &gt;= 0);</span>
+<span class="nc" id="L121">        });</span>
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">        resume.setEnabled(!rows.isEmpty() &amp;&amp; loadable.get(0));</span>
+<span class="fc" id="L123">        actions.add(cancel);</span>
+<span class="fc" id="L124">        actions.add(delete);</span>
+<span class="fc" id="L125">        actions.add(resume);</span>
+<span class="fc" id="L126">        dialog.getRootPane().setDefaultButton(resume);</span>
+<span class="fc" id="L127">        root.add(actions, BorderLayout.SOUTH);</span>
+<span class="fc" id="L128">        dialog.setContentPane(root);</span>
+<span class="fc" id="L129">        dialog.setSize(640, 400);</span>
+<span class="fc" id="L130">        dialog.setLocationRelativeTo(owner);</span>
+<span class="fc" id="L131">        Theme.showDimmed(owner, dialog);</span>
+<span class="fc" id="L132">        return choice[0];</span>
+    }
+
+    /** What the player chose when leaving a game that is still running. */
+<span class="fc" id="L136">    public enum LeaveChoice { SAVE_AND_QUIT, QUIT_WITHOUT_SAVING, CANCEL }</span>
+
+    /**
+     * Asks what to do with a running game. &quot;Save and quit&quot; is only offered when {@code canSave} is true
+     * (a game can be saved between turns); otherwise the text explains why.
+     */
+    public static LeaveChoice leaveGame(Component parent, String title, boolean canSave) {
+<span class="nc bnc" id="L143" title="All 2 branches missed.">        String text = canSave</span>
+<span class="nc" id="L144">                ? &quot;Do you want to save this game? You can continue it later with \&quot;Resume saved game\&quot; &quot;</span>
+                        + &quot;on the main menu.\n\nA game that is not saved is not kept in the history.&quot;
+<span class="nc" id="L146">                : &quot;A game can only be saved between turns, before the dice are rolled.\n\n&quot;</span>
+                        + &quot;Quit without saving? This game is not kept in the history.&quot;;
+<span class="nc" id="L148">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L149">        JDialog dialog = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L150">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
+<span class="nc" id="L151">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));</span>
+<span class="nc" id="L152">        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));</span>
+<span class="nc" id="L153">        JTextArea body = new JTextArea(text);</span>
+<span class="nc" id="L154">        body.setEditable(false);</span>
+<span class="nc" id="L155">        body.setFocusable(false);</span>
+<span class="nc" id="L156">        body.setLineWrap(true);</span>
+<span class="nc" id="L157">        body.setWrapStyleWord(true);</span>
+<span class="nc" id="L158">        body.setOpaque(false);</span>
+<span class="nc" id="L159">        body.setFont(Theme.BODY);</span>
+<span class="nc" id="L160">        body.setForeground(Theme.TEXT);</span>
+<span class="nc" id="L161">        body.setRows(4);</span>
+<span class="nc" id="L162">        root.add(body, BorderLayout.CENTER);</span>
+
+<span class="nc" id="L164">        LeaveChoice[] choice = {LeaveChoice.CANCEL};</span>
+<span class="nc" id="L165">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
+<span class="nc" id="L166">        actions.setOpaque(false);</span>
+<span class="nc" id="L167">        RoundButton cancel = RoundButton.secondary(&quot;Cancel&quot;);</span>
+<span class="nc" id="L168">        cancel.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        RoundButton quit = RoundButton.danger(canSave ? &quot;Quit without saving&quot; : &quot;Quit&quot;);</span>
+<span class="nc" id="L170">        quit.addActionListener(e -&gt; {</span>
+<span class="nc" id="L171">            choice[0] = LeaveChoice.QUIT_WITHOUT_SAVING;</span>
+<span class="nc" id="L172">            dialog.dispose();</span>
+<span class="nc" id="L173">        });</span>
+<span class="nc" id="L174">        actions.add(cancel);</span>
+<span class="nc" id="L175">        actions.add(quit);</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        if (canSave) {</span>
+<span class="nc" id="L177">            RoundButton save = RoundButton.primary(&quot;Save and quit&quot;);</span>
+<span class="nc" id="L178">            save.setIcon(Theme.assetIcon(&quot;history&quot;));</span>
+<span class="nc" id="L179">            save.addActionListener(e -&gt; {</span>
+<span class="nc" id="L180">                choice[0] = LeaveChoice.SAVE_AND_QUIT;</span>
+<span class="nc" id="L181">                dialog.dispose();</span>
+<span class="nc" id="L182">            });</span>
+<span class="nc" id="L183">            actions.add(save);</span>
+<span class="nc" id="L184">            dialog.getRootPane().setDefaultButton(save);</span>
+<span class="nc" id="L185">        } else {</span>
+<span class="nc" id="L186">            dialog.getRootPane().setDefaultButton(cancel);</span>
+        }
+<span class="nc" id="L188">        root.add(actions, BorderLayout.SOUTH);</span>
+<span class="nc" id="L189">        dialog.setContentPane(root);</span>
+<span class="nc" id="L190">        dialog.setSize(560, 250);</span>
+<span class="nc" id="L191">        dialog.setLocationRelativeTo(owner);</span>
+<span class="nc" id="L192">        Theme.showDimmed(owner, dialog);</span>
+<span class="nc" id="L193">        return choice[0];</span>
+    }
+
+    /**
+     * The pause window (SRS 3.1.1, F11). The game stands still while it is open.
+     *
+     * @return true if the player chose &quot;Save and exit&quot;, false to continue the game
+     */
+    public static boolean paused(Component parent, boolean canSave) {
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">        String text = canSave</span>
+<span class="fc" id="L203">                ? &quot;The game is paused. The play time and the computer players wait until you continue.\n\n&quot;</span>
+                        + &quot;\&quot;Save and exit\&quot; keeps the game for \&quot;Resume saved game\&quot; on the main menu.&quot;
+<span class="pc" id="L205">                : &quot;The game is paused. The play time and the computer players wait until you continue.\n\n&quot;</span>
+                        + &quot;A game can be saved only between turns, before the dice are rolled.&quot;;
+<span class="fc" id="L207">        Window owner = Theme.windowOf(parent);</span>
+<span class="fc" id="L208">        JDialog dialog = new JDialog(owner, &quot;Game paused&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L209">        dialog.setName(&quot;pauseDialog&quot;);</span>
+<span class="fc" id="L210">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
+<span class="fc" id="L211">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));</span>
+<span class="fc" id="L212">        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));</span>
+<span class="fc" id="L213">        JTextArea body = new JTextArea(text);</span>
+<span class="fc" id="L214">        body.setEditable(false);</span>
+<span class="fc" id="L215">        body.setFocusable(false);</span>
+<span class="fc" id="L216">        body.setLineWrap(true);</span>
+<span class="fc" id="L217">        body.setWrapStyleWord(true);</span>
+<span class="fc" id="L218">        body.setOpaque(false);</span>
+<span class="fc" id="L219">        body.setFont(Theme.BODY);</span>
+<span class="fc" id="L220">        body.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L221">        body.setRows(4);</span>
+<span class="fc" id="L222">        root.add(body, BorderLayout.CENTER);</span>
+<span class="fc" id="L223">        boolean[] saveAndExit = {false};</span>
+<span class="fc" id="L224">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
+<span class="fc" id="L225">        actions.setOpaque(false);</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">        if (canSave) {</span>
+<span class="fc" id="L227">            RoundButton save = RoundButton.secondary(&quot;Save and exit&quot;);</span>
+<span class="fc" id="L228">            save.setName(&quot;saveAndExit&quot;);</span>
+<span class="fc" id="L229">            save.addActionListener(e -&gt; {</span>
+<span class="nc" id="L230">                saveAndExit[0] = true;</span>
+<span class="nc" id="L231">                dialog.dispose();</span>
+<span class="nc" id="L232">            });</span>
+<span class="fc" id="L233">            actions.add(save);</span>
+        }
+<span class="fc" id="L235">        RoundButton resume = RoundButton.primary(&quot;Continue&quot;);</span>
+<span class="fc" id="L236">        resume.setName(&quot;continue&quot;);</span>
+<span class="fc" id="L237">        resume.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="fc" id="L238">        actions.add(resume);</span>
+<span class="fc" id="L239">        dialog.getRootPane().setDefaultButton(resume);</span>
+<span class="fc" id="L240">        root.add(actions, BorderLayout.SOUTH);</span>
+<span class="fc" id="L241">        dialog.setContentPane(root);</span>
+<span class="fc" id="L242">        dialog.setSize(560, 240);</span>
+<span class="fc" id="L243">        dialog.setLocationRelativeTo(owner);</span>
+<span class="fc" id="L244">        Theme.showDimmed(owner, dialog);</span>
+<span class="fc" id="L245">        return saveAndExit[0];</span>
+    }
+
+    /** A custom themed message/confirmation window avoids platform-native white-on-white buttons. */
+    private static boolean message(Component parent, String title, String text, boolean confirmation) {
+<span class="fc" id="L250">        Window owner = Theme.windowOf(parent);</span>
+<span class="fc" id="L251">        JDialog dialog = new JDialog(owner, title, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L252">        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);</span>
+<span class="fc" id="L253">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 18));</span>
+<span class="fc" id="L254">        root.setBorder(BorderFactory.createEmptyBorder(20, 24, 18, 24));</span>
+<span class="fc" id="L255">        JTextArea body = new JTextArea(text);</span>
+<span class="fc" id="L256">        body.setEditable(false);</span>
+<span class="fc" id="L257">        body.setFocusable(false);</span>
+<span class="fc" id="L258">        body.setLineWrap(true);</span>
+<span class="fc" id="L259">        body.setWrapStyleWord(true);</span>
+<span class="fc" id="L260">        body.setOpaque(false);</span>
+<span class="fc" id="L261">        body.setFont(Theme.BODY);</span>
+<span class="fc" id="L262">        body.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L263">        int lines = Math.max(2, Math.min(8, text.split(&quot;\\R&quot;, -1).length + 1));</span>
+<span class="fc" id="L264">        body.setRows(lines);</span>
+<span class="fc" id="L265">        root.add(body, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L267">        boolean[] accepted = {false};</span>
+<span class="fc" id="L268">        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_8, 0));</span>
+<span class="fc" id="L269">        actions.setOpaque(false);</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        RoundButton primary = RoundButton.primary(confirmation ? &quot;Yes&quot; : &quot;OK&quot;);</span>
+<span class="fc" id="L271">        primary.addActionListener(e -&gt; {</span>
+<span class="fc" id="L272">            accepted[0] = true;</span>
+<span class="fc" id="L273">            dialog.dispose();</span>
+<span class="fc" id="L274">        });</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">        if (confirmation) {</span>
+<span class="fc" id="L276">            RoundButton cancel = RoundButton.secondary(&quot;No&quot;);</span>
+<span class="pc" id="L277">            cancel.addActionListener(e -&gt; dialog.dispose());</span>
+<span class="fc" id="L278">            actions.add(cancel);</span>
+<span class="fc" id="L279">            dialog.getRootPane().setDefaultButton(cancel);</span>
+        }
+<span class="fc" id="L281">        actions.add(primary);</span>
+<span class="fc" id="L282">        root.add(actions, BorderLayout.SOUTH);</span>
+<span class="fc" id="L283">        dialog.setContentPane(root);</span>
+<span class="fc" id="L284">        dialog.setSize(460, Math.min(360, 150 + lines * 24));</span>
+<span class="fc" id="L285">        dialog.setLocationRelativeTo(owner);</span>
+<span class="fc" id="L286">        Theme.showDimmed(owner, dialog);</span>
+<span class="fc" id="L287">        return accepted[0];</span>
+    }
+
+    /** Surprise &quot;sabotage&quot;: the player picks which opponent piece moves back. Returns the index in the list. */
+    public static int chooseOpponentPiece(Component parent, List&lt;Piece&gt; candidates, int finishIndex) {
+<span class="nc" id="L292">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L293">        JDialog d = new JDialog(owner, &quot;Surprise - choose an opponent piece&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L294">        d.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);</span>
+<span class="nc" id="L295">        int[] chosen = {0};</span>
+<span class="nc" id="L296">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 12));</span>
+<span class="nc" id="L297">        root.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));</span>
+<span class="nc" id="L298">        root.add(Theme.label(&quot;&lt;html&gt;Choose an opponent's piece.&lt;br&gt;A normal die is rolled and that piece moves back &quot;</span>
+                + &quot;half of the result.&lt;/html&gt;&quot;, Theme.BODY, Theme.TEXT), BorderLayout.NORTH);
+<span class="nc" id="L300">        JPanel list = new JPanel(new GridLayout(0, 1, 0, 6));</span>
+<span class="nc" id="L301">        list.setOpaque(false);</span>
+<span class="nc bnc" id="L302" title="All 2 branches missed.">        for (int i = 0; i &lt; candidates.size(); i++) {</span>
+<span class="nc" id="L303">            Piece p = candidates.get(i);</span>
+<span class="nc" id="L304">            int idx = i;</span>
+<span class="nc" id="L305">            RoundButton b = new RoundButton(p.owner().name() + &quot; - piece &quot; + p.number() + &quot;  (square &quot; + (p.position() + 1)</span>
+<span class="nc" id="L306">                    + &quot; of &quot; + (finishIndex + 1) + &quot;)&quot;, Theme.color(p.owner().color()),</span>
+<span class="nc" id="L307">                    Theme.contrastText(Theme.color(p.owner().color())));</span>
+<span class="nc" id="L308">            b.addActionListener(e -&gt; {</span>
+<span class="nc" id="L309">                chosen[0] = idx;</span>
+<span class="nc" id="L310">                d.dispose();</span>
+<span class="nc" id="L311">            });</span>
+<span class="nc" id="L312">            list.add(b);</span>
+        }
+<span class="nc" id="L314">        root.add(new JScrollPane(list) {</span>
+            private static final long serialVersionUID = 1L;
+            {
+<span class="nc" id="L317">                setBorder(null);</span>
+<span class="nc" id="L318">                getViewport().setOpaque(false);</span>
+<span class="nc" id="L319">                setOpaque(false);</span>
+<span class="nc" id="L320">            }</span>
+        }, BorderLayout.CENTER);
+<span class="nc" id="L322">        d.setContentPane(root);</span>
+<span class="nc" id="L323">        d.setSize(460, Math.min(520, 150 + candidates.size() * 48));</span>
+<span class="nc" id="L324">        d.setLocationRelativeTo(owner);</span>
+<span class="nc" id="L325">        Theme.showDimmed(owner, d);</span>
+<span class="nc" id="L326">        return chosen[0];</span>
+    }
+
+    /** Final ranking. Returns true if the players want a rematch with the same settings. */
+    public static boolean gameOver(Component parent, GameRecord record) {
+<span class="nc" id="L331">        return gameOver(parent, record, &quot;Saved to the game history&quot;);</span>
+    }
+
+    /**
+     * Final ranking with the real outcome of writing the history (SRS FR-8.3: &quot;whether the result was saved&quot;).
+     * Returns true if the players want a rematch with the same settings.
+     */
+    public static boolean gameOver(Component parent, GameRecord record, String historyNote) {
+<span class="nc" id="L339">        Window owner = Theme.windowOf(parent);</span>
+<span class="nc" id="L340">        JDialog d = new JDialog(owner, &quot;Game over&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="nc" id="L341">        boolean[] again = {false};</span>
+<span class="nc" id="L342">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));</span>
+<span class="nc" id="L343">        root.setBorder(BorderFactory.createEmptyBorder(20, 26, 18, 26));</span>
+<span class="nc" id="L344">        JLabel title = Theme.centered(record.winnerName() + &quot; wins!&quot;, Theme.HEADING, Theme.TEXT);</span>
+<span class="nc" id="L345">        root.add(title, BorderLayout.NORTH);</span>
+<span class="nc" id="L346">        JPanel rows = new JPanel(new GridLayout(0, 1, 0, 6));</span>
+<span class="nc" id="L347">        rows.setOpaque(false);</span>
+<span class="nc" id="L348">        String[] medals = {&quot;1st&quot;, &quot;2nd&quot;, &quot;3rd&quot;, &quot;4th&quot;};</span>
+<span class="nc bnc" id="L349" title="All 2 branches missed.">        for (GameRecord.RankedPlayer p : record.ranking()) {</span>
+<span class="nc" id="L350">            JPanel row = new JPanel(new BorderLayout(10, 0));</span>
+<span class="nc" id="L351">            row.setBackground(Theme.playerRow(p.color()));</span>
+<span class="nc" id="L352">            row.putClientProperty(&quot;eduLudo.playerRow&quot;, p.color());</span>
+<span class="nc" id="L353">            row.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));</span>
+<span class="nc" id="L354">            JLabel place = Theme.label(medals[p.place() - 1], Theme.BODY_BOLD, Theme.playerAccent(p.color()));</span>
+<span class="nc" id="L355">            place.putClientProperty(&quot;eduLudo.playerAccent&quot;, p.color());</span>
+<span class="nc" id="L356">            row.add(place, BorderLayout.WEST);</span>
+<span class="nc bnc" id="L357" title="All 2 branches missed.">            row.add(Theme.label(p.name() + (p.computer() ? &quot;  (computer)&quot; : &quot;&quot;), Theme.BODY_BOLD, Theme.TEXT), BorderLayout.CENTER);</span>
+<span class="nc" id="L358">            JLabel colorName = Theme.label(p.color().displayName(), Theme.SMALL, Theme.playerAccent(p.color()));</span>
+<span class="nc" id="L359">            colorName.putClientProperty(&quot;eduLudo.playerAccent&quot;, p.color());</span>
+<span class="nc" id="L360">            row.add(colorName, BorderLayout.EAST);</span>
+<span class="nc" id="L361">            rows.add(row);</span>
+<span class="nc" id="L362">        }</span>
+<span class="nc" id="L363">        JPanel center = new JPanel(new BorderLayout(0, 10));</span>
+<span class="nc" id="L364">        center.setOpaque(false);</span>
+<span class="nc" id="L365">        center.add(rows, BorderLayout.CENTER);</span>
+<span class="nc" id="L366">        JPanel facts = new JPanel(new GridLayout(0, 1, 0, 2));</span>
+<span class="nc" id="L367">        facts.setOpaque(false);</span>
+<span class="nc" id="L368">        facts.add(Theme.centered(&quot;Level: &quot; + record.difficulty().displayName() + &quot;     Time: &quot; + record.formattedDuration(),</span>
+                Theme.SMALL, Theme.MUTED));
+<span class="nc" id="L370">        JLabel note = Theme.centered(historyNote, Theme.SMALL, Theme.MUTED);</span>
+<span class="nc" id="L371">        note.setName(&quot;historyNote&quot;);</span>
+<span class="nc" id="L372">        facts.add(note);</span>
+<span class="nc" id="L373">        center.add(facts, BorderLayout.SOUTH);</span>
+<span class="nc" id="L374">        root.add(center, BorderLayout.CENTER);</span>
+<span class="nc" id="L375">        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));</span>
+<span class="nc" id="L376">        buttons.setOpaque(false);</span>
+<span class="nc" id="L377">        RoundButton menu = RoundButton.secondary(&quot;Main menu&quot;);</span>
+<span class="nc" id="L378">        RoundButton rematch = RoundButton.primary(&quot;Play again&quot;);</span>
+<span class="nc" id="L379">        menu.addActionListener(e -&gt; d.dispose());</span>
+<span class="nc" id="L380">        rematch.addActionListener(e -&gt; {</span>
+<span class="nc" id="L381">            again[0] = true;</span>
+<span class="nc" id="L382">            d.dispose();</span>
+<span class="nc" id="L383">        });</span>
+<span class="nc" id="L384">        buttons.add(menu);</span>
+<span class="nc" id="L385">        buttons.add(rematch);</span>
+<span class="nc" id="L386">        root.add(buttons, BorderLayout.SOUTH);</span>
+<span class="nc" id="L387">        d.setContentPane(root);</span>
+<span class="nc" id="L388">        d.setSize(Math.max(500, note.getPreferredSize().width + 90), 270 + record.ranking().size() * 46);</span>
+<span class="nc" id="L389">        d.setLocationRelativeTo(owner);</span>
+<span class="nc" id="L390">        Theme.showDimmed(owner, d);</span>
+<span class="nc" id="L391">        return again[0];</span>
+    }
+
+    /** The game rules and square legend. */
+    public static void rules(Component parent) {
+<span class="fc" id="L396">        Window owner = Theme.windowOf(parent);</span>
+<span class="fc" id="L397">        JDialog d = new JDialog(owner, &quot;How to play&quot;, JDialog.ModalityType.APPLICATION_MODAL);</span>
+<span class="fc" id="L398">        JEditorPane html = new JEditorPane(&quot;text/html&quot;, rulesHtml());</span>
+<span class="fc" id="L399">        html.putClientProperty(&quot;eduLudo.rulesHtml&quot;, Boolean.TRUE);</span>
+<span class="fc" id="L400">        html.setEditable(false);</span>
+<span class="fc" id="L401">        html.setCaretPosition(0);</span>
+<span class="fc" id="L402">        html.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L403">        html.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L404">        html.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));</span>
+<span class="fc" id="L405">        JScrollPane scroll = new JScrollPane(html);</span>
+<span class="fc" id="L406">        scroll.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L407">        scroll.getViewport().setBackground(Theme.PANEL);</span>
+<span class="fc" id="L408">        scroll.setBorder(null);</span>
+<span class="fc" id="L409">        Theme.CardPanel root = new Theme.CardPanel(new BorderLayout());</span>
+<span class="fc" id="L410">        root.add(scroll, BorderLayout.CENTER);</span>
+<span class="fc" id="L411">        JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT));</span>
+<span class="fc" id="L412">        RoundButton close = RoundButton.primary(&quot;Close&quot;);</span>
+<span class="fc" id="L413">        close.addActionListener(e -&gt; d.dispose());</span>
+<span class="fc" id="L414">        south.add(close);</span>
+<span class="fc" id="L415">        root.add(south, BorderLayout.SOUTH);</span>
+<span class="fc" id="L416">        d.setContentPane(root);</span>
+<span class="fc" id="L417">        d.setSize(new Dimension(720, 640));</span>
+<span class="fc" id="L418">        d.setLocationRelativeTo(owner);</span>
+<span class="fc" id="L419">        Theme.showDimmed(owner, d);</span>
+<span class="fc" id="L420">    }</span>
+
+    private static String hex(Color c) {
+<span class="fc" id="L423">        return String.format(&quot;#%02x%02x%02x&quot;, c.getRed(), c.getGreen(), c.getBlue());</span>
+    }
+
+    static String rulesHtml() {
+<span class="fc" id="L427">        return &quot;&lt;html&gt;&lt;body style='font-family:sans-serif;font-size:11px;color:&quot; + hex(Theme.TEXT)</span>
+<span class="fc" id="L428">                + &quot;;background-color:&quot; + hex(Theme.PANEL) + &quot;'&gt;&quot;</span>
+                + &quot;&lt;h2&gt;EduLudo - learn while you play&lt;/h2&gt;&quot;
+                + &quot;&lt;p&gt;2 to 4 players, 4 pieces each. Bring all four pieces from your castle around the board and into the &quot;
+                + &quot;finish in the centre. The game ends when all players except one have finished; the finishing order is saved.&lt;/p&gt;&quot;
+                + &quot;&lt;h3&gt;Turn&lt;/h3&gt;&lt;ul&gt;&quot;
+                + &quot;&lt;li&gt;Roll the dice, then click one of your highlighted pieces.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;A piece leaves the castle only with a &lt;b&gt;6&lt;/b&gt; on the normal die (it goes to your &lt;b&gt;#&lt;/b&gt; start square).&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;A &lt;b&gt;6&lt;/b&gt; gives you another roll. The &lt;b&gt;third 6 in a row&lt;/b&gt; is cancelled and the turn passes.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;The finish needs an &lt;b&gt;exact&lt;/b&gt; roll: on the home path a piece moves only with a roll equal to &quot;
+                + &quot;or smaller than its distance to the finish. If no piece can move, the turn passes.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;When a question or surprise moves your piece, the square it reaches counts too &quot;
+                + &quot;(capture, question or surprise).&lt;/li&gt;&lt;/ul&gt;&quot;
+                + &quot;&lt;h3&gt;Capture and blocks&lt;/h3&gt;&lt;ul&gt;&quot;
+                + &quot;&lt;li&gt;Landing on a single opponent piece on an unprotected square sends it back to its castle.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;Two pieces of the same colour on one square form a &lt;b&gt;Double Block&lt;/b&gt;: opponents can't land on it &quot;
+                + &quot;or pass it. Move one of the pieces to break the block.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;If no piece can make its full move, a piece may stop just before an opponent's block.&lt;/li&gt;&lt;/ul&gt;&quot;
+                + &quot;&lt;h3&gt;Squares&lt;/h3&gt;&lt;ul&gt;&quot;
+                + &quot;&lt;li&gt;&lt;b&gt;Star&lt;/b&gt; - safe square, pieces here can't be captured.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;&lt;b&gt;#&lt;/b&gt; - start square of a colour (protected).&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;&lt;b&gt;Arrow&lt;/b&gt; - in your colour, your piece turns onto the next inner track (or into your home path).&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;&lt;b&gt;Home path&lt;/b&gt; - your coloured squares to the finish (protected).&lt;/li&gt;&quot;
+<span class="fc" id="L450">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.EASY)) + &quot;'&gt;?&lt;/b&gt; easy, &quot;</span>
+<span class="fc" id="L451">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM)) + &quot;'&gt;?&lt;/b&gt; medium, &quot;</span>
+<span class="fc" id="L452">                + &quot;&lt;b style='color:&quot; + hex(Theme.color(com.eduludo.Model.QuestionLevel.HARD)) + &quot;'&gt;?&lt;/b&gt; hard question: &quot;</span>
+                + &quot;right answer +1 / +2 / +3 squares, wrong answer -1 / -2 / -3 (never behind your # square). &quot;
+                + &quot;Not protected.&lt;/li&gt;&quot;
+<span class="fc" id="L455">                + &quot;&lt;li&gt;&lt;b style='color:&quot; + hex(Theme.SURPRISE) + &quot;'&gt;&amp;#9670;&lt;/b&gt; - surprise (protected): 10% rocket to the finish, &quot;</span>
+                + &quot;10% you choose an opponent piece and it moves back half a normal die roll (rounded up), &quot;
+                + &quot;10% back to the castle, 30% back 3 squares, 30% lose your next turn, &quot;
+                + &quot;10% bonus roll with the normal and UltraBoost dice (it does not count toward the three 6s).&lt;/li&gt;&lt;/ul&gt;&quot;
+                + &quot;&lt;h3&gt;Levels&lt;/h3&gt;&lt;ul&gt;&quot;
+<span class="fc" id="L460">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.EASY.displayName() + &quot;&lt;/b&gt; - 52-square track. 4 safe squares, 4 arrows. Normal die.&lt;/li&gt;&quot;</span>
+<span class="fc" id="L461">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.MEDIUM.displayName() + &quot;&lt;/b&gt; - plus a 64-square outer ring. 8 safe, 8 arrows, &quot;</span>
+                + &quot;6 question and 2 surprise squares. Normal die + &lt;b&gt;Boost&lt;/b&gt; die (1-3): steps = normal x (Boost - 1).&lt;/li&gt;&quot;
+<span class="fc" id="L463">                + &quot;&lt;li&gt;&lt;b&gt;&quot; + Difficulty.HARD.displayName() + &quot;&lt;/b&gt; - plus a 72-square ring. 12 safe, 12 arrows, 9 question &quot;</span>
+                + &quot;and 3 surprise squares. Normal die + &lt;b&gt;UltraBoost&lt;/b&gt; die (1-6): steps = normal x (UltraBoost - 1).&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;With a 6 you may bring a piece out (the multiplier is ignored) &lt;i&gt;or&lt;/i&gt; move a piece on the board &quot;
+                + &quot;by the multiplied value. A Boost of 1 means x0: no piece on the board moves.&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;On your home path only the normal die counts (the multiplier is not used).&lt;/li&gt;&quot;
+                + &quot;&lt;li&gt;Safe, question and surprise squares are placed at random at the start of every game.&lt;/li&gt;&lt;/ul&gt;&quot;
+                + &quot;&lt;/body&gt;&lt;/html&gt;&quot;;
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

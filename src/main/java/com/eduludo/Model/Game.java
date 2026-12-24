@@ -54,6 +54,10 @@ public final class Game {
     private final QuestionProvider questions;
     private final Random rng;
     private final LongSupplier clock;
+    private final com.eduludo.Model.ai.AiLevel aiLevel;
+    private final QuestionHelp help;
+    /** Players who already used their 50:50 (kept in the save file). */
+    private final Set<PlayerColor> fiftyFiftyUsed = new java.util.LinkedHashSet<>();
     private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
 
     private int currentIndex;
@@ -65,11 +69,19 @@ public final class Game {
     private DiceRoll lastRoll;
     private List<MoveOption> options = List.of();
     private Question pendingQuestion;
+    /** Ids of the questions asked in this game (kept in the save file, so a resumed game does not repeat them). */
+    private final java.util.Set<Integer> askedQuestionIds = new java.util.LinkedHashSet<>();
     private Piece pendingPiece;
     private List<Piece> opponentCandidates = List.of();
     private Surprise lastSurprise;
     private final List<Player> finishOrder = new ArrayList<>();
-    private final long startedAt;
+    /** SRS FR-5.7: special squares each token has triggered during the current roll ("piece@row,col"). */
+    private final java.util.Set<String> triggeredThisRoll = new java.util.HashSet<>();
+    /** When the game was first started (wall clock), for the history entry. */
+    private long startedAt;
+    /** Clock reading the timer counts from; moved forward when a saved game is resumed. */
+    private long timeOrigin;
+    private boolean resumed;
     private long endedAt = -1;
 
     private Game(Builder b) {
@@ -80,18 +92,30 @@ public final class Game {
         this.questions = b.questions;
         this.rng = b.rng;
         this.clock = b.clock;
+        this.aiLevel = b.aiLevel;
+        this.help = b.help;
+        this.fiftyFiftyUsed.addAll(b.help.used());
         List<Player> list = new ArrayList<>();
         for (PlayerSpec spec : b.specs) {
             list.add(new Player(spec.name(), spec.color(), spec.computer(), board.finishIndex()));
         }
         this.players = Collections.unmodifiableList(list);
+        if (b.randomFirstPlayer && !list.isEmpty()) {
+            this.currentIndex = rng.nextInt(list.size()); // SRS FR-1.6: the first player is drawn at random
+        }
         this.startedAt = clock.getAsLong();
+        this.timeOrigin = startedAt;
     }
 
     // ------------------------------------------------------------------ queries
 
     public Board board() {
         return board;
+    }
+
+    /** Strength of the computer players of this game (SRS FR-1.5). */
+    public com.eduludo.Model.ai.AiLevel aiLevel() {
+        return aiLevel;
     }
 
     public Difficulty difficulty() {
@@ -128,6 +152,11 @@ public final class Game {
         return pendingQuestion;
     }
 
+    /** Ids of the questions this game has asked so far (in order; kept in the save file). */
+    public List<Integer> askedQuestionIds() {
+        return List.copyOf(askedQuestionIds);
+    }
+
     public Piece pendingPiece() {
         return pendingPiece;
     }
@@ -155,8 +184,33 @@ public final class Game {
     }
 
     public long elapsedSeconds() {
-        long end = endedAt >= 0 ? endedAt : clock.getAsLong();
-        return Math.max(0, (end - startedAt) / 1000);
+        long end = endedAt >= 0 ? endedAt : pausedAt >= 0 ? pausedAt : clock.getAsLong();
+        return Math.max(0, (end - timeOrigin) / 1000);
+    }
+
+    /** When the clock was paused, or -1 while it runs. */
+    private long pausedAt = -1;
+
+    /**
+     * Stops the play-time clock, for example while the Quit or Rules dialog is open (SRS FR-8.4: only active play
+     * time counts). Does nothing if it is already paused or the game is over.
+     */
+    public void pauseClock() {
+        if (pausedAt < 0 && endedAt < 0) {
+            pausedAt = clock.getAsLong();
+        }
+    }
+
+    /** Starts the play-time clock again; the paused time is not counted. */
+    public void resumeClock() {
+        if (pausedAt >= 0) {
+            timeOrigin += clock.getAsLong() - pausedAt;
+            pausedAt = -1;
+        }
+    }
+
+    public boolean isClockPaused() {
+        return pausedAt >= 0;
     }
 
     public boolean isOver() {
@@ -240,8 +294,144 @@ public final class Game {
 
     /** Announces the first player. Call once after listeners are attached. */
     public void start() {
+        if (resumed) {
+            fire(GameEvent.Type.GAME_STARTED, "Saved game resumed on " + difficulty().displayName() + " level. It's "
+                    + currentPlayer().name() + "'s turn (" + currentPlayer().color().displayName() + ").");
+            return;
+        }
         fire(GameEvent.Type.GAME_STARTED, "Game started on " + difficulty().displayName() + " level. "
                 + currentPlayer().name() + " (" + currentPlayer().color().displayName() + ") rolls first.");
+    }
+
+    /** True if this game was rebuilt from a saved {@link GameSnapshot}. */
+    public boolean isResumed() {
+        return resumed;
+    }
+
+    // ------------------------------------------------------------------ save and resume (Memento pattern)
+
+    /** A game can be saved between turns, when the current player has not rolled yet. */
+    public boolean canSave() {
+        return phase == Phase.WAITING_FOR_ROLL;
+    }
+
+    /**
+     * Memento pattern, originator side: captures the complete state needed to continue this game later.
+     *
+     * @throws IllegalStateException if the game is in the middle of a turn or already over
+     */
+    public GameSnapshot createSnapshot() {
+        if (!canSave()) {
+            throw new IllegalStateException("A game can only be saved between turns, before the dice are rolled");
+        }
+        List<GameSnapshot.PlayerState> seats = new ArrayList<>();
+        for (Player p : players) {
+            List<Integer> positions = new ArrayList<>();
+            for (Piece piece : p.pieces()) {
+                positions.add(piece.position());
+            }
+            seats.add(new GameSnapshot.PlayerState(p.name(), p.color(), p.isComputer(), p.isSkipNextTurn(), positions,
+                    p.turnsToMiss()));
+        }
+        List<GameSnapshot.SpecialSquare> special = new ArrayList<>();
+        for (Square s : board.squares()) {
+            if (s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION || s.type() == SquareType.SURPRISE) {
+                special.add(new GameSnapshot.SpecialSquare(s.cell().row(), s.cell().col(), s.type(), s.questionLevel()));
+            }
+        }
+        return new GameSnapshot(GameSnapshot.CURRENT_VERSION, difficulty(), startedAt, elapsedSeconds(), currentIndex,
+                consecutiveSixes, extraTurnOwed, bonusRollPending, bonusRollActive, seats,
+                finishOrder.stream().map(Player::color).toList(), special, aiLevel, List.copyOf(askedQuestionIds),
+                new QuestionHelp(help.seconds(), help.fiftyFifty(), List.copyOf(fiftyFiftyUsed)));
+    }
+
+    /**
+     * Memento pattern, originator side: builds a game that continues exactly where the snapshot was taken -
+     * same board, same pieces, same player to roll, and the timer going on from the saved play time.
+     *
+     * @throws IllegalArgumentException if the snapshot does not describe a valid game
+     */
+    public static Game restore(GameSnapshot snapshot, QuestionProvider questions, Random rng, LongSupplier clock) {
+        if (snapshot.version() != GameSnapshot.CURRENT_VERSION) {
+            throw new IllegalArgumentException("Unsupported save file version " + snapshot.version());
+        }
+        Builder builder = builder()
+                .board(BoardFactory.restore(snapshot.difficulty(), snapshot.specialSquares()))
+                .questions(questions)
+                .random(rng)
+                .aiLevel(snapshot.aiLevel())
+                .questionHelp(snapshot.questionHelp())
+                .clock(clock);
+        for (GameSnapshot.PlayerState seat : snapshot.players()) {
+            builder.addPlayer(seat.name(), seat.color(), seat.computer());
+        }
+        Game game = builder.build();
+        for (int i = 0; i < snapshot.players().size(); i++) {
+            GameSnapshot.PlayerState seat = snapshot.players().get(i);
+            Player player = game.players.get(i);
+            if (player.color() != seat.color()) {
+                throw new IllegalArgumentException("The saved players are not in seating order");
+            }
+            player.setTurnsToMiss(seat.turnsToMiss());
+            for (int n = 0; n < Player.PIECES_PER_PLAYER; n++) {
+                player.pieces().get(n).setPosition(seat.positions().get(n));
+            }
+        }
+        for (PlayerColor color : snapshot.finishOrder()) {
+            Player finished = game.players.stream().filter(p -> p.color() == color).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown player in the finishing order: " + color));
+            if (!finished.hasFinished() || game.finishOrder.contains(finished)) {
+                throw new IllegalArgumentException("The saved finishing order does not match the pieces");
+            }
+            game.finishOrder.add(finished);
+        }
+        long finished = game.players.stream().filter(Player::hasFinished).count();
+        if (finished != game.finishOrder.size()) {
+            throw new IllegalArgumentException("A player who has finished is missing from the saved finishing order");
+        }
+        if (game.players.size() - finished < 2) {
+            throw new IllegalArgumentException("The saved game is already over");
+        }
+        game.requireNoSharedUnprotectedSquares();
+        if (snapshot.consecutiveSixes() < 0 || snapshot.consecutiveSixes() > 2) {
+            throw new IllegalArgumentException("Invalid number of sixes in a row: " + snapshot.consecutiveSixes()
+                    + " (the third six ends the turn, so it is 0 to 2)");
+        }
+        game.currentIndex = snapshot.currentPlayer();
+        if (game.currentPlayer().hasFinished()) {
+            throw new IllegalArgumentException("The saved current player has already finished");
+        }
+        game.consecutiveSixes = snapshot.consecutiveSixes();
+        game.extraTurnOwed = snapshot.extraTurnOwed();
+        game.bonusRollPending = snapshot.bonusRollPending();
+        game.bonusRollActive = snapshot.bonusRollActive();
+        game.startedAt = snapshot.startedAtMillis();
+        game.timeOrigin = clock.getAsLong() - snapshot.elapsedSeconds() * 1000;
+        game.askedQuestionIds.addAll(snapshot.askedQuestionIds());
+        game.phase = Phase.WAITING_FOR_ROLL;
+        game.resumed = true;
+        return game;
+    }
+
+    /**
+     * In a real game pieces of two players never stand on the same unprotected square (the second one captures the
+     * first, and a Double Block cannot be landed on). A save file that breaks this was edited by hand.
+     */
+    private void requireNoSharedUnprotectedSquares() {
+        for (Player p : players) {
+            for (Piece piece : p.pieces()) {
+                Square square = squareOf(piece);
+                if (square == null || square.isProtected()) {
+                    continue;
+                }
+                for (Player other : players) {
+                    if (other != p && countAt(other, square.cell()) > 0) {
+                        throw new IllegalArgumentException("Pieces of " + p.name() + " and " + other.name()
+                                + " stand on the same unprotected square");
+                    }
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ actions
@@ -249,6 +439,7 @@ public final class Game {
     /** Rolls the dice for the current player. */
     public DiceRoll roll() {
         requirePhase(Phase.WAITING_FOR_ROLL);
+        triggeredThisRoll.clear();
         Player player = currentPlayer();
         boolean bonus = bonusRollActive;
         int normal = normalDie.roll(rng);
@@ -313,6 +504,53 @@ public final class Game {
             }
         }
         return false;
+    }
+
+    /**
+     * How many squares the questioned piece would really move for a right or wrong answer (SRS FR-5.3: the dialog
+     * shows the resulting move). Less than the question's value in front of a block, at the start square or near
+     * the finish. Changes nothing.
+     */
+    public int squaresForAnswer(boolean correct) {
+        requirePhase(Phase.ANSWERING_QUESTION);
+        Piece piece = pendingPiece;
+        int before = piece.position();
+        int k = pendingQuestion.level().steps();
+        int moved = correct ? advanceFreely(piece, k) : moveBack(piece, k);
+        piece.setPosition(before);
+        return moved;
+    }
+
+    /** Seconds a player has for a question, 0 = no limit. */
+    public int questionSeconds() {
+        return help.seconds();
+    }
+
+    /** True if the current player may still remove two wrong answers from the open question. */
+    public boolean canUseFiftyFifty() {
+        return help.fiftyFifty() && phase == Phase.ANSWERING_QUESTION && !currentPlayer().isComputer()
+                && !fiftyFiftyUsed.contains(currentPlayer().color());
+    }
+
+    /**
+     * Uses the current player's only 50:50 of this game on the open question.
+     *
+     * @return the indexes of the two wrong answers to remove, in ascending order
+     */
+    public List<Integer> useFiftyFifty() {
+        if (!canUseFiftyFifty()) {
+            throw new IllegalStateException("The 50:50 cannot be used now");
+        }
+        List<Integer> wrong = new ArrayList<>();
+        for (int i = 0; i < Question.OPTION_COUNT; i++) {
+            if (!pendingQuestion.isCorrect(i)) {
+                wrong.add(i);
+            }
+        }
+        wrong.remove(rng.nextInt(wrong.size()));
+        fiftyFiftyUsed.add(currentPlayer().color());
+        fire(GameEvent.Type.HELP_USED, currentPlayer().name() + " used the 50:50: two wrong answers are gone.");
+        return List.copyOf(wrong);
     }
 
     /** Answers the pending question with answer index 0 to 3. Returns true if correct. */
@@ -387,9 +625,10 @@ public final class Game {
                 }
             }
         }
-        // A full move (including castle entry) must be used when available.
-        // Only otherwise may a piece stop immediately before an opponent block.
-        return List.copyOf(result.isEmpty() ? partialMoves : result);
+        // SRS FR-4.4: a token whose way is blocked stops on the square directly before the block, whatever the
+        // remaining steps, so that move is offered next to the full moves of the other tokens.
+        result.addAll(partialMoves);
+        return List.copyOf(result);
     }
 
     private void land(Piece piece, boolean squareEffects) {
@@ -398,9 +637,17 @@ public final class Game {
             Square square = squareOf(piece);
             if (!square.isProtected()) captureAt(piece, square.cell());
             if (piece.isFinished()) { onPieceFinished(piece); finishAction(); return; }
+            boolean special = square.type() == SquareType.QUESTION || square.type() == SquareType.SURPRISE;
+            if (squareEffects && special && !triggeredThisRoll.add(piece + "@" + square.cell().row() + ","
+                    + square.cell().col())) {
+                // FR-5.7: the same token triggers the same special square at most once per roll (no endless chains).
+                fire(GameEvent.Type.MOVED, piece + " is back on a square it already used this roll: no effect.");
+                finishAction();
+                return;
+            }
             if (squareEffects && square.type() == SquareType.QUESTION) {
                 if (questions == null) throw new IllegalStateException("No question provider configured");
-                pendingQuestion = questions.draw(square.questionLevel());
+                pendingQuestion = questions.draw(square.questionLevel(), askedQuestionIds);
                 pendingPiece = piece;
                 phase = Phase.ANSWERING_QUESTION;
                 fire(GameEvent.Type.QUESTION_ASKED, piece + " landed on a "
@@ -535,15 +782,17 @@ public final class Game {
         options = List.of();
         int n = players.size();
         int idx = currentIndex;
-        for (int i = 0; i < 2 * n; i++) {
+        int bound = n * (2 + players.stream().mapToInt(Player::turnsToMiss).sum());
+        for (int i = 0; i < bound; i++) {
             idx = (idx + 1) % n;
             Player candidate = players.get(idx);
             if (candidate.hasFinished()) {
                 continue;
             }
             if (candidate.isSkipNextTurn()) {
-                candidate.setSkipNextTurn(false);
-                fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn.");
+                candidate.missTurn();
+                fire(GameEvent.Type.TURN_SKIPPED, candidate.name() + " loses this turn"
+                        + (candidate.isSkipNextTurn() ? " (" + candidate.turnsToMiss() + " more to miss)." : "."));
                 continue;
             }
             currentIndex = idx;
@@ -575,7 +824,7 @@ public final class Game {
     }
 
     void surpriseLoseNextTurn(Player player) {
-        player.setSkipNextTurn(true);
+        player.addTurnToMiss();
     }
 
     void surpriseGrantBonusRoll() {
@@ -588,7 +837,8 @@ public final class Game {
         for (Player p : players) {
             if (p != piece.owner()) {
                 for (Piece op : p.pieces()) {
-                    if (op.isActive() && op.position() > 0) {
+                    // SRS FR-6.3: only a token on the shared track, not in its home lane or at home
+                    if (op.isActive() && op.position() > 0 && squareOf(op).type() != SquareType.HOME) {
                         candidates.add(op);
                     }
                 }
@@ -644,10 +894,31 @@ public final class Game {
         private DiceStrategy normalDie;
         private DiceStrategy multiplierDie;
         private boolean multiplierDieSet;
+        private com.eduludo.Model.ai.AiLevel aiLevel = com.eduludo.Model.ai.AiLevel.MEDIUM;
+        private QuestionHelp help = QuestionHelp.NONE;
+        private boolean randomFirstPlayer;
         private DiceStrategy bonusDie;
 
         public Builder difficulty(Difficulty difficulty) {
             this.difficulty = Objects.requireNonNull(difficulty);
+            return this;
+        }
+
+        /** Draws the first player at random (SRS FR-1.6); without it the first seat starts, as in the tests. */
+        public Builder randomFirstPlayer() {
+            this.randomFirstPlayer = true;
+            return this;
+        }
+
+        /** Strength of the computer players; Medium when not set. */
+        public Builder aiLevel(com.eduludo.Model.ai.AiLevel aiLevel) {
+            this.aiLevel = Objects.requireNonNull(aiLevel);
+            return this;
+        }
+
+        /** Time limit and 50:50 for the questions; none when not set. */
+        public Builder questionHelp(QuestionHelp help) {
+            this.help = Objects.requireNonNull(help);
             return this;
         }
 

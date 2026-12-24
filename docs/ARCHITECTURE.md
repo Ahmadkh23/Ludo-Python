@@ -11,6 +11,7 @@ flowchart LR
     subgraph Controller["Controller (com.eduludo.Controller)"]
         AC[AppController] --> GC[GameController]
         AC --> ADC[AdminController]
+        AC -. "AppWindow, Prompter (injected)" .-> W[MainFrame, Dialogs]
     end
     subgraph Model["Model (com.eduludo.Model)"]
         G[Game] --> B[Board]
@@ -21,9 +22,11 @@ flowchart LR
         AI[ComputerPlayer]
     end
     subgraph Services["Service / Security / Persistence"]
-        QS[QuestionService] --> QR[(EncryptedQuestionRepository)]
+        QS[QuestionService] --> QR[(SqliteQuestionRepository: eduludo.db)]
         QS --> AUTH[AuthService]
-        HR[(CsvHistoryRepository)]
+        HR[(PendingHistoryRepository -> CsvHistoryRepository: history.csv)]
+        SV[(SaveFolder: saves/*.json)]
+        PS[ProfileService] --> PR[(SqliteProfileRepository: profiles.db)]
     end
     View -- "user actions (Actions interfaces)" --> Controller
     Controller -- "calls" --> Model
@@ -38,11 +41,26 @@ flowchart LR
 | **Model** (`Model`) | Board geometry, all game rules, turn state machine, computer decisions. No Swing code. | nothing (pure Java) |
 | **View** (`View`) | Drawing and input. Each screen exposes an `Actions` interface for its user actions. Reads the model to draw. | model (read only) |
 | **Controller** (`Controller`) | Receives user actions, calls the model, plays the computer seats, switches screens, saves history. | model, view, services |
-| **Service / security / persistence** | Question access rules, admin login, encryption, files. | model records |
+| **Service / security / persistence** | Question access rules, admin login, encryption, the SQLite databases (questions, profiles), the history CSV and the save files. | model records |
 
-The model is fully tested without a UI (136 automated tests and 9 Swing interaction checks). The views never change the model directly.
+The model is fully tested without a UI (Iteration 3: 361 JUnit 5 tests, 13 Swing interaction checks and 10
+real-dialog checks; 93.8% line coverage of the model, services, persistence and security, 79.6% of all code). The views never change the
+model directly. The controllers receive the window (`View/AppWindow`, implemented by `MainFrame`) and the dialogs
+(`View/Prompter`, `Prompter.SWING` in the game) from outside, so tests drive them with a window that needs no display
+and dialogs that answer automatically.
 
 ## 2. Design patterns
+
+### Iteration 2 – one pattern per team member (details: `iteration2_dp_python.pdf`)
+
+| Pattern | Member | Where | Problem it solves |
+|---|---|---|---|
+| **Memento** | Mohamad Amara | `Model/GameSnapshot` (memento), `Game.createSnapshot()` / `Game.restore(...)` (originator), `persistence/SavedGameRepository` + `JsonSavedGameRepository` (caretaker) | save an interrupted game and continue it later without exposing or copying the game's private fields |
+| **Template Method** | Ahmad Khawalid | `service/stats/StatisticsReport.build()` (final template) → `PlayerStandingsReport`, `LevelSummaryReport`, `MonthlyActivityReport` | every report is made in the same select → group → summarise → order steps; a new report writes only what differs |
+| **Adapter** | Omar Ahmad | `View/ReportTableAdapter` adapts a `StatisticsReport` to Swing's `TableModel` | the statistics stay free of Swing and one table class shows every report |
+| **Command** | Kasem Hilf | `service/command/QuestionCommand` → `AddQuestionCommand`, `EditQuestionCommand`, `DeleteQuestionCommand`; `CommandHistory` (invoker); `QuestionService` (receiver); `AdminController` (client) | undo and redo of every change in the question manager |
+
+### Iteration 1
 
 | Pattern | Where | Why |
 |---|---|---|
@@ -68,7 +86,7 @@ All three boards are built from one red layout that is rotated 90° for every ot
 |---|---|---|---|---|
 | Easy | 15×15 | 52-square loop | 51 + 6 home = 57 | 4 (loop → home path) |
 | Medium | 17×17 | 64-square ring + 52 loop | 58 + 1 + 51 + 6 = 116 | 8 (ring → loop, loop → home) |
-| Hard | 19×19 | 72 ring + 64 ring + 52 loop | 72 + 58 + 1 + 51 + 6 = 188 | 12 |
+| Hard | 19×19 | 72 ring + 64 ring + 52 loop | 66 + 64 + 1 + 51 + 6 = 188 | 12 |
 
 A piece's position is just an index into its colour's path (`-1` = castle, last index = finish).
 Arrows are therefore automatic: after a colour's arrow square, its path continues on the next inner track.
@@ -129,6 +147,9 @@ classDiagram
 ## 6. Error handling
 
 - Illegal game actions throw `IllegalStateException` / `IllegalArgumentException` (tested).
-- A damaged or tampered question file is detected on start; the user may restore the defaults.
+- A damaged or tampered question database is detected on start; the user may restore the defaults (the changed
+  file is kept as a backup).
+- A history write that fails offers Retry or Keep for later (`history_pending.csv`); the results screen says
+  whether the result was saved.
 - A damaged history line is skipped instead of losing the whole history.
 - Any unexpected error is written to `error.log` and shown in a message instead of a silent crash.

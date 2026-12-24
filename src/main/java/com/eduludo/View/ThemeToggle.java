@@ -15,19 +15,29 @@ public final class ThemeToggle extends JToggleButton {
 
     private static final long serialVersionUID = 1L;
 
+    /** Room on the right that does not belong to the button. */
+    private int space;
+
+    @Override
+    protected void paintComponent(java.awt.Graphics graphics) {
+        Theme.paintSwitch(graphics, this, getWidth() - space);
+        super.paintComponent(graphics);
+    }
+
     public ThemeToggle() {
         putClientProperty("eduLudo.darkModeToggle", Boolean.TRUE);
+        setUI(new javax.swing.plaf.basic.BasicToggleButtonUI()); // the Windows one ignores our colours when selected
         setSelected(Theme.isDarkMode());
         setText("Dark mode");
         setIcon(new Theme.ModeIcon());
         setFont(Theme.BODY_BOLD);
         setBackground(Theme.isDarkMode() ? Theme.PRIMARY : Theme.SECONDARY_BUTTON);
         setForeground(Theme.isDarkMode() ? Theme.WHITE : Theme.TEXT);
-        setOpaque(true);
+        setOpaque(false);
+        setContentAreaFilled(false);
+        setRolloverEnabled(true);
         setFocusPainted(false);
-        setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.BORDER, 1, true),
-                BorderFactory.createEmptyBorder(Theme.SPACE_4, Theme.SPACE_8, Theme.SPACE_4, Theme.SPACE_8)));
+        setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_4, Theme.SPACE_8, Theme.SPACE_8, Theme.SPACE_8));
         setToolTipText("Switch between the day and night appearance (Ctrl+D)");
         getAccessibleContext().setAccessibleName("Dark mode");
         getAccessibleContext().setAccessibleDescription("Dark mode is "
@@ -43,6 +53,7 @@ public final class ThemeToggle extends JToggleButton {
      */
     public static ThemeToggle forFooter() {
         ThemeToggle toggle = new ThemeToggle();
+        toggle.space = Theme.SPACE_12;
         toggle.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEmptyBorder(0, 0, 0, Theme.SPACE_12),
                 toggle.getBorder()));

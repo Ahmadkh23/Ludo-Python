@@ -1,16 +1,16 @@
 package com.eduludo.Model;
 
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertFalse;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Rules of play and edge cases, driven by scripted dice so every case is reproducible. */
 public class GameRulesTest {
@@ -247,26 +247,29 @@ public class GameRulesTest {
     }
 
     @Test
-    void aFullMoveTakesPriorityOverAPartialBlockedMove() {
+    void aBlockedTokenCanStopBeforeTheBlockNextToAFullMove() {
         Game g = gameWithGreenBlockAtRedIndex(8);
         red(g).piece(1).setPosition(5);
         red(g).piece(2).setPosition(1);
         normal.then(4);
         g.roll();
-        assertEquals(1, g.options().size(), "only the full move is offered");
-        assertEquals(red(g).piece(2), g.options().get(0).piece(), "use the unblocked piece");
-        assertEquals(5, g.options().get(0).target(), "use all four steps");
+        assertEquals(2, g.options().size(), "the full move and the stop before the block (FR-4.4)");
+        assertEquals(red(g).piece(2), g.options().get(0).piece(), "the unblocked piece");
+        assertEquals(5, g.options().get(0).target(), "uses all four steps");
+        assertEquals(red(g).piece(1), g.options().get(1).piece(), "the blocked piece");
+        assertEquals(7, g.options().get(1).target(), "stops directly before the block at 8");
     }
 
     @Test
-    void enteringFromCastleTakesPriorityOverAPartialBlockedMove() {
+    void enteringAndStoppingBeforeABlockAreBothOffered() {
         Game g = gameWithGreenBlockAtRedIndex(8);
         red(g).piece(1).setPosition(5);
         normal.then(6);
         g.roll();
-        assertEquals(3, g.options().size(), "the three castle pieces can enter");
-        assertTrue(g.options().stream().allMatch(o -> o.kind() == MoveOption.Kind.ENTER),
-                "do not offer partial movement when entry is possible");
+        assertEquals(4, g.options().size(), "three castle pieces can enter, the blocked one can stop before 8");
+        assertEquals(3, g.options().stream().filter(o -> o.kind() == MoveOption.Kind.ENTER).count());
+        assertTrue(g.options().stream().anyMatch(o -> o.piece() == red(g).piece(1) && o.target() == 7),
+                "the blocked piece stops directly before the block (FR-4.4)");
     }
 
     @Test
@@ -359,6 +362,20 @@ public class GameRulesTest {
     }
 
     @Test
+    void onTheHomePathOnlyTheNormalDieCountsAndAShorterRollIsAllowed() {
+        Game g = game(Difficulty.MEDIUM, new Random(1), PlayerColor.RED, PlayerColor.GREEN);
+        int finish = board.finishIndex();
+        Piece p = red(g).piece(1);
+        p.setPosition(finish - 3);
+        assertEquals(SquareType.HOME, g.squareOf(p).type(), "the piece is on its home path");
+        normal.then(2);
+        multiplier.then(3); // 2 x (3-1) = 4 would overshoot the finish
+        g.roll();
+        assertEquals(1, g.options().size());
+        assertEquals(finish - 1, g.options().get(0).target(), "moves 2 (the normal die), less than the 3 left");
+    }
+
+    @Test
     void aSixWithBoostZeroStillEntersAPiece() {
         Game g = game(Difficulty.MEDIUM, new Random(1), PlayerColor.RED, PlayerColor.GREEN);
         normal.then(6);
@@ -395,6 +412,26 @@ public class GameRulesTest {
         Game g = easyGame();
         board.square(board.path(PlayerColor.RED).get(redIndex)).makeQuestion(level);
         return g;
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("FR-5.3 the question dialog is told the move that really follows, before answering")
+    void theRealMoveOfAnAnswerIsKnownBeforeAnswering() {
+        // Hard question (3) two squares after the start: wrong can only go back 2; nothing changes by asking.
+        Game g = gameWithQuestionAt(2, QuestionLevel.HARD);
+        red(g).piece(1).setPosition(0);
+        normal.then(2);
+        g.roll();
+        g.chooseMoveFor(red(g).piece(1));
+        assertEquals(Phase.ANSWERING_QUESTION, g.phase());
+        assertEquals(3, g.squaresForAnswer(true));
+        assertEquals(2, g.squaresForAnswer(false), "never behind the start square (FR-5.6)");
+        assertEquals(2, red(g).piece(1).position(), "asking does not move the piece");
+        assertFalse(g.answer(2));
+        assertEquals(0, red(g).piece(1).position(), "the real move matches what the dialog showed");
+        assertEquals("Wrong (answer: x).  The piece moves 2 squares back.",
+                com.eduludo.View.QuestionDialogText.feedback(false, 2, "x"));
+        assertEquals("Correct!  The piece cannot move.", com.eduludo.View.QuestionDialogText.feedback(true, 0, "x"));
     }
 
     @Test
@@ -620,6 +657,57 @@ public class GameRulesTest {
                 "medium needs a question bank");
         Game ok = Game.builder().addPlayer("Yo", PlayerColor.YELLOW, false).addPlayer("Re", PlayerColor.RED, false).build();
         assertEquals(PlayerColor.RED, ok.players().get(0).color(), "turn order follows seating (red first)");
+    }
+
+    // ---------------------------------------------------------------- white-box: the other side of each check
+
+    @Test
+    void whiteBoxAnAnswerOutsideZeroToThreeIsRefusedAndTheQuestionStays() {
+        Game g = gameWithQuestionAt(10, QuestionLevel.EASY);
+        red(g).piece(1).setPosition(6);
+        normal.then(4);
+        g.roll();
+        g.chooseMoveFor(red(g).piece(1));
+        assertThrows(IllegalArgumentException.class, () -> g.answer(-1), "below 0");
+        assertThrows(IllegalArgumentException.class, () -> g.answer(4), "above 3");
+        assertEquals(Phase.ANSWERING_QUESTION, g.phase(), "the question is still open");
+        assertTrue(g.answer(0), "a valid answer is then accepted");
+    }
+
+    @Test
+    void surpriseMoveOpponentNeverOffersATokenInItsHomeLane() {
+        Game g = gameWithSurpriseAt(20, 15);
+        green(g).piece(1).setPosition(30);
+        green(g).piece(2).setPosition(g.board().finishIndex() - 2); // inside Green's home lane
+        landOnSurprise(g);
+        assertEquals(Phase.CHOOSING_OPPONENT, g.phase());
+        assertEquals(List.of(green(g).piece(1)), g.opponentCandidates(),
+                "FR-6.3: only tokens outside home and home lanes can be moved back");
+        assertThrows(IllegalArgumentException.class, () -> g.chooseOpponentPiece(green(g).piece(2)));
+    }
+
+    @Test
+    void whiteBoxOnlyAnOfferedOpponentPieceCanBeChosen() {
+        Game g = gameWithSurpriseAt(20, 15);
+        green(g).piece(1).setPosition(30);
+        landOnSurprise(g);
+        assertEquals(Phase.CHOOSING_OPPONENT, g.phase());
+        assertThrows(IllegalArgumentException.class, () -> g.chooseOpponentPiece(green(g).piece(2)),
+                "a piece still in the castle is not offered");
+        assertThrows(IllegalArgumentException.class, () -> g.chooseOpponentPiece(red(g).piece(1)),
+                "the player's own piece is not offered");
+        assertEquals(Phase.CHOOSING_OPPONENT, g.phase(), "still choosing");
+    }
+
+    @Test
+    void whiteBoxSetupRefusesMoreThanFourPlayersAndAMissingColour() {
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().addPlayer("A", PlayerColor.RED, false)
+                .addPlayer("B", PlayerColor.GREEN, false).addPlayer("C", PlayerColor.YELLOW, false)
+                .addPlayer("D", PlayerColor.BLUE, false).addPlayer("E", PlayerColor.RED, false).build(), "at most 4");
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().addPlayer("A", null, false)
+                .addPlayer("B", PlayerColor.GREEN, false).build(), "every player needs a colour");
+        assertThrows(IllegalArgumentException.class, () -> Game.builder().addPlayer(null, PlayerColor.RED, false)
+                .addPlayer("B", PlayerColor.GREEN, false).build(), "a missing name counts as empty");
     }
 
     @Test

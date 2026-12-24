@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Square.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Square.java</span></div><h1>Square.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+/**
+ * One square of the board. Its type decides protection and what happens when a piece lands on it.
+ * START, ARROW and HOME squares belong to one colour; QUESTION squares carry a question level.
+ */
+public final class Square {
+
+    private final Cell cell;
+    private SquareType type;
+    private PlayerColor owner;
+    private QuestionLevel questionLevel;
+
+<span class="fc" id="L14">    Square(Cell cell, SquareType type, PlayerColor owner) {</span>
+<span class="fc" id="L15">        this.cell = cell;</span>
+<span class="fc" id="L16">        this.type = type;</span>
+<span class="fc" id="L17">        this.owner = owner;</span>
+<span class="fc" id="L18">    }</span>
+
+    public Cell cell() {
+<span class="fc" id="L21">        return cell;</span>
+    }
+
+    public SquareType type() {
+<span class="fc" id="L25">        return type;</span>
+    }
+
+    /** Colour that owns a START / ARROW / HOME square, otherwise {@code null}. */
+    public PlayerColor owner() {
+<span class="fc" id="L30">        return owner;</span>
+    }
+
+    /** Level of a QUESTION square, otherwise {@code null}. */
+    public QuestionLevel questionLevel() {
+<span class="fc" id="L35">        return questionLevel;</span>
+    }
+
+    /** True if pieces standing here cannot be captured. */
+    public boolean isProtected() {
+<span class="fc" id="L40">        return type.isProtected();</span>
+    }
+
+    void makeRegular() {
+<span class="fc" id="L44">        this.type = SquareType.REGULAR;</span>
+<span class="fc" id="L45">        this.owner = null;</span>
+<span class="fc" id="L46">        this.questionLevel = null;</span>
+<span class="fc" id="L47">    }</span>
+
+    void makeOwned(SquareType type, PlayerColor owner) {
+<span class="fc" id="L50">        this.type = type;</span>
+<span class="fc" id="L51">        this.owner = owner;</span>
+<span class="fc" id="L52">        this.questionLevel = null;</span>
+<span class="fc" id="L53">    }</span>
+
+    void makeSafe() {
+<span class="fc" id="L56">        this.type = SquareType.SAFE;</span>
+<span class="fc" id="L57">        this.owner = null;</span>
+<span class="fc" id="L58">        this.questionLevel = null;</span>
+<span class="fc" id="L59">    }</span>
+
+    void makeQuestion(QuestionLevel level) {
+<span class="fc" id="L62">        this.type = SquareType.QUESTION;</span>
+<span class="fc" id="L63">        this.owner = null;</span>
+<span class="fc" id="L64">        this.questionLevel = level;</span>
+<span class="fc" id="L65">    }</span>
+
+    void makeSurprise() {
+<span class="fc" id="L68">        this.type = SquareType.SURPRISE;</span>
+<span class="fc" id="L69">        this.owner = null;</span>
+<span class="fc" id="L70">        this.questionLevel = null;</span>
+<span class="fc" id="L71">    }</span>
+
+    @Override
+    public String toString() {
+<span class="fc bfc" id="L75" title="All 4 branches covered.">        return type + (owner != null ? &quot;(&quot; + owner + &quot;)&quot; : &quot;&quot;) + (questionLevel != null ? &quot;(&quot; + questionLevel + &quot;)&quot; : &quot;&quot;)</span>
+<span class="fc" id="L76">                + &quot;@&quot; + cell.row() + &quot;,&quot; + cell.col();</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SaveSlots.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">SaveSlots.java</span></div><h1>SaveSlots.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.GameSnapshot;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * All saved games (SRS FR-11.3): at least 10 are kept, listed newest first. Each game is saved in a slot of its
+ * own, and each slot is a {@link SavedGameRepository}, so the game controller saves, resumes and deletes &quot;its&quot; save
+ * without knowing about the others.
+ */
+public interface SaveSlots {
+
+    /**
+     * One saved game.
+     *
+     * @param id       the slot's ID, for {@link #slot(String)}
+     * @param snapshot the game, or empty if the file cannot be loaded (it is then kept unchanged)
+     * @param problem  why it cannot be loaded, or null
+     * @param lastSaved when the game was last saved, or null if not known
+     */
+<span class="fc" id="L23">    record Entry(String id, Optional&lt;GameSnapshot&gt; snapshot, String problem, java.time.LocalDateTime lastSaved) {</span>
+        public Entry(String id, Optional&lt;GameSnapshot&gt; snapshot, String problem) {
+<span class="fc" id="L25">            this(id, snapshot, problem, null);</span>
+<span class="fc" id="L26">        }</span>
+
+        public boolean loadable() {
+<span class="fc" id="L29">            return snapshot.isPresent();</span>
+        }
+    }
+
+    /** Every save, newest first; damaged saves are included with {@code snapshot} empty. */
+    List&lt;Entry&gt; list();
+
+    /** The slot of an existing save. */
+    SavedGameRepository slot(String id);
+
+    /** A new, empty slot for a game that has not been saved yet. */
+    SavedGameRepository newSlot();
+
+    /** The old behaviour, for tests: one saved game that every save replaces. */
+    static SaveSlots single(SavedGameRepository repository) {
+<span class="fc" id="L44">        return new SaveSlots() {</span>
+            @Override
+            public List&lt;Entry&gt; list() {
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                if (!repository.exists()) {</span>
+<span class="fc" id="L48">                    return List.of();</span>
+                }
+                try {
+<span class="fc" id="L51">                    return repository.load().map(s -&gt; List.of(new Entry(&quot;only&quot;, Optional.of(s), null)))</span>
+<span class="fc" id="L52">                            .orElse(List.of());</span>
+<span class="fc" id="L53">                } catch (RuntimeException e) {</span>
+<span class="fc" id="L54">                    return List.of(new Entry(&quot;only&quot;, Optional.empty(), e.getMessage()));</span>
+                }
+            }
+
+            @Override
+            public SavedGameRepository slot(String id) {
+<span class="fc" id="L60">                return repository;</span>
+            }
+
+            @Override
+            public SavedGameRepository newSlot() {
+<span class="fc" id="L65">                return repository;</span>
+            }
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

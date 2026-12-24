@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Cell.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">Cell.java</span></div><h1>Cell.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+/** An immutable (row, column) coordinate on the square board grid. */
+<span class="fc" id="L4">public record Cell(int row, int col) {</span>
+
+    /** Rotates this cell 90 degrees clockwise inside an n x n grid. */
+    public Cell rotate(int n) {
+<span class="fc" id="L8">        return new Cell(col, n - 1 - row);</span>
+    }
+
+    /** Rotates this cell clockwise {@code times} quarter-turns inside an n x n grid. */
+    public Cell rotate(int n, int times) {
+<span class="fc" id="L13">        Cell c = this;</span>
+<span class="fc bfc" id="L14" title="All 2 branches covered.">        for (int i = 0; i &lt; times; i++) {</span>
+<span class="fc" id="L15">            c = c.rotate(n);</span>
+        }
+<span class="fc" id="L17">        return c;</span>
+    }
+
+    /** Moves this cell diagonally by {@code d} (used to nest a smaller board inside outer rings). */
+    public Cell shift(int d) {
+<span class="fc" id="L22">        return new Cell(row + d, col + d);</span>
+    }
+
+    /** True if the other cell is one of the 8 neighbours of this cell. */
+    public boolean touches(Cell other) {
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        return Math.max(Math.abs(row - other.row), Math.abs(col - other.col)) == 1;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

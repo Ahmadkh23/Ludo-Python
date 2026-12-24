@@ -1,0 +1,451 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Controller</a> &gt; <span class="el_source">AppController.java</span></div><h1>AppController.java</h1><pre class="source lang-java linenums">package com.eduludo.Controller;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.Game;
+import com.eduludo.Model.GameRecord;
+import com.eduludo.Model.GameSnapshot;
+import com.eduludo.Model.QuestionLevel;
+import com.eduludo.Model.ai.AiLevel;
+import com.eduludo.Model.ai.ComputerPlayer;
+import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.SaveSlots;
+import com.eduludo.persistence.SavedGameRepository;
+import com.eduludo.security.AuthService;
+import com.eduludo.service.QuestionService;
+import com.eduludo.service.stats.PlayerStandingsReport;
+import com.eduludo.service.stats.StatisticsReport;
+import com.eduludo.service.stats.StatisticsService;
+import com.eduludo.View.AdminPanel;
+import com.eduludo.View.AppWindow;
+import com.eduludo.View.GamePanel;
+import com.eduludo.View.HistoryPanel;
+import com.eduludo.View.MainFrame;
+import com.eduludo.View.Prompter;
+import com.eduludo.View.ReportTableAdapter;
+import com.eduludo.View.SetupPanel;
+import com.eduludo.View.StartPanel;
+import com.eduludo.View.StatisticsPanel;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Main controller: owns the window and the screens, and moves between them
+ * (start, setup, game, history, statistics, question manager). It also resumes a saved game.
+ */
+public final class AppController implements StartPanel.Actions, SetupPanel.Actions, GameController.Exit,
+        StatisticsPanel.Actions {
+
+    private final QuestionService questions;
+    private final HistoryRepository history;
+    private final SaveSlots saves;
+    private final StatisticsService statistics;
+    private final AppWindow frame;
+    private final Prompter prompts;
+    private final StartPanel startPanel;
+    private final SetupPanel setupPanel;
+<span class="fc" id="L53">    private final GamePanel gamePanel = new GamePanel();</span>
+    private final HistoryPanel historyPanel;
+    private final StatisticsPanel statisticsPanel;
+    private final AdminController adminController;
+<span class="fc" id="L57">    private final Random random = new SecureRandom();</span>
+    private GameController current;
+    /** SRS FR-12.1 player profiles; kept in memory unless {@link #useProfiles} gives the database. */
+<span class="fc" id="L60">    private com.eduludo.service.ProfileService profiles =</span>
+<span class="fc" id="L61">            new com.eduludo.service.ProfileService(com.eduludo.persistence.ProfileRepository.inMemory());</span>
+    private List&lt;com.eduludo.Model.Profile&gt; profileCache;
+    private Difficulty lastDifficulty;
+<span class="fc" id="L64">    private AiLevel lastAiLevel = AiLevel.MEDIUM;</span>
+    private List&lt;Game.PlayerSpec&gt; lastPlayers;
+    /** The statistics tables per level filter (null = all levels). */
+<span class="fc" id="L67">    private final Map&lt;Difficulty, List&lt;ReportTableAdapter&lt;?&gt;&gt;&gt; adapters = new java.util.HashMap&lt;&gt;();</span>
+
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
+                         SavedGameRepository savedGames) {
+<span class="fc" id="L71">        this(questions, auth, history, savedGames, MainFrame::new, Prompter.SWING);</span>
+<span class="fc" id="L72">    }</span>
+
+    /** The application: every game is saved in a slot of its own (SRS FR-11.3). */
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history, SaveSlots saves) {
+<span class="nc" id="L76">        this(questions, auth, history, saves, MainFrame::new, Prompter.SWING);</span>
+<span class="nc" id="L77">    }</span>
+
+    /** One saved game that every save replaces (the Iteration 2 behaviour, kept for the tests). */
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
+                         SavedGameRepository savedGames, Function&lt;Runnable, AppWindow&gt; window, Prompter prompts) {
+<span class="fc" id="L82">        this(questions, auth, history, SaveSlots.single(savedGames), window, prompts);</span>
+<span class="fc" id="L83">    }</span>
+
+    /**
+     * @param window  creates the application window; it receives what to run when the user closes it
+     * @param prompts the dialogs to show (tests pass one that answers automatically)
+     */
+    public AppController(QuestionService questions, AuthService auth, HistoryRepository history,
+<span class="fc" id="L90">                         SaveSlots saves, Function&lt;Runnable, AppWindow&gt; window, Prompter prompts) {</span>
+<span class="fc" id="L91">        this.questions = questions;</span>
+<span class="fc" id="L92">        this.prompts = prompts;</span>
+<span class="fc" id="L93">        this.history = history;</span>
+<span class="fc" id="L94">        this.saves = saves;</span>
+<span class="fc" id="L95">        this.statistics = new StatisticsService(history);</span>
+<span class="fc" id="L96">        this.frame = window.apply(this::exit);</span>
+<span class="fc" id="L97">        this.startPanel = new StartPanel(this);</span>
+<span class="fc" id="L98">        this.setupPanel = new SetupPanel(this);</span>
+<span class="fc" id="L99">        this.historyPanel = new HistoryPanel(this::showStart);</span>
+<span class="fc" id="L100">        this.statisticsPanel = new StatisticsPanel(this);</span>
+<span class="fc" id="L101">        AdminPanel adminPanel = new AdminPanel();</span>
+<span class="fc" id="L102">        this.adminController = new AdminController(auth, questions, adminPanel, frame, this::showStart, prompts);</span>
+<span class="fc" id="L103">        frame.addScreen(MainFrame.START, startPanel);</span>
+<span class="fc" id="L104">        frame.addScreen(MainFrame.SETUP, setupPanel);</span>
+<span class="fc" id="L105">        frame.addScreen(MainFrame.GAME, gamePanel);</span>
+<span class="fc" id="L106">        frame.addScreen(MainFrame.HISTORY, historyPanel);</span>
+<span class="fc" id="L107">        frame.addScreen(MainFrame.STATISTICS, statisticsPanel);</span>
+<span class="fc" id="L108">        frame.addScreen(MainFrame.ADMIN, adminPanel);</span>
+<span class="fc" id="L109">    }</span>
+
+    public void show() {
+<span class="fc" id="L112">        showStart();</span>
+<span class="fc" id="L113">        frame.open();</span>
+<span class="fc" id="L114">    }</span>
+
+    public void showStart() {
+<span class="fc" id="L117">        Map&lt;QuestionLevel, Integer&gt; counts = questions.countByLevel();</span>
+<span class="fc" id="L118">        int total = counts.values().stream().mapToInt(Integer::intValue).sum();</span>
+<span class="fc" id="L119">        startPanel.setBankInfo(&quot;Question bank: &quot; + total + &quot; questions (easy &quot; + counts.get(QuestionLevel.EASY)</span>
+<span class="fc" id="L120">                + &quot;, medium &quot; + counts.get(QuestionLevel.MEDIUM) + &quot;, hard &quot; + counts.get(QuestionLevel.HARD) + &quot;)&quot;);</span>
+<span class="fc" id="L121">        refreshSavedGame();</span>
+<span class="fc" id="L122">        frame.show(MainFrame.START);</span>
+<span class="fc" id="L123">    }</span>
+
+    /** Enables &quot;Resume saved game&quot; and describes the saved game, or disables it if there is none. */
+    private void refreshSavedGame() {
+        List&lt;SaveSlots.Entry&gt; all;
+        try {
+<span class="fc" id="L129">            all = saves.list();</span>
+<span class="nc" id="L130">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L131">            startPanel.setSavedGame(false, &quot;&quot;);</span>
+<span class="nc" id="L132">            return;</span>
+<span class="fc" id="L133">        }</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (all.isEmpty()) {</span>
+<span class="fc" id="L135">            startPanel.setSavedGame(false, &quot;&quot;);</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        } else if (all.size() == 1) {</span>
+            // A damaged file is reported when the player tries to resume it.
+<span class="fc" id="L138">            startPanel.setSavedGame(true, all.get(0).snapshot().map(AppController::describe)</span>
+<span class="fc" id="L139">                    .orElse(&quot;a saved game (the file may be damaged)&quot;));</span>
+        } else {
+<span class="fc" id="L141">            startPanel.setSavedGame(true, all.size() + &quot; saved games; the newest: &quot; + all.get(0).snapshot()</span>
+<span class="fc" id="L142">                    .map(AppController::describe).orElse(&quot;cannot be loaded&quot;));</span>
+        }
+<span class="fc" id="L144">    }</span>
+
+    /** A row of the saved-games list (FR-11.3). */
+    private static String row(SaveSlots.Entry e) {
+        // the time of the last save, which is also the order of the list
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        String when = e.lastSaved() != null</span>
+<span class="fc" id="L150">                ? e.lastSaved().format(java.time.format.DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm&quot;))</span>
+<span class="fc" id="L151">                : e.id().replaceAll(&quot;save-(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})(\\d{2}).*&quot;, &quot;$3/$2/$1 $4:$5&quot;);</span>
+<span class="fc" id="L152">        return &quot;saved &quot; + when + &quot;  -  &quot; + e.snapshot().map(AppController::describe).orElse(&quot;Cannot be loaded&quot;);</span>
+    }
+
+    private static String describe(GameSnapshot s) {
+<span class="fc" id="L156">        return s.difficulty().displayName() + &quot; game of &quot;</span>
+<span class="fc" id="L157">                + s.players().stream().map(GameSnapshot.PlayerState::name).collect(Collectors.joining(&quot;, &quot;))</span>
+<span class="fc" id="L158">                + &quot;, played for &quot; + GameRecord.formatSeconds(s.elapsedSeconds());</span>
+    }
+
+    // ------------------------------------------------------------------ player profiles (FR-12.1)
+
+    /** Uses the given profile store (the SQLite file {@code profiles.db} in the game). */
+    public AppController useProfiles(com.eduludo.service.ProfileService service) {
+<span class="nc" id="L165">        this.profiles = java.util.Objects.requireNonNull(service);</span>
+<span class="nc" id="L166">        this.profileCache = null;</span>
+<span class="nc" id="L167">        return this;</span>
+    }
+
+    @Override
+    public List&lt;com.eduludo.Model.Profile&gt; profiles() {
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (profileCache == null) {</span>
+            try {
+<span class="fc" id="L174">                profileCache = profiles.list();</span>
+<span class="nc" id="L175">            } catch (RuntimeException e) {</span>
+<span class="nc" id="L176">                profileCache = List.of(); // profiles are optional: guest names keep working</span>
+<span class="fc" id="L177">            }</span>
+        }
+<span class="fc" id="L179">        return profileCache;</span>
+    }
+
+    @Override
+    public void manageProfiles() {
+<span class="nc" id="L184">        prompts.profiles(frame.component(), profileActions());</span>
+<span class="nc" id="L185">    }</span>
+
+    /** The actions of the profile screen; every change goes through {@link com.eduludo.service.ProfileService}. */
+    com.eduludo.View.ProfilesPanel.Actions profileActions() {
+<span class="fc" id="L189">        return new com.eduludo.View.ProfilesPanel.Actions() {</span>
+            @Override
+            public List&lt;com.eduludo.Model.Profile&gt; profiles() {
+<span class="nc" id="L192">                return AppController.this.profiles();</span>
+            }
+
+            @Override
+            public String create(String name, com.eduludo.Model.PlayerColor colour) {
+<span class="fc" id="L197">                return change(() -&gt; profiles.create(name, colour));</span>
+            }
+
+            @Override
+            public String changeColour(String name, com.eduludo.Model.PlayerColor colour) {
+<span class="nc" id="L202">                return change(() -&gt; profiles.changeColour(name, colour));</span>
+            }
+
+            @Override
+            public String delete(String name) {
+<span class="fc bfc" id="L207" title="All 2 branches covered.">                if (profiles.find(name).isEmpty()) {</span>
+<span class="fc" id="L208">                    return &quot;Choose a profile to delete.&quot;;</span>
+                }
+<span class="fc bfc" id="L210" title="All 2 branches covered.">                if (!prompts.confirm(frame.component(), &quot;Delete profile&quot;,</span>
+<span class="fc" id="L211">                        &quot;Delete the profile \&quot;&quot; + name.strip() + &quot;\&quot;?\nThe game history is not changed.&quot;)) {</span>
+<span class="fc" id="L212">                    return null;</span>
+                }
+<span class="fc" id="L214">                return change(() -&gt; profiles.delete(name));</span>
+            }
+
+            private String change(Runnable action) {
+                try {
+<span class="fc" id="L219">                    action.run();</span>
+<span class="fc" id="L220">                    return null;</span>
+<span class="nc" id="L221">                } catch (IllegalArgumentException | IllegalStateException e) {</span>
+<span class="nc" id="L222">                    return e.getMessage();</span>
+                } finally {
+<span class="fc" id="L224">                    profileCache = null;</span>
+                }
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------ start screen
+
+    @Override
+    public void newGame() {
+<span class="fc" id="L234">        setupPanel.refreshStart(); // the bank may have changed in Question management (FR-1.7)</span>
+<span class="fc" id="L235">        frame.show(MainFrame.SETUP);</span>
+<span class="fc" id="L236">    }</span>
+
+    @Override
+    public String bankProblem() {
+<span class="fc" id="L240">        return questions.bankProblem();</span>
+    }
+
+    @Override
+    public void resumeGame() {
+<span class="fc" id="L245">        List&lt;SaveSlots.Entry&gt; all = saves.list();</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (all.isEmpty()) {</span>
+<span class="fc" id="L247">            resume(saves.newSlot());</span>
+<span class="fc" id="L248">            return;</span>
+        }
+        // SRS FR-11.3: the list (Resume / Delete with confirmation) is shown for one save too.
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        while (!all.isEmpty()) {</span>
+<span class="fc" id="L252">            Prompter.SaveChoice choice = prompts.chooseSave(frame.component(),</span>
+<span class="fc" id="L253">                    all.stream().map(AppController::row).toList(),</span>
+<span class="fc" id="L254">                    all.stream().map(SaveSlots.Entry::loadable).toList());</span>
+<span class="pc bpc" id="L255" title="2 of 6 branches missed.">            if (choice == null || choice.index() &lt; 0 || choice.index() &gt;= all.size()) {</span>
+<span class="fc" id="L256">                refreshSavedGame();</span>
+<span class="fc" id="L257">                return;</span>
+            }
+<span class="fc" id="L259">            SaveSlots.Entry entry = all.get(choice.index());</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">            if (!choice.delete()) {</span>
+<span class="fc" id="L261">                resume(saves.slot(entry.id()));</span>
+<span class="fc" id="L262">                return;</span>
+            }
+<span class="fc bfc" id="L264" title="All 2 branches covered.">            if (prompts.confirm(frame.component(), &quot;Delete saved game&quot;, &quot;Delete this saved game?\n&quot; + row(entry)</span>
+                    + &quot;\n\nThis cannot be undone.&quot;)) {
+                try {
+<span class="fc" id="L267">                    saves.slot(entry.id()).delete();</span>
+<span class="nc" id="L268">                } catch (RuntimeException e) {</span>
+<span class="nc" id="L269">                    prompts.error(frame.component(), &quot;The saved game could not be deleted:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L270">                }</span>
+            }
+<span class="fc" id="L272">            all = saves.list();</span>
+<span class="fc" id="L273">        }</span>
+<span class="fc" id="L274">        refreshSavedGame();</span>
+<span class="fc" id="L275">    }</span>
+
+    private void resume(SavedGameRepository savedGames) {
+        GameSnapshot snapshot;
+        Game game;
+        try {
+<span class="fc" id="L281">            Optional&lt;GameSnapshot&gt; saved = savedGames.load();</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">            if (saved.isEmpty()) {</span>
+<span class="fc" id="L283">                prompts.info(frame.component(), &quot;Resume saved game&quot;, &quot;There is no saved game.&quot;);</span>
+<span class="fc" id="L284">                refreshSavedGame();</span>
+<span class="fc" id="L285">                return;</span>
+            }
+<span class="fc" id="L287">            snapshot = saved.get();</span>
+<span class="fc" id="L288">            game = Game.restore(snapshot, questions, random, System::currentTimeMillis);</span>
+<span class="fc" id="L289">        } catch (RuntimeException e) {</span>
+<span class="fc bfc" id="L290" title="All 2 branches covered.">            if (prompts.confirm(frame.component(), &quot;Resume saved game&quot;, &quot;The saved game could not be opened:\n&quot; + e.getMessage()</span>
+                    + &quot;\n\nDelete the saved game?&quot;)) {
+<span class="fc" id="L292">                savedGames.delete();</span>
+            }
+<span class="fc" id="L294">            refreshSavedGame();</span>
+<span class="fc" id="L295">            return;</span>
+<span class="fc" id="L296">        }</span>
+        // The save is kept while the resumed game is played (a crash does not lose it); GameController removes it
+        // when the game ends or the player leaves it without saving again.
+<span class="fc" id="L299">        lastDifficulty = snapshot.difficulty();</span>
+<span class="fc" id="L300">        lastAiLevel = snapshot.aiLevel();</span>
+<span class="fc" id="L301">        lastPlayers = snapshot.players().stream()</span>
+<span class="fc" id="L302">                .map(p -&gt; new Game.PlayerSpec(p.name(), p.color(), p.computer())).toList();</span>
+<span class="fc" id="L303">        play(game, savedGames);</span>
+<span class="fc" id="L304">    }</span>
+
+    @Override
+    public void statistics() {
+<span class="fc" id="L308">        levelChanged(null);</span>
+<span class="fc" id="L309">        frame.show(MainFrame.STATISTICS);</span>
+<span class="fc" id="L310">        reportSkippedRows(&quot;Statistics&quot;);</span>
+<span class="fc" id="L311">    }</span>
+
+    /** SRS FR-12.2 / FR-8.5: rows of the history that cannot be read are skipped and their number is shown. */
+    private void reportSkippedRows(String screen) {
+        int skipped;
+        try {
+<span class="fc" id="L317">            skipped = history.skippedRows();</span>
+<span class="nc" id="L318">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L319">            return;</span>
+<span class="fc" id="L320">        }</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">        if (skipped &gt; 0) {</span>
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">            prompts.info(frame.component(), screen, skipped + (skipped == 1 ? &quot; row&quot; : &quot; rows&quot;)</span>
+<span class="pc bpc" id="L323" title="1 of 2 branches missed.">                    + &quot; of the history file could not be read and &quot; + (skipped == 1 ? &quot;is&quot; : &quot;are&quot;)</span>
+                    + &quot; not counted. The file was left unchanged.&quot;);
+        }
+<span class="fc" id="L326">    }</span>
+
+    @Override
+    public void history() {
+        try {
+<span class="fc" id="L331">            historyPanel.setRecords(history.findAll());</span>
+<span class="fc" id="L332">            int skipped = history.skippedRows();</span>
+<span class="fc bfc" id="L333" title="All 2 branches covered.">            if (skipped &gt; 0) {</span>
+<span class="pc bpc" id="L334" title="1 of 2 branches missed.">                prompts.info(frame.component(), &quot;Game history&quot;, skipped + (skipped == 1 ? &quot; row&quot; : &quot; rows&quot;)</span>
+<span class="pc bpc" id="L335" title="1 of 2 branches missed.">                        + &quot; of the history file could not be read and &quot; + (skipped == 1 ? &quot;is&quot; : &quot;are&quot;)</span>
+                        + &quot; not shown. The file was left unchanged.&quot;);
+            }
+<span class="fc" id="L338">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L339">            prompts.error(frame.component(), &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L340">        }</span>
+<span class="fc" id="L341">        frame.show(MainFrame.HISTORY);</span>
+<span class="fc" id="L342">    }</span>
+
+    @Override
+    public void questionManager() {
+<span class="nc" id="L346">        adminController.open();</span>
+<span class="nc" id="L347">    }</span>
+
+    @Override
+    public void rules() {
+<span class="fc" id="L351">        prompts.rules(frame.component());</span>
+<span class="fc" id="L352">    }</span>
+
+    @Override
+    public void exit() {
+<span class="nc bnc" id="L356" title="All 6 branches missed.">        if (current != null &amp;&amp; current.isRunning() &amp;&amp; !current.confirmLeave(&quot;Exit&quot;)) {</span>
+<span class="nc" id="L357">            return;</span>
+        }
+<span class="nc bnc" id="L359" title="All 2 branches missed.">        if (current != null) {</span>
+<span class="nc" id="L360">            current.stop();</span>
+        }
+<span class="nc" id="L362">        frame.close();</span>
+<span class="nc" id="L363">        System.exit(0);</span>
+<span class="nc" id="L364">    }</span>
+
+    // ------------------------------------------------------------------ statistics screen
+
+    @Override
+    public void levelChanged(Difficulty level) {
+        List&lt;GameRecord&gt; games;
+        try {
+<span class="fc" id="L372">            games = statistics.games();</span>
+<span class="fc" id="L373">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L374">            prompts.error(frame.component(), &quot;The game history could not be read:\n&quot; + e.getMessage());</span>
+<span class="fc" id="L375">            games = List.of();</span>
+<span class="fc" id="L376">        }</span>
+        // One adapter per report and level, kept between visits: it is refreshed with the latest games.
+<span class="fc" id="L378">        List&lt;ReportTableAdapter&lt;?&gt;&gt; tables = adapters.get(level);</span>
+<span class="fc bfc" id="L379" title="All 2 branches covered.">        if (tables == null) {</span>
+<span class="fc" id="L380">            tables = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L381" title="All 2 branches covered.">            for (StatisticsReport&lt;?&gt; report : statistics.reports(level)) {</span>
+<span class="fc" id="L382">                tables.add(ReportTableAdapter.of(report, games));</span>
+<span class="fc" id="L383">            }</span>
+<span class="fc" id="L384">            adapters.put(level, tables);</span>
+        } else {
+<span class="fc bfc" id="L386" title="All 2 branches covered.">            for (ReportTableAdapter&lt;?&gt; table : tables) {</span>
+<span class="fc" id="L387">                table.update(games);</span>
+<span class="fc" id="L388">            }</span>
+        }
+<span class="fc" id="L390">        statisticsPanel.show(level, statistics.overview(games, level), tables,</span>
+<span class="fc" id="L391">                new PlayerStandingsReport(level).build(games));</span>
+<span class="fc" id="L392">    }</span>
+
+    // ------------------------------------------------------------------ setup screen
+
+    @Override
+    public void startGame(Difficulty difficulty, List&lt;Game.PlayerSpec&gt; players) {
+<span class="fc" id="L398">        startGame(difficulty, lastAiLevel, players);</span>
+<span class="fc" id="L399">    }</span>
+
+    @Override
+    public void startGame(Difficulty difficulty, AiLevel aiLevel, List&lt;Game.PlayerSpec&gt; players) {
+        Game game;
+        try {
+<span class="fc" id="L405">            Game.Builder builder = Game.builder().difficulty(difficulty).aiLevel(aiLevel).questions(questions)</span>
+<span class="fc" id="L406">                    .random(random).randomFirstPlayer();</span>
+<span class="fc bfc" id="L407" title="All 2 branches covered.">            for (Game.PlayerSpec p : players) {</span>
+<span class="fc" id="L408">                builder.addPlayer(p.name(), p.color(), p.computer());</span>
+<span class="fc" id="L409">            }</span>
+<span class="fc" id="L410">            game = builder.build();</span>
+<span class="fc" id="L411">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L412">            prompts.error(frame.component(), e.getMessage());</span>
+<span class="fc" id="L413">            return;</span>
+<span class="fc" id="L414">        }</span>
+<span class="fc" id="L415">        lastDifficulty = difficulty;</span>
+<span class="fc" id="L416">        lastAiLevel = aiLevel;</span>
+<span class="fc" id="L417">        lastPlayers = List.copyOf(players);</span>
+<span class="fc" id="L418">        play(game, saves.newSlot());</span>
+<span class="fc" id="L419">    }</span>
+
+    private void play(Game game, SavedGameRepository savedGames) {
+<span class="fc" id="L422">        current = new GameController(game, gamePanel, new ComputerPlayer(random, game.aiLevel()), history, savedGames, this);</span>
+<span class="fc" id="L423">        frame.show(MainFrame.GAME);</span>
+<span class="fc" id="L424">        current.start();</span>
+<span class="fc" id="L425">    }</span>
+
+    @Override
+    public void back() {
+<span class="nc" id="L429">        showStart();</span>
+<span class="nc" id="L430">    }</span>
+
+    // ------------------------------------------------------------------ game screen
+
+    @Override
+    public void gameEnded(boolean playAgain) {
+<span class="nc" id="L436">        current = null;</span>
+<span class="nc bnc" id="L437" title="All 2 branches missed.">        if (playAgain) {</span>
+<span class="nc" id="L438">            setupPanel.prefill(lastDifficulty, lastAiLevel, lastPlayers);</span>
+<span class="nc" id="L439">            startGame(lastDifficulty, lastAiLevel, lastPlayers);</span>
+        } else {
+<span class="nc" id="L441">            showStart();</span>
+        }
+<span class="nc" id="L443">    }</span>
+
+    @Override
+    public void gameQuit() {
+<span class="fc" id="L447">        current = null;</span>
+<span class="fc" id="L448">        showStart();</span>
+<span class="fc" id="L449">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

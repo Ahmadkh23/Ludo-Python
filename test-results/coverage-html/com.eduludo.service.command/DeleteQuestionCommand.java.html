@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DeleteQuestionCommand.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.service.command</a> &gt; <span class="el_source">DeleteQuestionCommand.java</span></div><h1>DeleteQuestionCommand.java</h1><pre class="source lang-java linenums">package com.eduludo.service.command;
+
+import com.eduludo.Model.Question;
+import com.eduludo.security.AdminSession;
+import com.eduludo.service.QuestionService;
+
+import java.util.Objects;
+import java.util.function.Supplier;
+
+/** Deletes a question. Undo puts it back with its own number and answers. */
+public final class DeleteQuestionCommand implements QuestionCommand {
+
+    private final QuestionService bank;
+    private final Supplier&lt;AdminSession&gt; session;
+    private final Question deleted;
+
+<span class="fc" id="L17">    public DeleteQuestionCommand(QuestionService bank, Supplier&lt;AdminSession&gt; session, Question question) {</span>
+<span class="fc" id="L18">        this.bank = Objects.requireNonNull(bank);</span>
+<span class="fc" id="L19">        this.session = Objects.requireNonNull(session);</span>
+<span class="fc" id="L20">        this.deleted = Objects.requireNonNull(question);</span>
+<span class="fc" id="L21">    }</span>
+
+    @Override
+    public void execute() {
+<span class="fc" id="L25">        bank.delete(session.get(), deleted.id());</span>
+<span class="fc" id="L26">    }</span>
+
+    @Override
+    public void undo() {
+<span class="fc" id="L30">        bank.restore(session.get(), deleted);</span>
+<span class="fc" id="L31">    }</span>
+
+    @Override
+    public String description() {
+<span class="fc" id="L35">        return &quot;delete question #&quot; + deleted.id();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

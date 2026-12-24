@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SqliteQuestionRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.persistence</a> &gt; <span class="el_source">SqliteQuestionRepository.java</span></div><h1>SqliteQuestionRepository.java</h1><pre class="source lang-java linenums">package com.eduludo.persistence;
+
+import com.eduludo.Model.Question;
+import com.eduludo.Model.QuestionLevel;
+import com.eduludo.security.CryptoBox;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * The question bank in an SQLite database ({@code eduludo.db}, table {@code questions}).
+ *
+ * &lt;p&gt;Questions are ordinary rows that any SQLite tool can show, but the correct answer is not: column
+ * {@code answer_key} holds the answer index encrypted with AES-GCM ({@link CryptoBox}) together with a SHA-256
+ * fingerprint of the row. A row whose text or answers were changed outside the game, or whose key was copied from
+ * another row, is therefore detected. Table {@code bank_meta} keeps an encrypted seal over the list of question ids
+ * (so deleted or added rows are detected too) and the encrypted id of the admin who owns the bank.&lt;/p&gt;
+ *
+ * &lt;p&gt;Every change is one SQL transaction, so a crash leaves either the old or the new bank, never half of it.
+ * On the first start the bank is filled from the built-in questions, or taken over from the encrypted
+ * {@code questions.dat} file used by Iteration 1 and 2.&lt;/p&gt;
+ */
+public final class SqliteQuestionRepository implements QuestionRepository {
+
+    static final int SCHEMA_VERSION = 1;
+    private static final String KEY_VERSION = &quot;v1&quot;;
+
+    private final Path file;
+    private final CryptoBox crypto;
+    private final Supplier&lt;String&gt; defaultJson;
+    private final QuestionRepository legacy;
+
+    public SqliteQuestionRepository(Path file, CryptoBox crypto) {
+<span class="fc" id="L52">        this(file, crypto, EncryptedQuestionRepository::readDefaultResource, null);</span>
+<span class="fc" id="L53">    }</span>
+
+    /**
+     * @param legacy the Iteration 2 file store to take the questions and the owner from when the database does not
+     *               exist yet (null: start from the built-in questions)
+     */
+<span class="fc" id="L59">    public SqliteQuestionRepository(Path file, CryptoBox crypto, Supplier&lt;String&gt; defaultJson, QuestionRepository legacy) {</span>
+<span class="fc" id="L60">        this.file = file;</span>
+<span class="fc" id="L61">        this.crypto = crypto;</span>
+<span class="fc" id="L62">        this.defaultJson = defaultJson;</span>
+<span class="fc" id="L63">        this.legacy = legacy;</span>
+<span class="fc" id="L64">    }</span>
+
+    public Path file() {
+<span class="nc" id="L67">        return file;</span>
+    }
+
+    // ------------------------------------------------------------------ QuestionRepository
+
+    @Override
+    public synchronized List&lt;Question&gt; loadAll() {
+<span class="fc" id="L74">        try (Connection c = open()) {</span>
+<span class="fc" id="L75">            List&lt;Question&gt; questions = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L76">            try (Statement st = c.createStatement();</span>
+<span class="fc" id="L77">                 ResultSet rs = st.executeQuery(&quot;SELECT id, level, topic, text, option_a, option_b, option_c, option_d, &quot;</span>
+                         + &quot;answer_key FROM questions ORDER BY id&quot;)) {
+<span class="fc bfc" id="L79" title="All 2 branches covered.">                while (rs.next()) {</span>
+<span class="fc" id="L80">                    questions.add(readRow(rs));</span>
+                }
+            }
+<span class="fc" id="L83">            String seal = meta(c, &quot;seal&quot;);</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">            if (seal == null || !decrypt(seal, &quot;the bank seal&quot;).equals(idsFingerprint(questions))) {</span>
+<span class="fc" id="L85">                throw new SecurityException(&quot;Questions were added to or removed from the database outside the game.&quot;);</span>
+            }
+<span class="fc" id="L87">            return questions;</span>
+<span class="nc" id="L88">        } catch (SQLException e) {</span>
+<span class="nc" id="L89">            throw new IllegalStateException(&quot;The question database could not be read: &quot; + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public synchronized void saveAll(List&lt;Question&gt; questions) {
+<span class="fc" id="L95">        try (Connection c = open()) {</span>
+<span class="fc" id="L96">            c.setAutoCommit(false);</span>
+            try {
+<span class="fc" id="L98">                replaceQuestions(c, questions);</span>
+<span class="fc" id="L99">                c.commit();</span>
+<span class="fc" id="L100">            } catch (SQLException | RuntimeException e) {</span>
+<span class="fc" id="L101">                c.rollback();</span>
+<span class="fc" id="L102">                throw e;</span>
+<span class="fc" id="L103">            }</span>
+<span class="fc" id="L104">        } catch (SQLException e) {</span>
+<span class="fc" id="L105">            throw new IllegalStateException(&quot;The question database could not be saved: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L106">        }</span>
+<span class="fc" id="L107">    }</span>
+
+    @Override
+    public synchronized String owner() {
+<span class="fc" id="L111">        try (Connection c = open()) {</span>
+<span class="fc" id="L112">            String value = meta(c, &quot;owner&quot;);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            return value == null ? null : decrypt(value, &quot;the bank owner&quot;);</span>
+<span class="nc" id="L114">        } catch (SQLException e) {</span>
+<span class="nc" id="L115">            throw new IllegalStateException(&quot;The question database could not be read: &quot; + e.getMessage(), e);</span>
+        }
+    }
+
+    @Override
+    public synchronized void setOwner(String ownerId) {
+<span class="fc" id="L121">        try (Connection c = open()) {</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            setMeta(c, &quot;owner&quot;, ownerId == null ? null : crypto.encrypt(ownerId));</span>
+<span class="nc" id="L123">        } catch (SQLException e) {</span>
+<span class="nc" id="L124">            throw new IllegalStateException(&quot;The question database could not be saved: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L125">        }</span>
+<span class="fc" id="L126">    }</span>
+
+    @Override
+    public synchronized List&lt;Question&gt; resetToDefaults() {
+        try {
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">            if (Files.exists(file)) {</span>
+<span class="fc" id="L132">                String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern(&quot;yyyyMMdd-HHmmss&quot;));</span>
+<span class="fc" id="L133">                Files.move(file, file.resolveSibling(file.getFileName() + &quot;.before-reset-&quot; + stamp),</span>
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+<span class="nc" id="L136">        } catch (IOException e) {</span>
+<span class="nc" id="L137">            throw new UncheckedIOException(&quot;Could not reset the question bank&quot;, e);</span>
+<span class="fc" id="L138">        }</span>
+<span class="fc" id="L139">        try (Connection c = open(false)) {</span>
+<span class="fc" id="L140">            createSchema(c);</span>
+<span class="fc" id="L141">            c.setAutoCommit(false);</span>
+<span class="fc" id="L142">            replaceQuestions(c, QuestionJson.fromJson(defaultJson.get()));</span>
+<span class="fc" id="L143">            c.commit();</span>
+<span class="nc" id="L144">        } catch (SQLException e) {</span>
+<span class="nc" id="L145">            throw new IllegalStateException(&quot;The question database could not be created: &quot; + e.getMessage(), e);</span>
+<span class="fc" id="L146">        }</span>
+<span class="fc" id="L147">        return loadAll();</span>
+    }
+
+    // ------------------------------------------------------------------ database
+
+    private Connection open() throws SQLException {
+<span class="fc" id="L153">        return open(true);</span>
+    }
+
+    /** Opens the database; on the first start creates the tables and fills them (unless {@code fill} is false). */
+    private Connection open(boolean fill) throws SQLException {
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        boolean isNew = !Files.exists(file);</span>
+        try {
+<span class="fc" id="L160">            Files.createDirectories(file.toAbsolutePath().getParent());</span>
+<span class="nc" id="L161">        } catch (IOException e) {</span>
+<span class="nc" id="L162">            throw new UncheckedIOException(&quot;Could not create the data folder&quot;, e);</span>
+<span class="fc" id="L163">        }</span>
+<span class="fc" id="L164">        Connection c = DriverManager.getConnection(&quot;jdbc:sqlite:&quot; + file.toAbsolutePath());</span>
+<span class="fc" id="L165">        try (Statement st = c.createStatement()) {</span>
+<span class="fc" id="L166">            st.execute(&quot;PRAGMA foreign_keys = ON&quot;);</span>
+<span class="nc" id="L167">        } catch (SQLException e) {</span>
+<span class="nc" id="L168">            c.close(); // never leave the connection open on an error</span>
+<span class="nc" id="L169">            throw e;</span>
+<span class="fc" id="L170">        }</span>
+<span class="fc bfc" id="L171" title="All 4 branches covered.">        if (isNew &amp;&amp; fill) {</span>
+            try {
+<span class="fc" id="L173">                createSchema(c);</span>
+<span class="fc" id="L174">                firstFill(c);</span>
+<span class="nc" id="L175">            } catch (SQLException | RuntimeException e) {</span>
+<span class="nc" id="L176">                c.close();</span>
+                try {
+<span class="nc" id="L178">                    Files.deleteIfExists(file); // no half-created database is left behind</span>
+<span class="nc" id="L179">                } catch (IOException ignored) {</span>
+                    // the next start tries again
+<span class="nc" id="L181">                }</span>
+<span class="nc" id="L182">                throw e;</span>
+<span class="fc" id="L183">            }</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        } else if (!isNew) {</span>
+            Integer version;
+            try {
+<span class="fc" id="L187">                version = schemaVersion(c);</span>
+<span class="nc" id="L188">            } catch (SQLException | RuntimeException e) {</span>
+<span class="nc" id="L189">                c.close();</span>
+<span class="nc" id="L190">                throw e;</span>
+<span class="fc" id="L191">            }</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">            if (version == null) {</span>
+<span class="fc" id="L193">                c.close();</span>
+<span class="fc" id="L194">                throw new SecurityException(&quot;The file is not an EduLudo question database.&quot;);</span>
+            }
+        }
+<span class="fc" id="L197">        return c;</span>
+    }
+
+    static void createSchema(Connection c) throws SQLException {
+<span class="fc" id="L201">        try (Statement st = c.createStatement()) {</span>
+<span class="fc" id="L202">            st.execute(&quot;CREATE TABLE IF NOT EXISTS questions (&quot;</span>
+                    + &quot;id INTEGER PRIMARY KEY CHECK (id &gt; 0), &quot;
+                    + &quot;level TEXT NOT NULL CHECK (level IN ('EASY', 'MEDIUM', 'HARD')), &quot;
+                    + &quot;topic TEXT NOT NULL, &quot;
+                    + &quot;text TEXT NOT NULL, &quot;
+                    + &quot;option_a TEXT NOT NULL, option_b TEXT NOT NULL, option_c TEXT NOT NULL, option_d TEXT NOT NULL, &quot;
+                    + &quot;answer_key TEXT NOT NULL)&quot;);
+<span class="fc" id="L209">            st.execute(&quot;CREATE TABLE IF NOT EXISTS bank_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)&quot;);</span>
+<span class="fc" id="L210">            st.execute(&quot;CREATE INDEX IF NOT EXISTS questions_by_level ON questions(level)&quot;);</span>
+<span class="fc" id="L211">            st.execute(&quot;INSERT OR REPLACE INTO bank_meta(key, value) VALUES ('schema_version', '&quot; + SCHEMA_VERSION + &quot;')&quot;);</span>
+        }
+<span class="fc" id="L213">    }</span>
+
+    private void firstFill(Connection c) throws SQLException {
+        List&lt;Question&gt; questions;
+<span class="fc" id="L217">        String owner = null;</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">        if (legacy != null) {</span>
+<span class="fc" id="L219">            questions = legacy.loadAll(); // a damaged legacy file stops here with its own message</span>
+<span class="fc" id="L220">            owner = legacy.owner();</span>
+        } else {
+<span class="fc" id="L222">            questions = QuestionJson.fromJson(defaultJson.get());</span>
+        }
+<span class="fc" id="L224">        c.setAutoCommit(false);</span>
+<span class="fc" id="L225">        replaceQuestions(c, questions);</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">        if (owner != null) {</span>
+<span class="fc" id="L227">            setMeta(c, &quot;owner&quot;, crypto.encrypt(owner));</span>
+        }
+<span class="fc" id="L229">        c.commit();</span>
+<span class="fc" id="L230">        c.setAutoCommit(true);</span>
+<span class="fc" id="L231">    }</span>
+
+    private void replaceQuestions(Connection c, List&lt;Question&gt; questions) throws SQLException {
+<span class="fc" id="L234">        try (Statement st = c.createStatement()) {</span>
+<span class="fc" id="L235">            st.execute(&quot;DELETE FROM questions&quot;);</span>
+        }
+<span class="fc" id="L237">        try (PreparedStatement ps = c.prepareStatement(&quot;INSERT INTO questions(id, level, topic, text, option_a, &quot;</span>
+                + &quot;option_b, option_c, option_d, answer_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)&quot;)) {
+<span class="fc bfc" id="L239" title="All 2 branches covered.">            for (Question q : questions) {</span>
+<span class="fc" id="L240">                ps.setInt(1, q.id());</span>
+<span class="fc" id="L241">                ps.setString(2, q.level().name());</span>
+<span class="fc" id="L242">                ps.setString(3, q.topic());</span>
+<span class="fc" id="L243">                ps.setString(4, q.text());</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">                for (int i = 0; i &lt; Question.OPTION_COUNT; i++) {</span>
+<span class="fc" id="L245">                    ps.setString(5 + i, q.options().get(i));</span>
+                }
+<span class="fc" id="L247">                ps.setString(9, crypto.encrypt(KEY_VERSION + &quot;|&quot; + q.correctIndex() + &quot;|&quot; + rowFingerprint(q.id(),</span>
+<span class="fc" id="L248">                        q.level().name(), q.topic(), q.text(), q.options())));</span>
+<span class="fc" id="L249">                ps.addBatch();</span>
+<span class="fc" id="L250">            }</span>
+<span class="fc" id="L251">            ps.executeBatch();</span>
+        }
+<span class="fc" id="L253">        setMeta(c, &quot;seal&quot;, crypto.encrypt(idsFingerprint(questions)));</span>
+<span class="fc" id="L254">    }</span>
+
+    private Question readRow(ResultSet rs) throws SQLException {
+<span class="fc" id="L257">        int id = rs.getInt(&quot;id&quot;);</span>
+<span class="fc" id="L258">        String level = rs.getString(&quot;level&quot;);</span>
+<span class="fc" id="L259">        String topic = rs.getString(&quot;topic&quot;);</span>
+<span class="fc" id="L260">        String text = rs.getString(&quot;text&quot;);</span>
+<span class="fc" id="L261">        List&lt;String&gt; options = List.of(rs.getString(&quot;option_a&quot;), rs.getString(&quot;option_b&quot;), rs.getString(&quot;option_c&quot;),</span>
+<span class="fc" id="L262">                rs.getString(&quot;option_d&quot;));</span>
+<span class="fc" id="L263">        String[] key = decrypt(rs.getString(&quot;answer_key&quot;), &quot;the answer of question &quot; + id).split(&quot;\\|&quot;, 3);</span>
+<span class="pc bpc" id="L264" title="2 of 4 branches missed.">        if (key.length != 3 || !KEY_VERSION.equals(key[0])</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">                || !key[2].equals(rowFingerprint(id, level, topic, text, options))) {</span>
+<span class="fc" id="L266">            throw new SecurityException(&quot;Question &quot; + id + &quot; was changed outside the game.&quot;);</span>
+        }
+<span class="fc" id="L268">        return new Question(id, QuestionLevel.valueOf(level), topic, text, options, Integer.parseInt(key[1]));</span>
+    }
+
+    private String decrypt(String value, String what) {
+        try {
+<span class="fc" id="L273">            return crypto.decrypt(value);</span>
+<span class="nc" id="L274">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L275">            throw new SecurityException(&quot;The question database was changed outside the game (&quot; + what + &quot;).&quot;, e);</span>
+        }
+    }
+
+    private static Integer schemaVersion(Connection c) throws SQLException {
+        try {
+<span class="fc" id="L281">            String v = meta(c, &quot;schema_version&quot;);</span>
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">            return v == null ? null : Integer.valueOf(v);</span>
+<span class="fc" id="L283">        } catch (SQLException | NumberFormatException e) {</span>
+<span class="fc" id="L284">            return null; // no bank_meta table: not one of our databases</span>
+        }
+    }
+
+    private static String meta(Connection c, String key) throws SQLException {
+<span class="fc" id="L289">        try (PreparedStatement ps = c.prepareStatement(&quot;SELECT value FROM bank_meta WHERE key = ?&quot;)) {</span>
+<span class="fc" id="L290">            ps.setString(1, key);</span>
+<span class="fc" id="L291">            try (ResultSet rs = ps.executeQuery()) {</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">                return rs.next() ? rs.getString(1) : null;</span>
+            }
+        }
+    }
+
+    private static void setMeta(Connection c, String key, String value) throws SQLException {
+<span class="fc bfc" id="L298" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L299">            try (PreparedStatement ps = c.prepareStatement(&quot;DELETE FROM bank_meta WHERE key = ?&quot;)) {</span>
+<span class="fc" id="L300">                ps.setString(1, key);</span>
+<span class="fc" id="L301">                ps.executeUpdate();</span>
+            }
+<span class="fc" id="L303">            return;</span>
+        }
+<span class="fc" id="L305">        try (PreparedStatement ps = c.prepareStatement(&quot;INSERT OR REPLACE INTO bank_meta(key, value) VALUES (?, ?)&quot;)) {</span>
+<span class="fc" id="L306">            ps.setString(1, key);</span>
+<span class="fc" id="L307">            ps.setString(2, value);</span>
+<span class="fc" id="L308">            ps.executeUpdate();</span>
+        }
+<span class="fc" id="L310">    }</span>
+
+    // ------------------------------------------------------------------ fingerprints
+
+    static String rowFingerprint(int id, String level, String topic, String text, List&lt;String&gt; options) {
+<span class="fc" id="L315">        StringBuilder sb = new StringBuilder().append(id).append('\u0000').append(level).append('\u0000')</span>
+<span class="fc" id="L316">                .append(topic).append('\u0000').append(text);</span>
+<span class="fc bfc" id="L317" title="All 2 branches covered.">        for (String o : options) {</span>
+<span class="fc" id="L318">            sb.append('\u0000').append(o);</span>
+<span class="fc" id="L319">        }</span>
+<span class="fc" id="L320">        return sha256(sb.toString());</span>
+    }
+
+    private static String idsFingerprint(List&lt;Question&gt; questions) {
+<span class="fc" id="L324">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L325">        questions.stream().mapToInt(Question::id).sorted().forEach(id -&gt; sb.append(id).append(','));</span>
+<span class="fc" id="L326">        return sha256(sb.toString());</span>
+    }
+
+    private static String sha256(String s) {
+        try {
+<span class="fc" id="L331">            return HexFormat.of().formatHex(MessageDigest.getInstance(&quot;SHA-256&quot;).digest(s.getBytes(StandardCharsets.UTF_8)));</span>
+<span class="nc" id="L332">        } catch (NoSuchAlgorithmException e) {</span>
+<span class="nc" id="L333">            throw new IllegalStateException(e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

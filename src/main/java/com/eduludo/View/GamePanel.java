@@ -53,6 +53,10 @@ public final class GamePanel extends JPanel {
         void quit();
 
         void showRules();
+
+        /** Pauses the game (SRS 3.1.1, F11): continue, or save and exit. */
+        default void pause() {
+        }
     }
 
     private final BoardCanvas board = new BoardCanvas();
@@ -76,7 +80,10 @@ public final class GamePanel extends JPanel {
     private final Timer clock;
     private transient Game game;
     private transient Actions actions;
+    private transient java.util.function.Function<Question, String> explainer = q -> null;
     private boolean rollAllowed;
+    private transient java.awt.image.BufferedImage floor;
+    private transient List<Object> floorKey;
     private boolean noLegalMove;
     private boolean rollAwaitingResolution;
     private final Timer noMovesStatusTimer;
@@ -95,12 +102,15 @@ public final class GamePanel extends JPanel {
 
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.add(levelLabel, BorderLayout.WEST);
-        top.add(timerLabel, BorderLayout.EAST);
+        top.add(levelLabel, BorderLayout.CENTER);
+        JPanel timeAndSound = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
+        timeAndSound.setOpaque(false);
+        timeAndSound.add(timerLabel, BorderLayout.CENTER);
+        timeAndSound.add(new SoundToggle(), BorderLayout.EAST);
+        top.add(timeAndSound, BorderLayout.EAST);
         addRow(side, top, 0);
-        addRow(side, Theme.label("Turn", Theme.SMALL, Theme.MUTED), Theme.SPACE_12);
         turnAccent.setPreferredSize(new Dimension(Theme.ACTIVE_ACCENT_WIDTH, 1));
-        JPanel turnText = new JPanel(new GridLayout(0, 1, 0, 3));
+        JPanel turnText = new JPanel(new GridLayout(0, 1, 0, 0));
         turnText.setOpaque(false);
         turnText.add(turnLabel);
         turnText.add(hintLabel);
@@ -114,8 +124,10 @@ public final class GamePanel extends JPanel {
         diceCard.add(dice, BorderLayout.CENTER);
         diceCard.add(rollLabel, BorderLayout.SOUTH);
         addRow(side, diceCard, Theme.SPACE_12);
-        rollButton.setFont(Theme.SUBHEADING);
-        rollButton.setPreferredSize(new Dimension(0, 44));
+        rollButton.setBase(Theme.ACCENT_GOLD);
+        rollButton.setTextColor(Theme.TEXT_ON_LIGHT);
+        rollButton.setFont(Theme.SUBHEADING.deriveFont(18f));
+        rollButton.setPreferredSize(new Dimension(0, 48));
         rollButton.addActionListener(e -> {
             if (actions != null && rollAllowed) {
                 actions.roll();
@@ -148,8 +160,16 @@ public final class GamePanel extends JPanel {
 
         JPanel bottom = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
         bottom.setOpaque(false);
-        JPanel buttonRow = new JPanel(new GridLayout(1, 2, Theme.SPACE_8, 0));
+        JPanel buttonRow = new JPanel(new GridLayout(1, 3, Theme.SPACE_8, 0));
         buttonRow.setOpaque(false);
+        RoundButton pause = RoundButton.secondary("Pause");
+        pause.setName("pause");
+        pause.setPreferredSize(new Dimension(0, 44));
+        pause.addActionListener(e -> {
+            if (actions != null) {
+                actions.pause();
+            }
+        });
         RoundButton rules = RoundButton.secondary("Rules");
         RoundButton quit = RoundButton.danger("Quit game");
         rules.setPreferredSize(new Dimension(0, 44));
@@ -164,21 +184,24 @@ public final class GamePanel extends JPanel {
                 actions.quit();
             }
         });
+        buttonRow.add(pause);
         buttonRow.add(rules);
         buttonRow.add(quit);
+        // Icon-only here (tooltip and screen-reader name still say "Dark mode"), so Pause, Rules and Quit game fit.
+        darkModeToggle.setText("");
+        darkModeToggle.setPreferredSize(new Dimension(48, 44));
         bottom.add(darkModeToggle, BorderLayout.WEST);
         bottom.add(buttonRow, BorderLayout.CENTER);
         sidebar.add(side, BorderLayout.NORTH);
         JPanel logSlot = new JPanel(new BorderLayout());
         logSlot.setOpaque(false);
-        logSlot.add(logCard, BorderLayout.NORTH);
+        logSlot.add(logCard, BorderLayout.CENTER);
         sidebar.add(logSlot, BorderLayout.CENTER);
         sidebar.add(bottom, BorderLayout.SOUTH);
         GridBagConstraints boardConstraints = new GridBagConstraints();
         boardConstraints.gridx = 0;
         boardConstraints.gridy = 0;
         boardConstraints.anchor = GridBagConstraints.CENTER;
-        boardConstraints.insets = new Insets(Theme.SPACE_16, Theme.SPACE_16, Theme.SPACE_16, Theme.SPACE_8);
         add(board, boardConstraints);
         GridBagConstraints sidebarConstraints = new GridBagConstraints();
         sidebarConstraints.gridx = 1;
@@ -208,14 +231,16 @@ public final class GamePanel extends JPanel {
 
     @Override
     public void doLayout() {
-        int availableWidth = getWidth() - Theme.SIDEBAR_WIDTH - Theme.SPACE_16 * 3;
-        int availableHeight = getHeight() - Theme.SPACE_16 * 2;
-        int boardSide = Math.max(1, Math.min(availableWidth, availableHeight));
-        board.setPreferredSize(new Dimension(boardSide, boardSide));
-        int gap = getHeight() < 680 ? Theme.SPACE_4 : getHeight() < 790 ? Theme.SPACE_8 : Theme.SPACE_12;
-        int cardInset = getHeight() < 680 ? Theme.SPACE_4 : Theme.SPACE_8;
+        // the scene goes from edge to edge; what the board does not need makes the sidebar wider
+        int margin = Theme.SPACE_8 + Theme.SPACE_16;
+        int free = getWidth() - margin - BoardCanvas.widthFor(getWidth() - margin - Theme.SIDEBAR_WIDTH, getHeight());
+        int sidebarWidth = Math.max(Theme.SIDEBAR_WIDTH, Math.min(460, free));
+        sidebar.setPreferredSize(new Dimension(sidebarWidth, 10));
+        board.setPreferredSize(new Dimension(Math.max(1, getWidth() - margin - sidebarWidth), Math.max(1, getHeight())));
+        int gap = getHeight() < 680 ? Theme.SPACE_4 : getHeight() < 860 ? Theme.SPACE_8 : Theme.SPACE_12;
+        int cardInset = getHeight() < 860 ? 7 : 10;
         sidebarLayout.setVgap(gap);
-        sidebar.setBorder(BorderFactory.createEmptyBorder(gap, gap, gap, gap));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(gap + 2, 14, gap + 2, 14));
         playersPanel.setLayout(new GridLayout(0, 1, 0, gap));
         turnCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_16, cardInset, Theme.SPACE_16));
         diceCard.setBorder(BorderFactory.createEmptyBorder(cardInset, Theme.SPACE_12, cardInset, Theme.SPACE_12));
@@ -251,8 +276,30 @@ public final class GamePanel extends JPanel {
     @Override
     protected void paintComponent(java.awt.Graphics graphics) {
         java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
-        Theme.paintTabletop(g, this);
+        if (game == null) {
+            Theme.paintTabletop(g, this);
+        } else {
+            paintFloor(g);
+        }
         g.dispose();
+    }
+
+    /** The floor of the board goes on behind the sidebar. */
+    private void paintFloor(Graphics2D g) {
+        double scale = Math.max(1, g.getTransform().getScaleX());
+        List<Object> key = List.of(getWidth(), getHeight(), scale, board.getBounds(), game.difficulty(), Theme.isDarkMode());
+        if (floor == null || !key.equals(floorKey)) {
+            double[] place = board.scenePlace();
+            floor = new java.awt.image.BufferedImage((int) Math.ceil(getWidth() * scale),
+                    (int) Math.ceil(getHeight() * scale), java.awt.image.BufferedImage.TYPE_INT_RGB);
+            Graphics2D f = floor.createGraphics();
+            f.scale(scale, scale);
+            BoardCanvas.paintScene(f, BoardScene.empty(game.board()), board.getX() + place[0], board.getY() + place[1],
+                    place[2], getWidth(), getHeight());
+            f.dispose();
+            floorKey = key;
+        }
+        g.drawImage(floor, java.awt.geom.AffineTransform.getScaleInstance(1 / scale, 1 / scale), null);
     }
 
     /** Connects the panel to a new game. */
@@ -299,14 +346,10 @@ public final class GamePanel extends JPanel {
             return;
         }
         Player current = game.currentPlayer();
-        Color c = Theme.playerAccent(current.color());
         turnLabel.setText(current.name() + (current.isComputer() ? "  (computer)" : ""));
         turnLabel.setForeground(Theme.playerAccent(current.color()));
         turnLabel.setFont(Theme.HEADING);
         turnAccent.setBackground(Theme.playerAccent(current.color()));
-        dice.setAccent(c);
-        rollButton.setBase(Theme.dark(current.color()));
-        rollButton.setTextColor(Theme.WHITE);
         syncRollEnabled();
         hintLabel.setText(hint());
         rebuildPlayers();
@@ -371,17 +414,17 @@ public final class GamePanel extends JPanel {
             JLabel player = Theme.label(name, current ? Theme.BODY_BOLD : Theme.BODY, Theme.TEXT);
             player.setFont(current ? Theme.BODY_BOLD : Theme.BODY);
             row.add(strip, BorderLayout.WEST);
-            JPanel details = new JPanel(new BorderLayout(0, Theme.SPACE_8));
+            JPanel details = new JPanel(new BorderLayout(0, 3));
             details.setOpaque(false);
             JPanel labels = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
             labels.setOpaque(false);
             JPanel identity = new JPanel(new BorderLayout(Theme.SPACE_8, 0));
             identity.setOpaque(false);
-            JLabel pawn = new JLabel(new javax.swing.ImageIcon(PiecePainter.image(p.color(), 24)));
-            pawn.setPreferredSize(new Dimension(24, 24));
+            JLabel pawn = new JLabel(new javax.swing.ImageIcon(snake(p.color())));
+            pawn.setPreferredSize(new Dimension(30, 26));
             identity.add(pawn, BorderLayout.WEST);
             identity.add(player, BorderLayout.CENTER);
-            labels.add(identity, BorderLayout.WEST);
+            labels.add(identity, BorderLayout.CENTER);
             JLabel home = Theme.label(p.finishedPieces() + "/4 home", Theme.BODY_BOLD, Theme.MUTED);
             labels.add(home, BorderLayout.EAST);
             JPanel progress = new JPanel(new GridLayout(1, Player.PIECES_PER_PLAYER, Theme.SPACE_4, 0));
@@ -399,13 +442,37 @@ public final class GamePanel extends JPanel {
         playersPanel.repaint();
     }
 
+    /** The small snake in the player list; two pixels per unit, so it stays sharp with display scaling. */
+    private static java.awt.Image snake(com.eduludo.Model.PlayerColor color) {
+        return new java.awt.image.BaseMultiResolutionImage(SNAKES.computeIfAbsent(color, c -> new java.awt.Image[] {
+            SnakePainter.image(c, 30), SnakePainter.image(c, 38), SnakePainter.image(c, 45), SnakePainter.image(c, 60)}));
+    }
+
+    private static final java.util.Map<com.eduludo.Model.PlayerColor, java.awt.Image[]> SNAKES =
+            new java.util.EnumMap<>(com.eduludo.Model.PlayerColor.class);
+
     public void showRoll(DiceRoll roll) {
         dice.showRoll(roll);
         rollLabel.setText((roll.bonus() ? "Bonus: " : "") + roll.describe());
     }
 
+    /** The sound of an event; answers of people sound in the question dialog, when they are submitted. */
+    private static void playSound(GameEvent.Type type) {
+        switch (type) {
+            case ROLLED -> Sounds.play(Sounds.Effect.DICE);
+            case ENTERED -> Sounds.play(Sounds.Effect.ENTER);
+            case CAPTURED -> Sounds.play(Sounds.Effect.CAPTURE);
+            case SURPRISE -> Sounds.play(Sounds.Effect.SURPRISE);
+            case QUESTION_ASKED -> Sounds.play(Sounds.Effect.QUESTION);
+            case PIECE_FINISHED -> Sounds.play(Sounds.Effect.HOME);
+            default -> { }
+        }
+    }
+
     /** Adds a line to the game log, coloured by the kind of event. */
     public void log(GameEvent event) {
+        playSound(event.type());
+        board.comment(event.type(), game != null && game.lastRoll() != null && game.lastRoll().normal() == 6);
         if (event.type() == GameEvent.Type.NO_MOVES) {
             noLegalMove = true;
             rollAwaitingResolution = false;
@@ -426,8 +493,8 @@ public final class GamePanel extends JPanel {
             case CAPTURED, THIRD_SIX -> Theme.DANGER;
             case PLAYER_FINISHED, GAME_OVER, PIECE_FINISHED -> Theme.SUCCESS;
             case SURPRISE, BONUS_ROLL, OPPONENT_MOVED -> Theme.SURPRISE;
-            case QUESTION_ASKED, QUESTION_ANSWERED -> Theme.color(com.eduludo.Model.QuestionLevel.MEDIUM);
-            case TURN_CHANGED, GAME_STARTED -> Theme.PRIMARY_DARK;
+            case QUESTION_ASKED, QUESTION_ANSWERED, HELP_USED -> Theme.textColor(com.eduludo.Model.QuestionLevel.MEDIUM);
+            case TURN_CHANGED, GAME_STARTED -> Theme.TEXT; // readable in both modes
             default -> Theme.TEXT;
         };
         StyleConstants.setForeground(attrs, color);
@@ -440,8 +507,20 @@ public final class GamePanel extends JPanel {
         log.setCaretPosition(doc.getLength());
     }
 
+    /** Where the "Why?" text of a question comes from; null for a question without one. */
+    public void setExplainer(java.util.function.Function<Question, String> explainer) {
+        this.explainer = java.util.Objects.requireNonNull(explainer);
+    }
+
     public int askQuestion(Question q, Player player) {
-        return QuestionDialog.ask(this, q, player.name(), player.color());
+        Game shown = game;
+        Piece asked = shown == null ? null : shown.pendingPiece();
+        int answer = QuestionDialog.ask(this, q, player.name(), player.color(),
+                right -> shown != null && shown.pendingQuestion() == q ? shown.squaresForAnswer(right) : q.level().steps(),
+                new QuestionDialog.Extras(shown == null ? 0 : shown.questionSeconds(),
+                        shown != null && shown.canUseFiftyFifty() ? shown::useFiftyFifty : null, explainer.apply(q)));
+        board.answered(asked, q.isCorrect(answer));
+        return answer;
     }
 
     public int chooseOpponentPiece(List<Piece> candidates) {
@@ -449,10 +528,15 @@ public final class GamePanel extends JPanel {
     }
 
     public boolean showGameOver(GameRecord record) {
+        return showGameOver(record, "Saved to the game history");
+    }
+
+    /** Shows the final ranking and whether the result reached the history (SRS FR-8.3). */
+    public boolean showGameOver(GameRecord record, String historyNote) {
         clock.stop();
         timerLabel.setText(record.formattedDuration());
         refresh();
-        return Dialogs.gameOver(this, record);
+        return Dialogs.gameOver(this, record, historyNote);
     }
 
     /** One rounded home-progress segment, drawn consistently across Swing look and feels. */

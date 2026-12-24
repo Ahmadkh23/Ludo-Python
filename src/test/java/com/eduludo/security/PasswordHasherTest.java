@@ -1,12 +1,12 @@
 package com.eduludo.security;
 
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertFalse;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** PBKDF2 password hashing and the randomness of the encryption. */
 public class PasswordHasherTest {

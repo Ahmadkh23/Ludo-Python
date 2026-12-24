@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HistoryPanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">HistoryPanel.java</span></div><h1>HistoryPanel.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.Difficulty;
+import com.eduludo.Model.GameRecord;
+
+import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.table.AbstractTableModel;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/** Game history: date, level, duration, winner and full ranking of every finished game, with a level filter. */
+public final class HistoryPanel extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+<span class="fc" id="L27">    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm&quot;);</span>
+
+<span class="fc" id="L29">    private final transient List&lt;GameRecord&gt; all = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L30">    private final Model model = new Model();</span>
+<span class="fc" id="L31">    private final JComboBox&lt;String&gt; filter = new JComboBox&lt;&gt;(new String[] {&quot;All levels&quot;, &quot;Easy&quot;, &quot;Medium&quot;, &quot;Hard&quot;});</span>
+    /** SRS FR-8.5: only games in which a player with this text in the name took part. */
+<span class="fc" id="L33">    private final JTextField playerFilter = new JTextField(12);</span>
+<span class="fc" id="L34">    private final JLabel summary = Theme.label(&quot; &quot;, Theme.BODY, Theme.MUTED);</span>
+
+    public HistoryPanel(Runnable back) {
+<span class="fc" id="L37">        super(new BorderLayout(0, 12));</span>
+<span class="fc" id="L38">        setOpaque(false);</span>
+<span class="fc" id="L39">        setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));</span>
+
+<span class="fc" id="L41">        JPanel top = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L42">        top.setOpaque(false);</span>
+<span class="fc" id="L43">        JLabel title = Theme.label(&quot;Game history&quot;, Theme.HEADING, Theme.TEXT);</span>
+<span class="fc" id="L44">        title.setIcon(Theme.assetIcon(&quot;history&quot;, 28, Theme.PRIMARY));</span>
+<span class="fc" id="L45">        top.add(title, BorderLayout.WEST);</span>
+<span class="fc" id="L46">        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));</span>
+<span class="fc" id="L47">        right.setOpaque(false);</span>
+<span class="fc" id="L48">        right.add(Theme.label(&quot;Show:&quot;, Theme.BODY, Theme.MUTED));</span>
+<span class="fc" id="L49">        filter.addActionListener(e -&gt; apply());</span>
+<span class="fc" id="L50">        right.add(filter);</span>
+<span class="fc" id="L51">        right.add(Theme.label(&quot;Player:&quot;, Theme.BODY, Theme.MUTED));</span>
+<span class="fc" id="L52">        playerFilter.setName(&quot;playerFilter&quot;);</span>
+<span class="fc" id="L53">        playerFilter.setToolTipText(&quot;Show only games of players whose name contains this text&quot;);</span>
+<span class="fc" id="L54">        playerFilter.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L55">        playerFilter.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L56">        playerFilter.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),</span>
+<span class="fc" id="L57">                BorderFactory.createEmptyBorder(4, 8, 4, 8)));</span>
+<span class="fc" id="L58">        playerFilter.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {</span>
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+<span class="fc" id="L61">                apply();</span>
+<span class="fc" id="L62">            }</span>
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+<span class="fc" id="L66">                apply();</span>
+<span class="fc" id="L67">            }</span>
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+<span class="nc" id="L71">                apply();</span>
+<span class="nc" id="L72">            }</span>
+        });
+<span class="fc" id="L74">        right.add(playerFilter);</span>
+<span class="fc" id="L75">        top.add(right, BorderLayout.EAST);</span>
+<span class="fc" id="L76">        add(top, BorderLayout.NORTH);</span>
+
+<span class="fc" id="L78">        JTable table = new JTable(model);</span>
+<span class="fc" id="L79">        table.setRowHeight(28);</span>
+<span class="fc" id="L80">        table.setFont(Theme.BODY);</span>
+<span class="fc" id="L81">        table.setForeground(Theme.TEXT);</span>
+<span class="fc" id="L82">        table.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L83">        table.setGridColor(Theme.BORDER);</span>
+<span class="fc" id="L84">        table.setSelectionBackground(Theme.SECONDARY_BUTTON);</span>
+<span class="fc" id="L85">        table.setSelectionForeground(Theme.TEXT);</span>
+<span class="fc" id="L86">        table.setShowVerticalLines(false);</span>
+<span class="fc" id="L87">        table.getTableHeader().setFont(Theme.BODY_BOLD);</span>
+<span class="fc" id="L88">        table.getTableHeader().setBackground(Theme.PRIMARY);</span>
+<span class="fc" id="L89">        table.getTableHeader().setForeground(Theme.readableText(Theme.PRIMARY, Theme.WHITE));</span>
+<span class="fc" id="L90">        table.getTableHeader().setOpaque(true);</span>
+<span class="fc" id="L91">        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);</span>
+<span class="fc" id="L92">        TableSorting.install(table); // header click sorts numbers, dates and durations by value</span>
+<span class="fc" id="L93">        table.getColumnModel().getColumn(0).setPreferredWidth(130);</span>
+<span class="fc" id="L94">        table.getColumnModel().getColumn(1).setPreferredWidth(70);</span>
+<span class="fc" id="L95">        table.getColumnModel().getColumn(2).setPreferredWidth(70);</span>
+<span class="fc" id="L96">        table.getColumnModel().getColumn(3).setPreferredWidth(120);</span>
+<span class="fc" id="L97">        table.getColumnModel().getColumn(4).setPreferredWidth(420);</span>
+<span class="fc" id="L98">        JScrollPane scroll = new JScrollPane(table);</span>
+<span class="fc" id="L99">        scroll.setColumnHeaderView(table.getTableHeader()); // also before the window is shown (screenshots)</span>
+<span class="fc" id="L100">        scroll.setBackground(Theme.PANEL);</span>
+<span class="fc" id="L101">        scroll.getViewport().setBackground(Theme.PANEL);</span>
+<span class="fc" id="L102">        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1));</span>
+<span class="fc" id="L103">        add(scroll, BorderLayout.CENTER);</span>
+
+<span class="fc" id="L105">        JPanel bottom = new JPanel(new BorderLayout());</span>
+<span class="fc" id="L106">        bottom.setOpaque(false);</span>
+<span class="fc" id="L107">        bottom.add(summary, BorderLayout.CENTER);</span>
+<span class="fc" id="L108">        RoundButton backButton = RoundButton.secondary(&quot;Back&quot;);</span>
+<span class="fc" id="L109">        backButton.setIcon(Theme.assetIcon(&quot;back&quot;));</span>
+<span class="pc" id="L110">        backButton.addActionListener(e -&gt; back.run());</span>
+<span class="fc" id="L111">        bottom.add(ThemeToggle.forFooter(), BorderLayout.WEST);</span>
+<span class="fc" id="L112">        bottom.add(backButton, BorderLayout.EAST);</span>
+<span class="fc" id="L113">        add(bottom, BorderLayout.SOUTH);</span>
+<span class="fc" id="L114">    }</span>
+
+    @Override
+    protected void paintComponent(java.awt.Graphics graphics) {
+<span class="nc" id="L118">        java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();</span>
+<span class="nc" id="L119">        Theme.paintTabletop(g, this);</span>
+<span class="nc" id="L120">        g.dispose();</span>
+<span class="nc" id="L121">    }</span>
+
+    public void setRecords(List&lt;GameRecord&gt; records) {
+<span class="fc" id="L124">        all.clear();</span>
+<span class="fc" id="L125">        all.addAll(records);</span>
+<span class="fc" id="L126">        apply();</span>
+<span class="fc" id="L127">    }</span>
+
+    private void apply() {
+<span class="fc" id="L130">        int sel = filter.getSelectedIndex();</span>
+<span class="fc" id="L131">        String name = playerFilter.getText().strip().toLowerCase(java.util.Locale.ROOT);</span>
+<span class="fc" id="L132">        List&lt;GameRecord&gt; shown = all.stream()</span>
+<span class="fc bfc" id="L133" title="All 4 branches covered.">                .filter(r -&gt; sel == 0 || r.difficulty() == Difficulty.values()[sel - 1])</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                .filter(r -&gt; name.isEmpty() || r.ranking().stream()</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">                        .anyMatch(p -&gt; p.name().toLowerCase(java.util.Locale.ROOT).contains(name)))</span>
+<span class="fc" id="L136">                .toList();</span>
+<span class="fc" id="L137">        model.rows = new ArrayList&lt;&gt;(shown);</span>
+<span class="fc" id="L138">        model.fireTableDataChanged();</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (shown.isEmpty()) {</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            summary.setText(all.isEmpty() ? &quot;No games played yet.&quot; : &quot;No games match this filter.&quot;);</span>
+        } else {
+<span class="fc" id="L142">            long avg = (long) shown.stream().mapToLong(GameRecord::durationSeconds).average().orElse(0);</span>
+<span class="fc" id="L143">            summary.setText(shown.size() + &quot; game(s)    Average time: &quot; + GameRecord.formatSeconds(avg));</span>
+        }
+<span class="fc" id="L145">    }</span>
+
+<span class="fc" id="L147">    private static final class Model extends AbstractTableModel {</span>
+        private static final long serialVersionUID = 1L;
+        /** SRS FR-8.5: gameID, difficulty, date and time, places and duration. */
+<span class="fc" id="L150">        private static final String[] COLUMNS = {&quot;Game ID&quot;, &quot;Date&quot;, &quot;Level&quot;, &quot;Time&quot;, &quot;Winner&quot;, &quot;Ranking&quot;};</span>
+<span class="fc" id="L151">        private transient List&lt;GameRecord&gt; rows = new ArrayList&lt;&gt;();</span>
+
+        @Override
+        public int getRowCount() {
+<span class="fc" id="L155">            return rows.size();</span>
+        }
+
+        @Override
+        public int getColumnCount() {
+<span class="fc" id="L160">            return COLUMNS.length;</span>
+        }
+
+        @Override
+        public String getColumnName(int column) {
+<span class="fc" id="L165">            return COLUMNS[column];</span>
+        }
+
+        @Override
+        public Object getValueAt(int row, int col) {
+<span class="fc" id="L170">            GameRecord r = rows.get(row);</span>
+<span class="pc bpc" id="L171" title="5 of 6 branches missed.">            return switch (col) {</span>
+<span class="fc" id="L172">                case 0 -&gt; r.id();</span>
+<span class="nc" id="L173">                case 1 -&gt; r.startedAt().format(FMT);</span>
+<span class="nc" id="L174">                case 2 -&gt; r.difficulty().displayName();</span>
+<span class="nc" id="L175">                case 3 -&gt; r.formattedDuration();</span>
+<span class="nc" id="L176">                case 4 -&gt; r.winnerName();</span>
+<span class="nc" id="L177">                default -&gt; r.ranking().stream()</span>
+<span class="nc" id="L178">                        .map(p -&gt; p.place() + &quot;. &quot; + p.name()</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">                                + (p.color() == null ? &quot;&quot; : &quot; (&quot; + p.color().displayName()</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">                                + (p.computer() ? &quot;, computer&quot; : &quot;&quot;) + &quot;)&quot;))</span>
+<span class="nc" id="L181">                        .collect(Collectors.joining(&quot;   &quot;));</span>
+            };
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

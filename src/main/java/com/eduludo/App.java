@@ -2,14 +2,17 @@ package com.eduludo;
 
 import com.eduludo.Controller.AppController;
 import com.eduludo.persistence.CsvHistoryRepository;
+import com.eduludo.persistence.PendingHistoryRepository;
+import com.eduludo.persistence.SaveFolder;
 import com.eduludo.persistence.DataPaths;
 import com.eduludo.persistence.EncryptedQuestionRepository;
-import com.eduludo.persistence.HistoryRepository;
+import com.eduludo.persistence.SqliteQuestionRepository;
 import com.eduludo.persistence.QuestionRepository;
 import com.eduludo.security.AuthService;
 import com.eduludo.security.CryptoBox;
 import com.eduludo.service.QuestionService;
 import com.eduludo.View.Dialogs;
+import com.eduludo.View.Prompter;
 
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -47,9 +50,25 @@ public final class App {
             System.exit(1);
             return;
         }
+        returnUnusedMemory();
         DataPaths paths = DataPaths.defaults();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> reportCrash(paths, error));
         SwingUtilities.invokeLater(() -> launch(paths));
+    }
+
+    /**
+     * Java keeps memory it needed once. With these limits it gives most of it back to the computer, so the whole program
+     * stays below the 512 MB of NFR-02. Without them the game works too.
+     */
+    static void returnUnusedMemory() {
+        try {
+            var machine = java.lang.management.ManagementFactory.getPlatformMXBean(
+                    com.sun.management.HotSpotDiagnosticMXBean.class);
+            machine.setVMOption("MinHeapFreeRatio", "10");
+            machine.setVMOption("MaxHeapFreeRatio", "30");
+        } catch (RuntimeException | LinkageError e) {
+            // another kind of Java: it keeps its own limits
+        }
     }
 
     private static void launch(DataPaths paths) {
@@ -59,40 +78,68 @@ public final class App {
             // the default look and feel is fine too
         }
         AuthService auth = new AuthService(paths.adminCredentials());
-        QuestionService questions = openQuestionBank(paths, auth);
+        QuestionService questions = openQuestionBank(paths, auth, Prompter.SWING);
         if (questions == null) {
             System.exit(1);
             return;
         }
+        auth.bindTo(questions);
         CsvHistoryRepository.seedFromCourseTemplate(paths.history());
-        HistoryRepository history = new CsvHistoryRepository(paths.history());
-        new AppController(questions, auth, history).show();
+        PendingHistoryRepository history = new PendingHistoryRepository(new CsvHistoryRepository(paths.history()),
+                paths.pendingHistory());
+        try {
+            history.writePending(); // SRS FR-9.4: results kept for later are written at the next start
+        } catch (RuntimeException e) {
+            // The results stay in history_pending.csv and are tried again when the next game is written.
+        }
+        new AppController(questions, auth, history, new SaveFolder(paths.saves(), paths.savedGame()))
+                .useProfiles(new com.eduludo.service.ProfileService(
+                        new com.eduludo.persistence.SqliteProfileRepository(paths.profiles())))
+                .useLearning(new com.eduludo.service.LearningService(
+                        new com.eduludo.persistence.SqliteAnswerRepository(paths.learning())))
+                .show();
     }
 
-    /** Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions. */
-    private static QuestionService openQuestionBank(DataPaths paths, AuthService auth) {
-        QuestionRepository repo = new EncryptedQuestionRepository(paths.questions(), new CryptoBox(QUESTION_FILE_SECRET));
+    /**
+     * Opens the question bank. If the file is damaged or was edited by hand, offers to restore the default questions.
+     * Returns null if the player declines (the game then closes).
+     */
+    static QuestionService openQuestionBank(DataPaths paths, AuthService auth, Prompter prompts) {
+        CryptoBox crypto = new CryptoBox(QUESTION_FILE_SECRET);
         try {
-            return new QuestionService(repo, auth, new Random());
-        } catch (SecurityException | IllegalArgumentException e) {
-            boolean restore = Dialogs.confirm(null, "Restore question bank?",
-                    "The question bank file is damaged or was changed outside the game:\n" + e.getMessage()
+            return new QuestionService(questionRepository(paths, crypto), auth, new Random());
+        } catch (SecurityException | IllegalArgumentException | IllegalStateException e) {
+            boolean restore = prompts.confirm(null, "Restore question bank?",
+                    "The question bank is damaged or was changed outside the game:\n" + e.getMessage()
                             + "\n\nRestore the original questions? (The damaged file is kept as a backup.)");
             if (!restore) {
                 return null;
             }
             try {
                 String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-                Files.move(paths.questions(), paths.questions().resolveSibling("questions.dat.damaged-" + stamp));
-                return new QuestionService(repo, auth, new Random());
+                for (Path damaged : new Path[] {paths.database(), paths.questions()}) {
+                    if (Files.exists(damaged)) {
+                        Files.move(damaged, damaged.resolveSibling(damaged.getFileName() + ".damaged-" + stamp));
+                    }
+                }
+                return new QuestionService(questionRepository(paths, crypto), auth, new Random());
             } catch (IOException | RuntimeException ex) {
-                Dialogs.error(null, "The question bank could not be restored: " + ex.getMessage());
+                prompts.error(null, "The question bank could not be restored: " + ex.getMessage());
                 return null;
             }
         }
     }
 
-    private static void reportCrash(DataPaths paths, Throwable error) {
+    /** The SQLite question database; an Iteration 2 {@code questions.dat} is taken over on the first start. */
+    static SqliteQuestionRepository questionRepository(DataPaths paths, CryptoBox crypto) {
+        QuestionRepository legacy = Files.exists(paths.questions()) && !Files.exists(paths.database())
+                ? new EncryptedQuestionRepository(paths.questions(), crypto) : null;
+        return new SqliteQuestionRepository(paths.database(), crypto, EncryptedQuestionRepository::readDefaultResource,
+                legacy);
+    }
+
+    /** Package-private for the regression test of the Iteration 1 defect "the crash reporter could loop forever". */
+    static void reportCrash(DataPaths paths, Throwable error) {
         StringWriter sw = new StringWriter();
         error.printStackTrace(new PrintWriter(sw));
         Path logFile = paths.base().resolve("error.log");

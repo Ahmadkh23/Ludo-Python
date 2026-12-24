@@ -107,7 +107,7 @@ public final class Theme {
     public static final double BUTTON_HOVER_MIX = 0.08;
     public static final double BUTTON_FOCUS_MIX = 0.35;
     public static final int RADIUS_SMALL = 10;
-    public static final int RADIUS_MEDIUM = 14;
+    public static final int RADIUS_MEDIUM = 18;
     public static final int RADIUS_LARGE = 22;
     public static final int SPACE_4 = 4;
     public static final int SPACE_8 = 8;
@@ -148,13 +148,16 @@ public final class Theme {
     private static boolean darkMode;
     private static boolean paletteInitialized;
 
-    public static final Font TITLE = new Font(Font.SANS_SERIF, Font.BOLD, 40);
-    public static final Font BRAND_TITLE = new Font(Font.SANS_SERIF, Font.BOLD, 53);
-    public static final Font HEADING = new Font(Font.SANS_SERIF, Font.BOLD, 22);
-    public static final Font SUBHEADING = new Font(Font.SANS_SERIF, Font.BOLD, 16);
-    public static final Font BODY = new Font(Font.SANS_SERIF, Font.PLAIN, 14);
-    public static final Font BODY_BOLD = new Font(Font.SANS_SERIF, Font.BOLD, 14);
-    public static final Font SMALL = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
+    /** The clear font of Windows, or the standard one of Java where it is missing. */
+    private static final String FAMILY = java.util.Arrays.asList(java.awt.GraphicsEnvironment
+            .getLocalGraphicsEnvironment().getAvailableFontFamilyNames()).contains("Segoe UI") ? "Segoe UI" : Font.SANS_SERIF;
+    public static final Font TITLE = new Font(FAMILY, Font.BOLD, 40);
+    public static final Font BRAND_TITLE = new Font(FAMILY, Font.BOLD, 53);
+    public static final Font HEADING = new Font(FAMILY, Font.BOLD, 22);
+    public static final Font SUBHEADING = new Font(FAMILY, Font.BOLD, 16);
+    public static final Font BODY = new Font(FAMILY, Font.PLAIN, 14);
+    public static final Font BODY_BOLD = new Font(FAMILY, Font.BOLD, 14);
+    public static final Font SMALL = new Font(FAMILY, Font.PLAIN, 12);
     public static final Font MONO = new Font(Font.MONOSPACED, Font.BOLD, 20);
     public static final Font BOARD_SYMBOL = new Font(Font.SANS_SERIF, Font.BOLD, 40);
 
@@ -168,23 +171,23 @@ public final class Theme {
                 }
             }
         }
-        dark("BACKGROUND", 0x111827); dark("BACKGROUND_END", 0x202E43); dark("PANEL", 0x222E40);
-        dark("WHITE", 0xF5F8FF); dark("TEXT", 0xF0F4FC); dark("TEXT_ON_LIGHT", 0x17243A);
-        dark("MUTED", 0xB1BED1); dark("PRIMARY", 0x4C7FE8); dark("PRIMARY_DARK", 0x243B65);
-        dark("LOG_ACCENT", 0x79A5FF); dark("ACCENT_GOLD", 0xF5C85D); dark("SECONDARY_BUTTON", 0x344359);
+        dark("BACKGROUND", 0x101933); dark("BACKGROUND_END", 0x2C4688); dark("PANEL", 0x16223F);
+        dark("WHITE", 0xF5F8FF); dark("TEXT", 0xEEF3FF); dark("TEXT_ON_LIGHT", 0x17243A);
+        dark("MUTED", 0xA9B8DC); dark("PRIMARY", 0x4C7FE8); dark("PRIMARY_DARK", 0x243B65);
+        dark("LOG_ACCENT", 0x79A5FF); dark("ACCENT_GOLD", 0xF5C85D); dark("SECONDARY_BUTTON", 0x2A3B69);
         dark("BRAND_SUBTEXT", 0xCFD9E8); dark("DIALOG_OVERLAY", new Color(4, 8, 15, 160));
-        dark("QUESTION_TAG_TEXT", 0x17243A); dark("SETUP_ALTERNATE", 0x29364A);
-        dark("BRAND_RULE", 0x455872); dark("MENU_RULE", 0x3C4B60); dark("EXIT_BUTTON", 0x344054);
+        dark("QUESTION_TAG_TEXT", 0x17243A); dark("SETUP_ALTERNATE", 0x1B2849);
+        dark("BRAND_RULE", 0x455872); dark("MENU_RULE", 0x35466F); dark("EXIT_BUTTON", 0x2C3C64);
         dark("BRAND_DISC", 0x1B2C42); dark("BOARD_BASE", 0x1B2C42);
         dark("BRAND_DISC_LINE", 0x2A3D55); dark("BOARD_RIM", 0x2A3D55);
-        dark("DANGER", 0xF27672); dark("SUCCESS", 0x5BD39A); dark("BORDER", 0x43546B);
-        dark("BOARD_LINE", 0x465A73); dark("TRACK", 0x29374B); dark("RING", 0x34465E);
+        dark("DANGER", 0xF27672); dark("SUCCESS", 0x5BD39A); dark("BORDER", 0x3A4C7C);
+        dark("BOARD_LINE", 0x465A73); dark("TRACK", 0x243358); dark("RING", 0x2D3E66);
         dark("SAFE", 0x55472B); dark("PROTECTION_STAR", 0xF2C75C); dark("SURPRISE", 0x4B6387);
-        dark("SURPRISE_MARKER", 0xF5F8FF); dark("FELT", 0x26364B);
+        dark("SURPRISE_MARKER", 0xF5F8FF); dark("FELT", 0x22315A);
         dark("TILE_HIGHLIGHT", new Color(255, 255, 255, 38)); dark("ACTIVE_GLOW", new Color(255, 202, 82, 86));
         dark("SHADOW", new Color(0, 0, 0, 100)); dark("PIECE_HIGHLIGHT", new Color(255, 255, 255, 105));
         dark("PIECE_SPECULAR", new Color(255, 255, 255, 205)); dark("PIECE_SHADOW", new Color(0, 0, 0, 105));
-        dark("PROGRESS_TRACK", 0x405067); dark("DICE_SHADOW", new Color(0, 0, 0, 100));
+        dark("PROGRESS_TRACK", 0x33446F); dark("DICE_SHADOW", new Color(0, 0, 0, 100));
         dark("DICE_EDGE", new Color(255, 255, 255, 85)); dark("BUTTON_SHADOW", new Color(0, 0, 0, 75));
         dark("BUTTON_DISABLED_SHADOW", new Color(0, 0, 0, 38));
     }
@@ -197,13 +200,12 @@ public final class Theme {
         DARK_COLORS.put(name, color);
     }
 
-    /** Shows a modal dialog with a soft theme-colored dim over its owner. */
+    /**
+     * Shows a modal dialog with a soft theme-colored dim over its owner. The owner may be a window, a component
+     * inside one, or null (no owner, for example while the game starts): then the dialog is shown without a dim.
+     */
     public static void showDimmed(Component owner, javax.swing.JDialog dialog) {
-        if (owner == null) {
-            dialog.setVisible(true);
-            return;
-        }
-        java.awt.Window window = owner instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(owner);
+        java.awt.Window window = windowOf(owner);
         if (window instanceof javax.swing.RootPaneContainer root) {
             Component oldGlass = root.getGlassPane();
             JPanel overlay = new JPanel();
@@ -222,7 +224,56 @@ public final class Theme {
         }
     }
 
+    /**
+     * The window a component belongs to: the component itself if it is a window, its window if it is inside one,
+     * otherwise null. ({@code SwingUtilities.getWindowAncestor} alone returns null for a window and fails for null.)
+     */
+    public static java.awt.Window windowOf(Component component) {
+        if (component == null) {
+            return null;
+        }
+        return component instanceof java.awt.Window w ? w : javax.swing.SwingUtilities.getWindowAncestor(component);
+    }
+
     private Theme() {
+    }
+
+    /** The box of a check box in the colours of the theme. */
+    private static final class CheckIcon implements javax.swing.Icon, javax.swing.plaf.UIResource {
+        @Override public int getIconWidth() { return 20; }
+        @Override public int getIconHeight() { return 18; }
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            javax.swing.ButtonModel model = ((javax.swing.AbstractButton) component).getModel();
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Color on = model.isEnabled() ? PRIMARY : BORDER;
+            g.setColor(model.isSelected() ? on : model.isRollover() ? SECONDARY_BUTTON : PANEL);
+            g.fillRoundRect(x + 1, y + 1, 16, 16, 6, 6);
+            g.setColor(model.isSelected() ? on : model.isEnabled() ? MUTED : BORDER);
+            g.setStroke(new java.awt.BasicStroke(1.5f));
+            g.drawRoundRect(x + 1, y + 1, 16, 16, 6, 6);
+            if (model.isSelected()) {
+                g.setColor(readableText(on, WHITE));
+                g.setStroke(new java.awt.BasicStroke(2.4f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                g.drawPolyline(new int[] {x + 5, x + 8, x + 13}, new int[] {y + 9, y + 12, y + 6}, 3);
+            }
+            g.dispose();
+        }
+    }
+
+    /** The rounded surface of the small switches (sound, day and night). */
+    static void paintSwitch(Graphics graphics, Component button, int width) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Color fill = button.getBackground();
+        if (button instanceof javax.swing.AbstractButton b && b.getModel().isRollover()) {
+            fill = mix(fill, darkMode ? WHITE : PRIMARY_DARK, 0.08);
+        }
+        g.setColor(mix(fill, Color.BLACK, 0.26));
+        g.fillRoundRect(0, 4, width - 1, button.getHeight() - 4, RADIUS_MEDIUM, RADIUS_MEDIUM);
+        g.setColor(fill);
+        g.fillRoundRect(0, 0, width - 1, button.getHeight() - 5, RADIUS_MEDIUM, RADIUS_MEDIUM);
+        g.dispose();
     }
 
     /** Small vector crescent for the theme toggle; it inherits the active control colors. */
@@ -253,6 +304,12 @@ public final class Theme {
                 setDarkMode(!darkMode);
                 return true;
             }
+            if (event.getID() == KeyEvent.KEY_PRESSED && event.getKeyCode() == KeyEvent.VK_M
+                    && (event.getModifiersEx() & InputEvent.CTRL_DOWN_MASK) != 0) {
+                Sounds.setMuted(!Sounds.isMuted());
+                for (Window window : Window.getWindows()) window.repaint();
+                return true;
+            }
             return false;
         });
     }
@@ -275,6 +332,20 @@ public final class Theme {
         UIManager.put("TableHeader.foreground", WHITE);
         UIManager.put("ComboBox.background", PANEL);
         UIManager.put("ComboBox.foreground", TEXT);
+        // The Windows drop-down ignores the background colour, which gave white text on white in dark mode.
+        UIManager.put("ComboBoxUI", FlatComboBoxUI.class.getName());
+        UIManager.put(FlatComboBoxUI.class.getName(), FlatComboBoxUI.class);
+        UIManager.put("ScrollBarUI", FlatScrollBarUI.class.getName());
+        UIManager.put(FlatScrollBarUI.class.getName(), FlatScrollBarUI.class);
+        UIManager.put("CheckBox.icon", new CheckIcon());
+        UIManager.put("ComboBox.font", BODY);
+        UIManager.put("ComboBox.border", BorderFactory.createLineBorder(BORDER));
+        UIManager.put("ComboBox.buttonBackground", SECONDARY_BUTTON);
+        UIManager.put("ComboBox.buttonDarkShadow", TEXT);
+        UIManager.put("ComboBox.selectionBackground", SECONDARY_BUTTON);
+        UIManager.put("ComboBox.selectionForeground", TEXT);
+        UIManager.put("ComboBox.disabledBackground", PANEL);
+        UIManager.put("ComboBox.disabledForeground", MUTED);
         UIManager.put("List.background", PANEL);
         UIManager.put("List.foreground", TEXT);
         UIManager.put("OptionPane.background", PANEL);
@@ -308,7 +379,6 @@ public final class Theme {
         }
         PREFERENCES.putBoolean("darkMode", enabled);
         installDefaults();
-        PiecePainter.clearCache();
         for (Window window : Window.getWindows()) {
             applyComponentTheme(window);
             window.invalidate();
@@ -343,6 +413,7 @@ public final class Theme {
         }
         for (QuestionLevel level : QuestionLevel.values()) {
             transition.put(questionColor(level, wasDark), questionColor(level, dark));
+            transition.put(questionText(level, wasDark), questionText(level, dark));
         }
         lastColorTransition = transition;
         darkMode = dark;
@@ -376,7 +447,9 @@ public final class Theme {
             if (Boolean.TRUE.equals(jc.getClientProperty("eduLudo.darkModeToggle"))
                     && jc instanceof JToggleButton toggle) {
                 toggle.setSelected(darkMode);
-                toggle.setText("Dark mode");
+                if (!toggle.getText().isEmpty()) { // the icon-only toggle of the game screen stays icon-only
+                    toggle.setText("Dark mode");
+                }
                 toggle.setIcon(new ModeIcon());
                 toggle.setBackground(darkMode ? PRIMARY : SECONDARY_BUTTON);
                 toggle.setForeground(darkMode ? WHITE : TEXT);
@@ -441,10 +514,17 @@ public final class Theme {
     private static Color questionColor(QuestionLevel level, boolean darkPalette) {
         return switch (level) {
             case EASY -> new Color(darkPalette ? 0x68D391 : 0x2D8658);
-            case MEDIUM -> new Color(darkPalette ? 0xFFAE62 : 0xB85A14);
+            case MEDIUM -> new Color(darkPalette ? 0xFFD84D : 0xF7CB2D); // yellow, as the assignment asks
             case HARD -> new Color(darkPalette ? 0xFF7A82 : 0xB73840);
         };
     }
+
+    /** The question colour for writing on a panel: yellow is too pale to read on white. */
+    private static Color questionText(QuestionLevel level, boolean darkPalette) {
+        return level == QuestionLevel.MEDIUM && !darkPalette ? new Color(0x7A5B00) : questionColor(level, darkPalette);
+    }
+
+    public static Color textColor(QuestionLevel level) { return questionText(level, darkMode); }
 
     public static Color color(PlayerColor c) { return playerColor(c, false, darkMode); }
     public static Color light(PlayerColor c) { return playerColor(c, true, darkMode); }
@@ -570,7 +650,8 @@ public final class Theme {
     }
 
     /** A rounded, softly shadowed surface for game-side cards and dialogs. */
-    public static final class CardPanel extends JPanel {
+    @SuppressWarnings("this-escape")
+    public static class CardPanel extends JPanel {
         private static final long serialVersionUID = 1L;
         private Color surface;
 

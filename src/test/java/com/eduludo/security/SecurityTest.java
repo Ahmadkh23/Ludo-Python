@@ -1,6 +1,6 @@
 package com.eduludo.security;
 
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -10,10 +10,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertFalse;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Admin password storage, login lockout, session expiry and file encryption. */
 public class SecurityTest {
@@ -72,7 +73,8 @@ public class SecurityTest {
     void weakPasswordsAreRejectedAndSetupHappensOnce() throws IOException {
         AuthService auth = new AuthService(tempFile(), Clock.systemUTC(), 1000);
         assertThrows(IllegalArgumentException.class, () -> auth.createAdmin("short1".toCharArray()), "too short");
-        assertThrows(IllegalArgumentException.class, () -> auth.createAdmin("onlyletters".toCharArray()), "needs digits");
+        assertNull(AuthService.validateNewPassword("onlyletters".toCharArray()),
+                "SRS FR-10.2 asks only for 8-64 characters");
         auth.createAdmin("secret123".toCharArray());
         assertThrows(SecurityException.class, () -> auth.createAdmin("another123".toCharArray()), "only once");
     }
@@ -114,6 +116,27 @@ public class SecurityTest {
         auth.changePassword(s, "secret123".toCharArray(), "newpass123".toCharArray());
         assertThrows(SecurityException.class, () -> auth.login("secret123".toCharArray()), "old password no longer works");
         assertTrue(auth.isValid(auth.login("newpass123".toCharArray())), "new password works");
+    }
+
+    @Test
+    void wrongCurrentPasswordsCountTowardTheLockout() throws IOException {
+        MutableClock clock = new MutableClock();
+        AuthService auth = new AuthService(tempFile(), clock, 1000);
+        auth.createAdmin("secret123".toCharArray());
+        AdminSession s = auth.login("secret123".toCharArray());
+        for (int i = 1; i < AuthService.MAX_ATTEMPTS; i++) {
+            SecurityException e = assertThrows(SecurityException.class,
+                    () -> auth.changePassword(s, "wrong999".toCharArray(), "newpass123".toCharArray()));
+            assertTrue(e.getMessage().contains((AuthService.MAX_ATTEMPTS - i) + " attempts left"), e.getMessage());
+            assertTrue(auth.isValid(s), "still logged in before the limit");
+        }
+        SecurityException last = assertThrows(SecurityException.class,
+                () -> auth.changePassword(s, "wrong999".toCharArray(), "newpass123".toCharArray()));
+        assertTrue(last.getMessage().contains("locked"), last.getMessage());
+        assertFalse(auth.isValid(s), "the session ends at the limit");
+        assertThrows(SecurityException.class, () -> auth.login("secret123".toCharArray()), "login is locked");
+        clock.advance(AuthService.LOCKOUT.plusSeconds(1));
+        assertTrue(auth.isValid(auth.login("secret123".toCharArray())), "login works after the lockout");
     }
 
     @Test

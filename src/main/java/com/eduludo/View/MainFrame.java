@@ -11,7 +11,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 /** The application window. Screens are switched with a CardLayout. */
-public final class MainFrame extends JFrame {
+public final class MainFrame extends JFrame implements AppWindow {
 
     private static final long serialVersionUID = 1L;
 
@@ -20,6 +20,8 @@ public final class MainFrame extends JFrame {
     public static final String GAME = "game";
     public static final String HISTORY = "history";
     public static final String ADMIN = "admin";
+    public static final String STATISTICS = "statistics";
+    public static final String LEARNING = "learning";
 
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
@@ -56,12 +58,29 @@ public final class MainFrame extends JFrame {
         }
     }
 
+    @Override
     public void addScreen(String name, JPanel panel) {
         root.add(panel, name);
     }
 
+    @Override
     public void show(String name) {
         cards.show(root, name);
+    }
+
+    @Override
+    public void open() {
+        setVisible(true);
+    }
+
+    @Override
+    public void close() {
+        dispose();
+    }
+
+    @Override
+    public java.awt.Component component() {
+        return this;
     }
 }
 

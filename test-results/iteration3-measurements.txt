@@ -1,0 +1,12 @@
+EduLudo Iteration 3 - SRS 3.3 measurements, 19/12/2026 (final build), Windows 11, Java 21.0.11, SSD. Each target measured 10 times; at least 9 must meet it.
+
+NFR-03 hard board generated (ms, target <= 2000): [63, 1, 0, 0, 1, 0, 0, 0, 0, 0] max 63 -> 10/10 within target PASS
+NFR-03 slowest game action of 200 (ms, target <= 200): [31, 12, 6, 0, 0, 0, 0, 0, 0, 0] max 31 -> 10/10 within target PASS
+NFR-02 heap used during a complete 4-player hard game (MB, target <= 512): [16, 19, 21, 23, 3, 5, 7, 8, 10, 12] max 23 -> 10/10 within target PASS
+NFR-04 History with 10,000 records read and shown (ms, target <= 2000): [1406, 220, 128, 121, 118, 97, 103, 71, 56, 58] max 1406 -> 10/10 within target PASS
+NFR-04 Statistics of 10,000 records computed (ms, target <= 2000): [553, 271, 230, 187, 180, 132, 144, 92, 94, 109] max 553 -> 10/10 within target PASS
+NFR-01 main menu shown after starting dist\EduLudo.jar with a new data folder (ms, target <= 5000): [3871, 2702, 2718, 2762, 2803, 2849, 2623, 2666, 2623, 2700] -> 10/10 within target PASS
+FR-7.5 Hard vs Easy: Hard won 182 of 200 (91.0%) (200 two-player games on the easy board, Hard alternating between Red and Yellow; target Hard >= 60% against Easy)
+FR-7.5 Hard vs Medium: Hard won 111 of 200 (55.5%) (same set-up; for information, the SRS sets no target here)
+
+How: NFR-02/03/04 with the program PerformanceCheck (test sources); NFR-01 by starting the JAR 10 times with a new data folder each time and timing until the main window had its title; FR-7.5 with 200 simulated games per pairing.

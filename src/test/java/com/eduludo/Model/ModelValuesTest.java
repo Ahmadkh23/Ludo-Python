@@ -2,16 +2,16 @@ package com.eduludo.Model;
 
 import com.eduludo.Model.dice.BoostDice;
 import com.eduludo.Model.dice.UltraBoostDice;
-import com.eduludo.testing.Test;
+import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.eduludo.testing.Assert.assertEquals;
-import static com.eduludo.testing.Assert.assertFalse;
-import static com.eduludo.testing.Assert.assertThrows;
-import static com.eduludo.testing.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Question validation, level settings, colours and the game record. */
 public class ModelValuesTest {

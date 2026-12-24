@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReportTableAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.View</a> &gt; <span class="el_source">ReportTableAdapter.java</span></div><h1>ReportTableAdapter.java</h1><pre class="source lang-java linenums">package com.eduludo.View;
+
+import com.eduludo.Model.GameRecord;
+import com.eduludo.service.stats.StatisticsReport;
+
+import javax.swing.table.AbstractTableModel;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Adapter pattern (object adapter): lets a Swing {@link javax.swing.JTable} show any {@link StatisticsReport}.
+ * &lt;ul&gt;
+ *   &lt;li&gt;&lt;b&gt;Target&lt;/b&gt; - {@link javax.swing.table.TableModel}, the interface a JTable reads its cells from
+ *       (row count, column names, value at a row and column).&lt;/li&gt;
+ *   &lt;li&gt;&lt;b&gt;Adaptee&lt;/b&gt; - {@link StatisticsReport}: it speaks in report rows and {@link StatisticsReport.Column}
+ *       definitions, and knows nothing about Swing.&lt;/li&gt;
+ *   &lt;li&gt;&lt;b&gt;Adapter&lt;/b&gt; - this class. It holds a report and its rows and translates every TableModel call into
+ *       a call on them.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * Thanks to the adapter, the statistics code stays free of Swing (it is tested without a window), and the
+ * statistics screen needs no table code per report: one adapter class serves the player, level and month reports,
+ * and any report added later.
+ *
+ * @param &lt;R&gt; the row type of the adapted report
+ */
+public final class ReportTableAdapter&lt;R&gt; extends AbstractTableModel {
+
+    private static final long serialVersionUID = 1L;
+
+    private final transient StatisticsReport&lt;R&gt; report;
+    private final transient List&lt;StatisticsReport.Column&lt;R&gt;&gt; columns;
+    private transient List&lt;R&gt; rows;
+
+<span class="fc" id="L34">    public ReportTableAdapter(StatisticsReport&lt;R&gt; report, List&lt;R&gt; rows) {</span>
+<span class="fc" id="L35">        this.report = Objects.requireNonNull(report, &quot;report&quot;);</span>
+<span class="fc" id="L36">        this.columns = List.copyOf(report.columns());</span>
+<span class="fc" id="L37">        this.rows = List.copyOf(rows);</span>
+<span class="fc" id="L38">    }</span>
+
+    /** Builds the report from the games and adapts the result. */
+    public static &lt;R&gt; ReportTableAdapter&lt;R&gt; of(StatisticsReport&lt;R&gt; report, List&lt;GameRecord&gt; games) {
+<span class="fc" id="L42">        return new ReportTableAdapter&lt;&gt;(report, report.build(games));</span>
+    }
+
+    /** Recomputes the rows from new games (for example, after the level filter changed) and refreshes the table. */
+    public void update(List&lt;GameRecord&gt; games) {
+<span class="fc" id="L47">        rows = report.build(games);</span>
+<span class="fc" id="L48">        fireTableDataChanged();</span>
+<span class="fc" id="L49">    }</span>
+
+    public StatisticsReport&lt;R&gt; report() {
+<span class="fc" id="L52">        return report;</span>
+    }
+
+    /** The adapted row behind a table row. */
+    public R rowAt(int row) {
+<span class="fc" id="L57">        return rows.get(row);</span>
+    }
+
+    // ------------------------------------------------------------------ TableModel, in report terms
+
+    @Override
+    public int getRowCount() {
+<span class="fc" id="L64">        return rows.size();</span>
+    }
+
+    @Override
+    public int getColumnCount() {
+<span class="fc" id="L69">        return columns.size();</span>
+    }
+
+    @Override
+    public String getColumnName(int column) {
+<span class="fc" id="L74">        return columns.get(column).name();</span>
+    }
+
+    @Override
+    public Class&lt;?&gt; getColumnClass(int column) {
+<span class="fc" id="L79">        return columns.get(column).type();</span>
+    }
+
+    @Override
+    public Object getValueAt(int row, int column) {
+<span class="fc" id="L84">        return columns.get(column).value().apply(rows.get(row));</span>
+    }
+
+    @Override
+    public boolean isCellEditable(int row, int column) {
+<span class="fc" id="L89">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

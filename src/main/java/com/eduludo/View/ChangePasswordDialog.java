@@ -10,7 +10,6 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
-import javax.swing.SwingUtilities;
 
 /** Asks for the current admin password and the new one (twice). */
 public final class ChangePasswordDialog {
@@ -27,7 +26,7 @@ public final class ChangePasswordDialog {
         p.setOpaque(false);
         p.add(Theme.label("Current password", Theme.SMALL, Theme.MUTED));
         p.add(current);
-        p.add(Theme.label("New password (8+ characters, letters and digits)", Theme.SMALL, Theme.MUTED));
+        p.add(Theme.label("New password (8 to 64 characters)", Theme.SMALL, Theme.MUTED));
         p.add(fresh);
         p.add(Theme.label("Repeat new password", Theme.SMALL, Theme.MUTED));
         p.add(repeat);
@@ -38,7 +37,7 @@ public final class ChangePasswordDialog {
             field.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER),
                     BorderFactory.createEmptyBorder(4, 6, 4, 6)));
         }
-        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        Window owner = Theme.windowOf(parent);
         JDialog dialog = new JDialog(owner, "Change admin password", JDialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         Theme.CardPanel root = new Theme.CardPanel(new BorderLayout(0, 14));

@@ -6,8 +6,10 @@ import com.eduludo.Model.GameRecord;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -29,6 +31,7 @@ public final class CsvHistoryRepository implements HistoryRepository {
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("dd/MM/uuuu;HH:mm:ss");
 
     private final Path file;
+    private int skippedRows;
 
     public CsvHistoryRepository(Path file) {
         this.file = file;
@@ -64,26 +67,41 @@ public final class CsvHistoryRepository implements HistoryRepository {
             Files.createDirectories(file.toAbsolutePath().getParent());
             if (isMissingOrEmpty()) {
                 // An interrupted first write can leave a 0-byte file behind; it still needs its header.
-                Files.writeString(file, HEADER + System.lineSeparator(), StandardCharsets.UTF_8,
-                        StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                replaceWith(new byte[0], HEADER + System.lineSeparator());
             }
             List<String> lines = readValidatedLines();
             long gameId = nextGameId(lines);
             String line = formatRecord(r, gameId);
             String separator = endsWithLineBreak() ? "" : System.lineSeparator();
-            Files.writeString(file, separator + line + System.lineSeparator(), StandardCharsets.UTF_8,
-                    StandardOpenOption.APPEND);
+            // SRS NFR-06: the new file is written next to the old one and then replaces it, so a forced close
+            // during the write leaves the old file with all earlier records and its header.
+            replaceWith(Files.readAllBytes(file), separator + line + System.lineSeparator());
         } catch (IOException e) {
             throw new UncheckedIOException("Could not save the game history", e);
         }
     }
 
+    /** Writes {@code old + added} to a temporary file and moves it over the history file (NFR-06). */
+    private void replaceWith(byte[] old, String added) throws IOException {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        byte[] tail = added.getBytes(StandardCharsets.UTF_8);
+        byte[] all = java.util.Arrays.copyOf(old, old.length + tail.length);
+        System.arraycopy(tail, 0, all, old.length, tail.length);
+        Files.write(tmp, all, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.SYNC);
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
     @Override
     public synchronized List<GameRecord> findAll() {
-        List<GameRecord> result = new ArrayList<>();
         try {
             if (isMissingOrEmpty()) {
-                return result;
+                skippedRows = 0;
+                return new ArrayList<>();
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the game history", e);
@@ -94,19 +112,66 @@ public final class CsvHistoryRepository implements HistoryRepository {
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the game history", e);
         }
+        return parse(lines, false);
+    }
+
+    @Override
+    public synchronized List<GameRecord> findPlayed() {
+        try {
+            if (isMissingOrEmpty()) {
+                return new ArrayList<>();
+            }
+            return parse(readValidatedLines(), true);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the game history", e);
+        }
+    }
+
+    @Override
+    public synchronized int skippedRows() {
+        return skippedRows;
+    }
+
+    private List<GameRecord> parse(List<String> lines, boolean withoutTemplateRows) {
+        List<GameRecord> result = new ArrayList<>();
+        int skipped = 0;
         for (int i = 1; i < lines.size(); i++) {
             String line = lines.get(i);
-            if (line.isBlank()) {
+            if (line.isBlank() || (withoutTemplateRows && TemplateRows.LINES.contains(line.strip()))) {
                 continue;
             }
             try {
                 result.add(parseRecord(parseCsvLine(line)));
             } catch (RuntimeException ex) {
-                // Skip a damaged line instead of losing the whole history.
+                skipped++; // skip a damaged line instead of losing the whole history; the screen reports it
             }
         }
+        skippedRows = skipped;
         result.sort(Comparator.comparing(GameRecord::startedAt).reversed());
         return result;
+    }
+
+    /** The example rows of the lecturer's template (they are not games played on this computer). */
+    private static final class TemplateRows {
+        static final java.util.Set<String> LINES = load();
+
+        private static java.util.Set<String> load() {
+            try (var in = CsvHistoryRepository.class.getResourceAsStream(COURSE_TEMPLATE_RESOURCE)) {
+                if (in == null) {
+                    return java.util.Set.of();
+                }
+                List<String> lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+                java.util.Set<String> rows = new java.util.HashSet<>();
+                for (int i = 1; i < lines.size(); i++) {
+                    if (!lines.get(i).isBlank()) {
+                        rows.add(lines.get(i).strip());
+                    }
+                }
+                return java.util.Set.copyOf(rows);
+            } catch (IOException e) {
+                return java.util.Set.of();
+            }
+        }
     }
 
     /** A byte-order mark, which Excel writes in front of the header when it saves a file as "CSV UTF-8". */

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameRecord.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EduLudo</a> &gt; <a href="index.source.html" class="el_package">com.eduludo.Model</a> &gt; <span class="el_source">GameRecord.java</span></div><h1>GameRecord.java</h1><pre class="source lang-java linenums">package com.eduludo.Model;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * A finished game, as stored in the history: when it started, the difficulty, how long it took,
+ * and the players in finishing order (winner first).
+ *
+ * @param id              unique id
+ * @param startedAt       local date and time the game started
+ * @param difficulty      game level
+ * @param durationSeconds play time in seconds
+ * @param ranking         players in finishing order
+ */
+public record GameRecord(String id, LocalDateTime startedAt, Difficulty difficulty, long durationSeconds,
+                         List&lt;RankedPlayer&gt; ranking) {
+
+<span class="fc" id="L19">    public GameRecord {</span>
+<span class="fc" id="L20">        ranking = List.copyOf(ranking);</span>
+<span class="fc" id="L21">    }</span>
+
+    /**
+     * One line of the ranking. The course CSV does not store color or computer-seat information, so
+     * these may be null/false for records loaded from that file.
+     */
+<span class="fc" id="L27">    public record RankedPlayer(int place, String name, PlayerColor color, boolean computer) {</span>
+    }
+
+    public String winnerName() {
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        return ranking.isEmpty() ? &quot;&quot; : ranking.get(0).name();</span>
+    }
+
+    /** Duration formatted as HH:MM:SS, the same format the history CSV uses. */
+    public String formattedDuration() {
+<span class="fc" id="L36">        return formatSeconds(durationSeconds);</span>
+    }
+
+    public static String formatSeconds(long seconds) {
+<span class="fc" id="L40">        long h = seconds / 3600;</span>
+<span class="fc" id="L41">        long m = (seconds % 3600) / 60;</span>
+<span class="fc" id="L42">        long s = seconds % 60;</span>
+<span class="fc" id="L43">        return String.format(&quot;%02d:%02d:%02d&quot;, h, m, s);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
