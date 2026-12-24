@@ -25,11 +25,11 @@ public final class SoundToggle extends JButton {
         setIcon(new SpeakerIcon());
         setBackground(Theme.SECONDARY_BUTTON);
         setForeground(Theme.TEXT);
-        setOpaque(true);
+        setOpaque(false);
+        setRolloverEnabled(true);
         setContentAreaFilled(false);
         setFocusPainted(false);
-        setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER, 1, true),
-                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        setBorder(BorderFactory.createEmptyBorder(3, 8, 7, 8));
         setPreferredSize(new Dimension(44, 32));
         setToolTipText("Sound");
         getAccessibleContext().setAccessibleName("Sound on or off");
@@ -38,6 +38,12 @@ public final class SoundToggle extends JButton {
             Sounds.play(Sounds.Effect.ENTER); // heard only when the sound was just switched on
             repaint();
         });
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        Theme.paintSwitch(graphics, this, getWidth());
+        super.paintComponent(graphics);
     }
 
     @Override

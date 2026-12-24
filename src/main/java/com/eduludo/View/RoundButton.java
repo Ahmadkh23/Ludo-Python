@@ -95,13 +95,16 @@ public final class RoundButton extends JButton {
         } else if (getModel().isRollover()) {
             fill = Theme.mix(base, Theme.PRIMARY_DARK, Theme.BUTTON_HOVER_MIX);
         }
-        g2.setColor(isEnabled() ? Theme.BUTTON_SHADOW : Theme.BUTTON_DISABLED_SHADOW);
-        g2.fillRoundRect(0, 2, getWidth() - 1, getHeight() - 2, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);
+        // a thick key: it goes down when it is pressed
+        int down = isEnabled() && getModel().isPressed() ? 3 : 0;
+        g2.setColor(Theme.mix(fill, Color.BLACK, isEnabled() ? 0.26 : 0.12));
+        g2.fillRoundRect(0, 4, getWidth() - 1, getHeight() - 4, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);
         g2.setColor(fill);
-        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);
+        g2.fillRoundRect(0, down, getWidth() - 1, getHeight() - 5, Theme.RADIUS_MEDIUM, Theme.RADIUS_MEDIUM);
+        g2.translate(0, down);
         if (isFocusOwner()) {
             g2.setColor(Theme.mix(fill, Theme.PRIMARY_DARK, Theme.BUTTON_FOCUS_MIX));
-            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, Theme.RADIUS_SMALL, Theme.RADIUS_SMALL);
+            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 7, Theme.RADIUS_SMALL, Theme.RADIUS_SMALL);
         }
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
@@ -113,10 +116,10 @@ public final class RoundButton extends JButton {
         int contentWidth = iconWidth + gap + fm.stringWidth(getText());
         int x = (getWidth() - contentWidth) / 2;
         if (icon != null) {
-            icon.paintIcon(this, g2, x, (getHeight() - icon.getIconHeight()) / 2 - 1);
+            icon.paintIcon(this, g2, x, (getHeight() - icon.getIconHeight()) / 2 - 2);
             x += iconWidth + gap;
         }
-        int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+        int y = (getHeight() - 5 - fm.getHeight()) / 2 + fm.getAscent();
         g2.drawString(getText(), x, y);
         g2.dispose();
     }

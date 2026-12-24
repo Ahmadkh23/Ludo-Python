@@ -121,22 +121,42 @@ class BonusViewTest {
         assertEquals(239, BoardCanvas.allLines().size());
         for (com.eduludo.Model.PlayerColor team : com.eduludo.Model.PlayerColor.values()) {
             for (String line : BoardCanvas.allLines()) {
-                String what = team + ": " + line;
-                java.net.URL clip = SpeechAudio.recording(line, team);
-                assertTrue(clip != null, "no recording of " + what);
-                assertEquals(!shared.contains(line), clip.getPath().contains("/" + team.name().toLowerCase(java.util.Locale.ROOT)
-                        + "/"), "own voice for " + what);
-                try (var audio = SpeechAudio.open(clip)) {
-                    byte[] pcm = audio.readAllBytes();
-                    double seconds = pcm.length / 2.0 / audio.getFormat().getSampleRate();
-                    assertTrue(seconds > 0.25 && seconds < 5, what + " takes " + seconds + " s");
-                    int peak = 0;
-                    for (int i = 0; i < pcm.length; i += 2) {
-                        peak = Math.max(peak, Math.abs((short) ((pcm[i] & 0xFF) | (pcm[i + 1] << 8))));
-                    }
-                    assertTrue(peak > 5000 && peak < 32700, what + " has peak " + peak);
-                }
+                assertClear(line, team, !shared.contains(line));
             }
+        }
+    }
+
+    /** The lines of the snakes and of the big python (team null) are recorded in the same quality. */
+    @Test
+    void everySnakeLineHasAClearRecording() throws Exception {
+        java.util.List<com.eduludo.Model.PlayerColor> speakers = new java.util.ArrayList<>(
+                java.util.List.of(com.eduludo.Model.PlayerColor.values()));
+        speakers.add(null);
+        int lines = 0;
+        for (com.eduludo.Model.PlayerColor team : speakers) {
+            for (String line : SnakeLines.all(team)) {
+                assertClear(line, team, true);
+                lines++;
+            }
+        }
+        assertEquals(87, lines);
+    }
+
+    private static void assertClear(String line, com.eduludo.Model.PlayerColor team, boolean own) throws Exception {
+        String folder = team == null ? "python" : team.name().toLowerCase(java.util.Locale.ROOT);
+        String what = folder + ": " + line;
+        java.net.URL clip = SpeechAudio.recording(line, team);
+        assertTrue(clip != null, "no recording of " + what);
+        assertEquals(own, clip.getPath().contains("/" + folder + "/"), "own voice for " + what);
+        try (var audio = SpeechAudio.open(clip)) {
+            byte[] pcm = audio.readAllBytes();
+            double seconds = pcm.length / 2.0 / audio.getFormat().getSampleRate();
+            assertTrue(seconds > 0.25 && seconds < 5, what + " takes " + seconds + " s");
+            int peak = 0;
+            for (int i = 0; i < pcm.length; i += 2) {
+                peak = Math.max(peak, Math.abs((short) ((pcm[i] & 0xFF) | (pcm[i + 1] << 8))));
+            }
+            assertTrue(peak > 5000 && peak < 32700, what + " has peak " + peak);
         }
     }
 

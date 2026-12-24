@@ -362,7 +362,8 @@ public final class Dialogs {
         }
         JPanel center = new JPanel(new BorderLayout(0, 10));
         center.setOpaque(false);
-        center.add(new Celebration.Podium(record.ranking()), BorderLayout.NORTH);
+        Celebration.Podium podium = new Celebration.Podium(record.ranking());
+        center.add(podium, BorderLayout.NORTH);
         center.add(rows, BorderLayout.CENTER);
         JPanel facts = new JPanel(new GridLayout(0, 1, 0, 2));
         facts.setOpaque(false);
@@ -386,7 +387,14 @@ public final class Dialogs {
         buttons.add(rematch);
         root.add(buttons, BorderLayout.SOUTH);
         d.setContentPane(root);
-        d.setSize(Math.max(500, note.getPreferredSize().width + 90), 452 + record.ranking().size() * 46);
+        int height = 540 + record.ranking().size() * 44;
+        java.awt.Rectangle screen = d.getGraphicsConfiguration() == null ? new java.awt.Rectangle(1280, 800)
+                : d.getGraphicsConfiguration().getBounds();
+        if (height > screen.height - 60) { // a small screen: a lower podium
+            podium.setPreferredSize(new Dimension(680, Math.max(120, 270 - (height - screen.height + 60))));
+            height = screen.height - 60;
+        }
+        d.setSize(Math.max(740, note.getPreferredSize().width + 90), height);
         d.setLocationRelativeTo(owner);
         Celebration.Confetti confetti = new Celebration.Confetti();
         d.setGlassPane(confetti);
@@ -446,7 +454,7 @@ public final class Dialogs {
                 + "<li>Landing on a single opponent piece on an unprotected square sends it back to its castle.</li>"
                 + "<li>Two pieces of the same colour on one square form a <b>Double Block</b>: opponents can't land on it "
                 + "or pass it. Move one of the pieces to break the block.</li>"
-                + "<li>If no piece can make its full move, a piece may stop just before an opponent's block.</li></ul>"
+                + "<li>A piece whose way is blocked may still move: it stops just before the opponent's block.</li></ul>"
                 + "<h3>Squares</h3><ul>"
                 + "<li><b>Star</b> - safe square, pieces here can't be captured.</li>"
                 + "<li><b>#</b> - start square of a colour (protected).</li>"
@@ -457,7 +465,7 @@ public final class Dialogs {
                 + "<b style='color:" + hex(Theme.textColor(com.eduludo.Model.QuestionLevel.HARD)) + "'>?</b> hard question: "
                 + "right answer +1 / +2 / +3 squares, wrong answer -1 / -2 / -3 (never behind your # square). "
                 + "Not protected.</li>"
-                + "<li><b style='color:" + hex(Theme.SURPRISE) + "'>&#9670;</b> - surprise (protected): 10% rocket to the finish, "
+                + "<li><b style='color:" + hex(Theme.SURPRISE) + "'>Gift</b> - surprise (protected): 10% rocket to the finish, "
                 + "10% you choose an opponent piece and it moves back half a normal die roll (rounded up), "
                 + "10% back to the castle, 30% back 3 squares, 30% lose your next turn, "
                 + "10% bonus roll with the normal and UltraBoost dice (it does not count toward the three 6s).</li></ul>"

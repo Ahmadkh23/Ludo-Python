@@ -25,10 +25,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -94,37 +91,34 @@ public final class SetupPanel extends JPanel {
     private final JLabel error = Theme.label(" ", Theme.BODY_BOLD, Theme.DANGER);
     private final RoundButton start = RoundButton.primary("Start game");
 
-    public SetupPanel(Actions actions) {
-        super(new GridBagLayout());
-        this.actions = actions;
-        setOpaque(false);
-        JPanel card = new JPanel(new BorderLayout(0, 16));
-        card.setBackground(Theme.PANEL);
-        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.BORDER, 1, true),
-                BorderFactory.createEmptyBorder(28, 34, 28, 34)));
-        JPanel heading = new JPanel(new BorderLayout(14, 0));
-        heading.setOpaque(false);
-        JLabel mark = new JLabel(Theme.assetIcon("pawn"));
-        mark.setOpaque(true);
-        mark.setBackground(Theme.PRIMARY);
-        mark.setBorder(BorderFactory.createEmptyBorder(9, 9, 9, 9));
-        heading.add(mark, BorderLayout.WEST);
-        JPanel headingText = new JPanel(new GridLayout(0, 1, 0, 3));
-        headingText.setOpaque(false);
-        headingText.add(Theme.label("Set up your table", Theme.HEADING, Theme.TEXT));
-        headingText.add(Theme.label("Choose a level and who's playing.", Theme.SMALL, Theme.MUTED));
-        heading.add(headingText, BorderLayout.CENTER);
-        card.add(heading, BorderLayout.NORTH);
+    /** Middles of the four podiums in the picture, and where one seat ends and the next one begins. */
+    private static final int[] SEATS = {310, 632, 954, 1277};
+    private static final int[] SEAT_CUTS = {150, 480, 800, 1120, 1414};
+    /** From the heads of the snakes to the lower edge of the podiums. */
+    private static final int HEADS = 440;
+    private static final int PODIUMS = 842;
+    private static final int SEAT_HEIGHT = 100;
+    private static final int LEVEL_HEIGHT = 84;
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
-        GridBagConstraints gc = new GridBagConstraints();
-        gc.insets = new Insets(6, 4, 6, 4);
-        gc.anchor = GridBagConstraints.WEST;
-        gc.gridx = 0;
-        gc.gridy = 0;
-        form.add(Theme.label("Players", Theme.BODY_BOLD, Theme.TEXT), gc);
-        gc.gridx = 1;
+    private final JLabel title = Theme.label("Set up your table", Theme.TITLE.deriveFont(30f), Theme.TEXT);
+    private final JPanel heading = new JPanel(new BorderLayout());
+    private final Theme.CardPanel bar = new Theme.CardPanel(new BorderLayout(0, 10));
+    private double sceneX;
+    private double sceneY;
+    private double sceneScale = 1;
+    private transient java.awt.image.BufferedImage scene;
+    private transient List<Object> sceneKey;
+
+    public SetupPanel(Actions actions) {
+        super(null);
+        this.actions = actions;
+        setOpaque(true);
+        setBackground(Theme.BACKGROUND);
+        heading.setOpaque(false);
+        heading.add(title, BorderLayout.NORTH);
+        heading.add(Theme.label("Choose a level and who's playing.", Theme.BODY, Theme.TEXT), BorderLayout.CENTER);
+        add(heading);
+
         count.setSelectedItem(4);
         count.setBackground(Theme.PANEL);
         count.setForeground(Theme.TEXT);
@@ -143,50 +137,24 @@ public final class SetupPanel extends JPanel {
             }
         });
         count.addActionListener(e -> updateRows());
-        form.add(count, gc);
-
-        gc.gridx = 0;
-        gc.gridy++;
-        gc.anchor = GridBagConstraints.NORTHWEST;
-        form.add(Theme.label("Level", Theme.BODY_BOLD, Theme.TEXT), gc);
-        gc.gridx = 1;
-        JPanel levelPanel = new JPanel(new GridLayout(0, 1, 0, 2));
-        levelPanel.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
         String[] descriptions = {
                 "Easy - classic 52-square board, normal die",
                 "Medium - +64-square ring, questions, surprises, Boost die",
                 "Hard - +72-square ring, more questions and surprises, UltraBoost die"};
         for (Difficulty d : Difficulty.values()) {
-            JRadioButton rb = new JRadioButton(descriptions[d.ordinal()]);
-            rb.setOpaque(false);
-            rb.setFont(Theme.BODY);
-            rb.setForeground(Theme.TEXT);
-            rb.setIconTextGap(10);
+            JRadioButton rb = new LevelCard(descriptions[d.ordinal()], d);
             group.add(rb);
             levels[d.ordinal()] = rb;
-            levelPanel.add(rb);
+            add(rb);
         }
         levels[Difficulty.EASY.ordinal()].setSelected(true);
-        form.add(levelPanel, gc);
-
-        gc.gridx = 0;
-        gc.gridy++;
-        gc.anchor = GridBagConstraints.WEST;
-        form.add(Theme.label("Computer level", Theme.BODY_BOLD, Theme.TEXT), gc);
-        gc.gridx = 1;
         aiLevel.setSelectedItem(AiLevel.MEDIUM);
         aiLevel.setName("aiLevel");
         aiLevel.setBackground(Theme.PANEL);
         aiLevel.setForeground(Theme.TEXT);
         aiLevel.setToolTipText("Easy: random moves, 50% correct answers. Medium: simple priorities, 70%. "
                 + "Hard: scores every move, 90%.");
-        form.add(aiLevel, gc);
-
-        gc.gridx = 0;
-        gc.gridy++;
-        form.add(Theme.label("Questions", Theme.BODY_BOLD, Theme.TEXT), gc);
-        gc.gridx = 1;
         questionTime.setName("questionTime");
         questionTime.setBackground(Theme.PANEL);
         questionTime.setForeground(Theme.TEXT);
@@ -196,22 +164,13 @@ public final class SetupPanel extends JPanel {
         fiftyFifty.setFont(Theme.BODY);
         fiftyFifty.setForeground(Theme.TEXT);
         fiftyFifty.setToolTipText("Every person may remove two wrong answers from one question per game");
-        JPanel questionRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        questionRow.setOpaque(false);
-        questionRow.add(questionTime);
-        questionRow.add(javax.swing.Box.createHorizontalStrut(14));
-        questionRow.add(fiftyFifty);
-        form.add(questionRow, gc);
+        JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        options.setOpaque(false);
+        option(options, "Players", count);
+        option(options, "Computer level", aiLevel);
+        option(options, "Questions", questionTime);
+        options.add(fiftyFifty);
 
-        gc.gridx = 0;
-        gc.gridy++;
-        gc.gridwidth = 2;
-        gc.fill = GridBagConstraints.HORIZONTAL;
-        JPanel table = new JPanel(new GridLayout(0, 1, 0, 7));
-        table.setOpaque(false);
-        JPanel header = row(Theme.label("Name", Theme.SMALL, Theme.MUTED), Theme.label("Colour", Theme.SMALL, Theme.MUTED),
-                Theme.label("Computer", Theme.SMALL, Theme.MUTED));
-        table.add(header);
         PlayerColor[] all = PlayerColor.values();
         for (int i = 0; i < 4; i++) {
             names[i] = new JTextField("Player " + (i + 1), 14);
@@ -234,25 +193,22 @@ public final class SetupPanel extends JPanel {
             int seat = i;
             computer[i].addActionListener(e -> nameComputerSeat(seat));
             cb.addActionListener(e -> nameComputerSeat(seat));
-            rows[i] = row(names[i], cb, computer[i]);
-            rows[i].setBackground(i % 2 == 0 ? Theme.PANEL : Theme.SETUP_ALTERNATE);
-            rows[i].setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 3, 0, 0, Theme.color(all[i])),
-                    BorderFactory.createEmptyBorder(4, 8, 4, 4)));
-            rows[i].setOpaque(true);
-            table.add(rows[i]);
+            rows[i] = new SeatCard(names[i], cb, computer[i], i);
+            add(rows[i]);
         }
-        form.add(table, gc);
-        card.add(form, BorderLayout.CENTER);
 
-        JPanel south = new JPanel(new BorderLayout());
+        JPanel south = new JPanel(new BorderLayout(16, 0));
         south.setOpaque(false);
+        error.setHorizontalAlignment(JLabel.RIGHT);
         south.add(error, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttons.setOpaque(false);
         RoundButton back = RoundButton.secondary("Back");
         back.setThemeIcon("back", 24);
-        start.setIcon(Theme.assetIcon("pawn"));
+        start.setBase(Theme.ACCENT_GOLD);
+        start.setTextColor(Theme.TEXT_ON_LIGHT);
+        start.setFont(Theme.SUBHEADING);
+        start.setThemeIcon("pawn", 21);
         back.addActionListener(e -> actions.back());
         start.addActionListener(e -> {
             String problem = validateInput();
@@ -272,9 +228,10 @@ public final class SetupPanel extends JPanel {
         buttons.add(start);
         south.add(ThemeToggle.forFooter(), BorderLayout.WEST);
         south.add(buttons, BorderLayout.EAST);
-        card.add(south, BorderLayout.SOUTH);
-        card.setPreferredSize(new Dimension(680, 620));
-        add(card);
+        bar.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
+        bar.add(options, BorderLayout.NORTH);
+        bar.add(south, BorderLayout.SOUTH);
+        add(bar, 0); // the number of players comes first, as on the screen before
         updateRows();
         // SRS FR-1.7: Start stays disabled while a field is invalid, and the reason is shown at once.
         javax.swing.event.DocumentListener check = new javax.swing.event.DocumentListener() {
@@ -311,7 +268,10 @@ public final class SetupPanel extends JPanel {
                 }
             });
             names[i].getDocument().addDocumentListener(check);
-            colors.get(i).addActionListener(e -> updateStart());
+            colors.get(i).addActionListener(e -> {
+                updateStart();
+                repaint(); // the snake changes its colour
+            });
             computer[i].addActionListener(e -> updateStart());
         }
         count.addActionListener(e -> updateStart());
@@ -374,28 +334,171 @@ public final class SetupPanel extends JPanel {
                 : "Tick AI for a seat to choose how strong the computer plays.");
     }
 
+    /** The snakes stand in the middle, the levels above them and a card for every player below its snake. */
+    @Override
+    public void doLayout() {
+        int w = getWidth();
+        int h = getHeight();
+        int gap = h < 700 ? 6 : 10;
+        Dimension bottom = bar.getPreferredSize();
+        int barWidth = Math.min(w - 2 * gap, Math.max(1120, bottom.width));
+        int barTop = h - bottom.height - gap;
+        int seatTop = barTop - gap - SEAT_HEIGHT;
+        int headingHeight = h < 700 ? 58 : 66;
+        int levelTop = gap + headingHeight + 4;
+        int levelBottom = levelTop + LEVEL_HEIGHT;
+        sceneScale = Math.max(0.2, Math.min(w / BoardScene.WIDTH, (seatTop - levelBottom - 8.0) / (PODIUMS - HEADS)));
+        sceneX = (w - BoardScene.WIDTH * sceneScale) / 2;
+        sceneY = seatTop - 4 - PODIUMS * sceneScale;
+        int left = (int) (sceneX + 155 * sceneScale);
+        heading.setBounds(left, gap, Math.max(300, w / 2), headingHeight);
+        int right = (int) (sceneX + 1432 * sceneScale);
+        if (w - 2 * left < 760) { // a small window: the cards use all of it
+            left = 24;
+            right = w - 24;
+            heading.setLocation(left, gap);
+        }
+        int levelWidth = (right - left - 2 * 12) / 3;
+        for (int i = 0; i < levels.length; i++) {
+            levels[i].setBounds(left + i * (levelWidth + 12), levelTop, levelWidth, LEVEL_HEIGHT);
+        }
+        double seatWidth = Math.min(262, 322 * sceneScale - 10);
+        boolean apart = seatWidth < 186; // too little room below the snakes: the cards share the whole width
+        if (apart) {
+            seatWidth = Math.min(262, (w - 48 - 3 * 10) / 4.0);
+        }
+        for (int i = 0; i < rows.length; i++) {
+            double middle = apart ? w / 2.0 + (i - 1.5) * (seatWidth + 10) : sceneX + SEATS[i] * sceneScale;
+            rows[i].setBounds((int) (middle - seatWidth / 2), seatTop, (int) seatWidth, SEAT_HEIGHT);
+        }
+        bar.setBounds((w - barWidth) / 2, barTop, barWidth, bottom.height);
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        return new Dimension(1100, 700);
+    }
+
+    /** The stage with a snake in the chosen colour for every player. */
     @Override
     protected void paintComponent(java.awt.Graphics graphics) {
         java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
-        Theme.paintTabletop(g, this);
+        PlayerColor[] chosen = new PlayerColor[4];
+        for (int i = 0; i < (Integer) count.getSelectedItem(); i++) {
+            chosen[i] = (PlayerColor) colors.get(i).getSelectedItem();
+        }
+        double scale = Math.max(1, g.getTransform().getScaleX());
+        List<Object> key = List.of(java.util.Arrays.toString(chosen), getWidth(), getHeight(), scale, sceneScale, sceneY,
+                Theme.isDarkMode());
+        if (scene == null || !key.equals(sceneKey)) {
+            scene = new java.awt.image.BufferedImage(Math.max(1, (int) Math.ceil(getWidth() * scale)),
+                    Math.max(1, (int) Math.ceil(getHeight() * scale)), java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D s = scene.createGraphics();
+            s.scale(scale, scale);
+            BoardCanvas.paintScene(s, ScenePictures.cast("setup", chosen, SEAT_CUTS), sceneX, sceneY, sceneScale,
+                    getWidth(), getHeight());
+            s.dispose();
+            sceneKey = key;
+        }
+        g.drawImage(scene, java.awt.geom.AffineTransform.getScaleInstance(1 / scale, 1 / scale), null);
         g.dispose();
     }
 
-    private static JPanel row(Component name, Component color, Component bot) {
-        JPanel p = new JPanel(new GridBagLayout());
-        p.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(0, 0, 0, 10);
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.weightx = 1;
-        name.setPreferredSize(new Dimension(260, 32));
-        p.add(name, c);
-        c.weightx = 0;
-        color.setPreferredSize(new Dimension(150, 32));
-        p.add(color, c);
-        bot.setPreferredSize(new Dimension(80, 32));
-        p.add(bot, c);
-        return p;
+    private static void option(JPanel row, String text, JComboBox<?> box) {
+        JLabel label = Theme.label(text, Theme.BODY_BOLD, Theme.TEXT);
+        label.setLabelFor(box);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+        row.add(label);
+        box.setPreferredSize(new Dimension(Math.max(64, box.getPreferredSize().width + 22), 30));
+        row.add(box);
+        row.add(javax.swing.Box.createHorizontalStrut(20));
+    }
+
+    /** What a player chooses: name, colour, and whether the computer plays. The edge has the colour of the snake. */
+    private final class SeatCard extends Theme.CardPanel {
+        private static final long serialVersionUID = 1L;
+        private final int seat;
+
+        private SeatCard(JTextField name, JComboBox<PlayerColor> color, JCheckBox bot, int seat) {
+            super(new GridLayout(2, 1, 0, 6));
+            this.seat = seat;
+            setBorder(BorderFactory.createEmptyBorder(14, 14, 12, 14));
+            add(name);
+            JPanel below = new JPanel(new BorderLayout(8, 0));
+            below.setOpaque(false);
+            below.add(color, BorderLayout.CENTER);
+            below.add(bot, BorderLayout.EAST);
+            add(below);
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics graphics) {
+            super.paintComponent(graphics);
+            if (names[seat].isEnabled()) {
+                java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(BoardScene.teamColour((PlayerColor) colors.get(seat).getSelectedItem()));
+                g.setStroke(new java.awt.BasicStroke(2.5f));
+                g.drawRoundRect(6, 6, getWidth() - 13, getHeight() - 13, Theme.RADIUS_LARGE, Theme.RADIUS_LARGE);
+                g.dispose();
+            }
+        }
+    }
+
+    /** A level as a big button: its name, what is in it, and a golden edge when it is chosen. */
+    private static final class LevelCard extends JRadioButton {
+        private static final long serialVersionUID = 1L;
+        private final transient Difficulty level;
+
+        private LevelCard(String text, Difficulty level) {
+            super(text);
+            this.level = level;
+            setOpaque(false);
+            setFont(Theme.BODY);
+            setForeground(Theme.TEXT);
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+            setRolloverEnabled(true);
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics graphics) {
+            java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING,
+                    java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = getWidth() - 4;
+            int h = getHeight() - 4;
+            g.setColor(getModel().isRollover() ? Theme.SECONDARY_BUTTON : Theme.PANEL);
+            g.fillRoundRect(2, 2, w - 1, h - 1, Theme.RADIUS_LARGE, Theme.RADIUS_LARGE);
+            g.setColor(isSelected() ? Theme.ACCENT_GOLD : isFocusOwner() ? Theme.PRIMARY : Theme.BORDER);
+            g.setStroke(new java.awt.BasicStroke(isSelected() ? 3.5f : isFocusOwner() ? 2 : 1));
+            g.drawRoundRect(2, 2, w - 1, h - 1, Theme.RADIUS_LARGE, Theme.RADIUS_LARGE);
+            g.setColor(isSelected() ? Theme.ACCENT_GOLD : Theme.BORDER);
+            g.setStroke(new java.awt.BasicStroke(2));
+            g.drawOval(w - 28, 13, 15, 15);
+            if (isSelected()) {
+                g.fillOval(w - 24, 17, 8, 8);
+            }
+            g.setFont(Theme.SUBHEADING);
+            g.setColor(Theme.textColor(com.eduludo.Model.QuestionLevel.values()[level.ordinal()]));
+            g.drawString(level.displayName(), 18, 27);
+            g.setFont(Theme.SMALL);
+            g.setColor(Theme.TEXT);
+            java.awt.FontMetrics fm = g.getFontMetrics();
+            String line = "";
+            int y = 46;
+            for (String word : getText().substring(getText().indexOf(" - ") + 3).split(" ")) {
+                if (!line.isEmpty() && fm.stringWidth(line + " " + word) > w - 30) {
+                    g.drawString(line, 18, y);
+                    y += fm.getHeight();
+                    line = word;
+                } else {
+                    line = line.isEmpty() ? word : line + " " + word;
+                }
+            }
+            g.drawString(line, 18, y);
+            g.dispose();
+        }
     }
 
     private void updateRows() {
@@ -406,6 +509,7 @@ public final class SetupPanel extends JPanel {
             colors.get(i).setEnabled(on);
             computer[i].setEnabled(on);
         }
+        repaint(); // the podiums of the other seats are empty
     }
 
     /** SRS FR-1.2: a computer seat is called "Computer-&lt;Colour&gt;"; unticking gives back an editable name. */
@@ -513,7 +617,7 @@ public final class SetupPanel extends JPanel {
                 l.setIcon(new javax.swing.Icon() {
                     @Override
                     public void paintIcon(Component c, java.awt.Graphics g, int x, int y) {
-                        g.setColor(Theme.color(pc));
+                        g.setColor(BoardScene.teamColour(pc));
                         g.fillRoundRect(x, y, 14, 14, 4, 4);
                         g.setColor(Color.DARK_GRAY);
                         g.drawRoundRect(x, y, 14, 14, 4, 4);

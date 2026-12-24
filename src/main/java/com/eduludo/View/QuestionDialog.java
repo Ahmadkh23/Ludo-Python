@@ -205,7 +205,7 @@ public final class QuestionDialog extends JDialog {
                 getRootPane().setDefaultButton(cont);
                 if (extras.explanation() != null) {
                     why.setVisible(true);
-                    why.setSize(Math.max(200, getWidth() - 60), Short.MAX_VALUE);
+                    why.setSize(Math.max(200, root.getWidth() - 60), Short.MAX_VALUE);
                     setSize(getWidth(), getHeight() + why.getPreferredSize().height);
                     revalidate();
                 }
@@ -264,17 +264,51 @@ public final class QuestionDialog extends JDialog {
         bottom.add(actions, BorderLayout.EAST);
         root.add(bottom, BorderLayout.SOUTH);
 
-        setContentPane(root);
+        // the python and the snake of the player look at the question; on a small screen there is only the question
+        java.awt.Rectangle screen = getGraphicsConfiguration() == null ? new java.awt.Rectangle(1280, 800)
+                : getGraphicsConfiguration().getBounds();
+        int sideWidth = screen.width >= 1100 ? SIDE : 0;
+        JPanel all = new JPanel(new BorderLayout());
+        all.setBackground(Theme.PANEL);
+        if (sideWidth > 0) {
+            all.add(new Side(playerColor), BorderLayout.WEST);
+        }
+        all.add(root, BorderLayout.CENTER);
+        setContentPane(all);
         // Answer buttons draw their text on one line, so widen the dialog to fit the longest answer
         // (but never wider than the screen).
         int widest = 0;
         for (RoundButton b : buttons) {
             widest = Math.max(widest, b.getPreferredSize().width);
         }
-        int screenWidth = getGraphicsConfiguration() != null ? getGraphicsConfiguration().getBounds().width : 1280;
-        setSize(new Dimension(Math.min(Math.max(Math.max(640, top.getPreferredSize().width + 80), widest + 60), screenWidth - 80), 470));
-        setMinimumSize(new Dimension(520, 420));
+        setSize(new Dimension(Math.min(Math.max(Math.max(640, top.getPreferredSize().width + 80), widest + 60) + sideWidth,
+                screen.width - 80), 490));
+        setMinimumSize(new Dimension(520 + sideWidth, 420));
         setLocationRelativeTo(owner);
+    }
+
+    /** Width of the picture beside the question. */
+    private static final int SIDE = 322;
+
+    /** The left part of the question scene, as high as the dialog. */
+    private static final class Side extends javax.swing.JComponent {
+        private static final long serialVersionUID = 1L;
+        private final PlayerColor player;
+
+        private Side(PlayerColor player) {
+            this.player = player;
+            setPreferredSize(new Dimension(SIDE, 100));
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics graphics) {
+            java.awt.Graphics2D g = (java.awt.Graphics2D) graphics.create();
+            // python, snake and die are in the part from 10 to 715 of 1920; it stands at the lower edge
+            double k = Math.max(getWidth() / 705.0, getHeight() / 1080.0);
+            BoardCanvas.paintScene(g, ScenePictures.of("question-" + player.name().toLowerCase(java.util.Locale.ROOT)),
+                    getWidth() / 2.0 - 362 * k, getHeight() - 1080 * k, k, getWidth(), getHeight());
+            g.dispose();
+        }
     }
 
     private static String clock(int seconds) {

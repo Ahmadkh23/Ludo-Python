@@ -71,7 +71,7 @@ if /i "%~1"=="exe" (
     copy /y dist\EduLudo.jar build\jpackage-input\ >nul
     jpackage --type app-image --name EduLudo --app-version 3.0.0 --vendor "EduLudo Team Python" ^
         --input build\jpackage-input --main-jar EduLudo.jar --main-class com.eduludo.App ^
-        --add-modules java.desktop,java.prefs,java.sql,java.logging --dest dist || (echo [ERROR] jpackage failed & exit /b 1)
+        --add-modules java.desktop,java.prefs,java.sql,java.logging,jdk.management --dest dist || (echo [ERROR] jpackage failed & exit /b 1)
     echo Done: dist\EduLudo\EduLudo.exe   ^(copy the whole dist\EduLudo folder - no Java install needed^)
 )
 endlocal

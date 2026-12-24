@@ -50,9 +50,25 @@ public final class App {
             System.exit(1);
             return;
         }
+        returnUnusedMemory();
         DataPaths paths = DataPaths.defaults();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> reportCrash(paths, error));
         SwingUtilities.invokeLater(() -> launch(paths));
+    }
+
+    /**
+     * Java keeps memory it needed once. With these limits it gives most of it back to the computer, so the whole program
+     * stays below the 512 MB of NFR-02. Without them the game works too.
+     */
+    static void returnUnusedMemory() {
+        try {
+            var machine = java.lang.management.ManagementFactory.getPlatformMXBean(
+                    com.sun.management.HotSpotDiagnosticMXBean.class);
+            machine.setVMOption("MinHeapFreeRatio", "10");
+            machine.setVMOption("MaxHeapFreeRatio", "30");
+        } catch (RuntimeException | LinkageError e) {
+            // another kind of Java: it keeps its own limits
+        }
     }
 
     private static void launch(DataPaths paths) {

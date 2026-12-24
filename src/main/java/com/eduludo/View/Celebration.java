@@ -1,69 +1,62 @@
 package com.eduludo.View;
 
 import com.eduludo.Model.GameRecord;
+import com.eduludo.Model.PlayerColor;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Random;
 
-/** The celebration on the results screen: the podium with the players' characters, and falling confetti. */
+/** The celebration on the results screen: the podium with the players' snakes, and falling confetti. */
 final class Celebration {
 
     private Celebration() {
     }
 
-    /** The first three players on a podium: second place left, winner in the middle, third place right. */
+    /** The 3D podium with the snakes of the players at their places and the big python beside it. */
     static final class Podium extends JComponent {
         private static final long serialVersionUID = 1L;
-        private static final int[] COLUMN = {1, 0, 2};
-        private static final int[] STEP = {74, 50, 32};
-        private static final int FIGURE = 70;
-        private final transient List<GameRecord.RankedPlayer> ranking;
+        /** Second place left, the winner in the middle, third place right and the fourth beside it. */
+        private static final int[] PLACE = {2, 1, 3, 4};
+        private static final int[] CUTS = {566, 820, 1104, 1392, 1660};
+        private final transient PlayerColor[] colours = new PlayerColor[PLACE.length];
+        private transient BufferedImage picture;
+        private boolean pictureIsDark;
 
         Podium(List<GameRecord.RankedPlayer> ranking) {
-            this.ranking = ranking.stream().filter(p -> p.place() <= 3).toList();
+            for (int i = 0; i < PLACE.length; i++) {
+                for (GameRecord.RankedPlayer p : ranking) {
+                    if (p.place() == PLACE[i]) {
+                        colours[i] = p.color();
+                    }
+                }
+            }
             setName("podium");
-            setPreferredSize(new Dimension(420, 172));
+            setPreferredSize(new Dimension(680, 270));
         }
 
         @Override
         protected void paintComponent(Graphics graphics) {
+            if (picture == null || pictureIsDark != Theme.isDarkMode()) {
+                pictureIsDark = Theme.isDarkMode();
+                picture = ScenePictures.cast("winner", colours, CUTS);
+            }
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            int width = Math.min(130, getWidth() / 3);
-            int left = (getWidth() - 3 * width) / 2;
-            for (GameRecord.RankedPlayer p : ranking) {
-                int i = p.place() - 1;
-                int x = left + COLUMN[i] * width;
-                int top = getHeight() - STEP[i];
-                Color block = Theme.color(p.color());
-                g.setColor(block);
-                g.fillRoundRect(x + 3, top, width - 6, STEP[i] + 12, 12, 12);
-                g.drawImage(PiecePainter.image(p.color(), FIGURE), x + (width - FIGURE) / 2, top - FIGURE + 3, null);
-                g.setColor(Theme.contrastText(block));
-                centre(g, String.valueOf(p.place()), Theme.HEADING, x, top + 25, width);
-            }
-            // the winner's crown floats above the head
-            Graphics2D crown = (Graphics2D) g.create();
-            crown.translate(getWidth() / 2.0, getHeight() - STEP[0] - FIGURE - 4.0);
-            crown.setColor(Theme.ACCENT_GOLD);
-            crown.fillPolygon(new int[] {-15, -15, -7, 0, 7, 15, 15}, new int[] {4, -12, -4, -16, -4, -12, 4}, 7);
-            crown.dispose();
+            // the part from 150 to 1880 and from 205 to 890 of the picture is always shown
+            double k = Math.min(getWidth() / 1730.0, getHeight() / 685.0);
+            g.clip(new java.awt.geom.RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), Theme.RADIUS_LARGE,
+                    Theme.RADIUS_LARGE));
+            BoardCanvas.paintScene(g, picture, getWidth() / 2.0 - 1015 * k, getHeight() / 2.0 - 547 * k, k, getWidth(),
+                    getHeight());
             g.dispose();
-        }
-
-        private static void centre(Graphics2D g, String text, java.awt.Font font, int x, int y, int width) {
-            g.setFont(font);
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(text, x + (width - fm.stringWidth(text)) / 2, y);
         }
     }
 
