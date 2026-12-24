@@ -9,11 +9,13 @@ It is written in **Java 17+ with Swing** and needs **no internet**. Since Iterat
 | Document | What it covers |
 |---|---|
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Every requirement of the assignment, where it is implemented, and the test that checks it |
+| [docs/ALL_RULES_AND_FEATURES.md](docs/ALL_RULES_AND_FEATURES.md) | One simple list: every rule, requirement and bonus, and how it was checked |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | MVC layers, design patterns, class diagram, turn flow |
 | [SECURITY.md](SECURITY.md) | How the question manager and the answers are protected, and why |
 | [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md) | Work split for 4 members, sprint plan, GitHub workflow |
 | [docs/TASK_TRACEABILITY.md](docs/TASK_TRACEABILITY.md) | Iteration 1 and 2 tasks, owners, reviewers and evidence |
 | [docs/iteration3/](docs/iteration3) | Iteration 3 report, tests document, Scrum report and the scripts that build them |
+| [docs/start-page/](docs/start-page) | How the 3D pictures and films of the game were made |
 | [Visual asset credits](src/main/resources/com/eduludo/assets/ASSET_CREDITS.txt) | CC0 sources for the tabletop texture and board-game icons |
 
 ---
@@ -60,7 +62,7 @@ After a build, the coverage report is in `build/coverage/index.html` and its sum
 4. Land on a single opponent piece on an unprotected square to send it home. Two of your pieces on one square
    form a **Double Block** that nobody can pass.
 5. **?** squares ask a course question (+1/+2/+3 for a right answer, −1/−2/−3 for a wrong one).
-   **Diamond** squares are surprises. **Arrows** in your colour lead you to the next inner track.
+   **Gift** squares are surprises. **Arrows** in your colour lead you to the next inner track.
 6. The game ends when all players but one have finished. The ranking, the time and the level are saved to the
    **Game history**.
 7. **Quit game** offers **Save and quit** (between turns). **Resume saved game** on the main menu continues it
@@ -70,7 +72,7 @@ After a build, the coverage report is in `build/coverage/index.html` and its sum
 
 The full rules are in the game under **How to play**.
 
-On the board, Surprise squares use one neutral diamond marker. Every piece has a small badge with its colour letter
+On the board, Surprise squares show a gift. Every piece has a small badge with its colour letter
 and number (for example R1, G3), so the colours are never the only cue; stacked pieces are shown with offset positions.
 
 **Bonus features**
@@ -83,7 +85,11 @@ and number (for example R1, G3), so the colours are never the only cue; stacked 
 - **Learning report** (main menu) Correct answers per person and course topic, and what to practise next. Only answers
   of people are kept, not those of computer players.
 - **Sounds** for dice, captures, questions, answers and the win. The speaker button or **Ctrl+M** switches all sound off.
-- **Voices** Every team has its own natural voice for all lines of its pieces (`docs/voices/make_voices.py`).
+- **Start page** The Team Python mascot comes in, passes behind the letters and looks over them; a click or a key skips
+  this. All buttons of the main menu are on the page, for day and night (`docs/start-page/README.md`).
+- **3D board with snakes** The pieces are little snakes that glide over the squares. The big python beside the board
+  changes its place, welcomes the players and comments on the game. Setup, questions and results show the same world.
+- **Voices** Every team has its own natural voice for all lines of its snakes, and the big python has one too (`docs/voices/make_voices.py`).
 - **Results screen** with a podium and confetti.
 
 **Profiles** (on the Setup screen) keep a player name with a preferred colour. Typing a profile's name on the Setup
@@ -132,14 +138,15 @@ src/main/java/com/eduludo/
   security/             AuthService, PasswordHasher, CryptoBox, AdminSession
   persistence/          repositories (DAO): SQLite questions, CSV history (+ pending results), saved games (JSON)
 src/main/resources/     the 76 default questions + the lecturer's history CSV
-src/test/java/          378 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
+src/test/java/          395 JUnit 5 tests + Iteration1Check / Iteration2Check (Swing interaction checks) + DialogDisplayCheck / BonusCheck / BonusPlayCheck (real windows)
 lib/                    sqlite-jdbc (packed into the JAR); JUnit 5 and JaCoCo (test tools only)
 ```
 
 ## Credits
 
-Written by the team for the course project. The game uses no third-party code or libraries; all graphics are drawn
-in code. The tests use JUnit 5 and the coverage report uses JaCoCo (both Eclipse Public License 2.0).
+Written by the team for the course project. The game uses no third-party code or libraries; the snakes, the
+boards and the films are our own 3D scenes (sources in `docs/start-page`). The tests use JUnit 5 and the coverage
+report uses JaCoCo (both Eclipse Public License 2.0).
 
 ---
 

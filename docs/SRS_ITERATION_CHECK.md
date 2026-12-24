@@ -24,7 +24,7 @@ FR-11.3, FR-12.1, FR-12.2, NFR-06, NFR-08, SRS 3.1.1 Pause).
 | FR-3.6 | "No legal move" shown ≥ 1.5 s | ✅ | `GamePanel` status and a line in the game log; since Iteration 3 the controller waits 1.5 s before the next roll (`GameController.NO_MOVE_DELAY`) |
 | FR-3.7 | Current player shown; Roll only for the current human | ✅ | Iteration1CasesTest case 7 |
 | FR-4.1–4.5 | Highlight legal tokens, capture, Double Block, stop before block, entering | ✅ | GameRulesTest, ReviewRegressionTest. Since Iteration 3 the stop before a block is offered next to the full moves of other tokens (aBlockedTokenCanStopBeforeTheBlockNextToAFullMove) |
-| FR-4.6 | Moves animated at 4–8 squares per second, effects finish before next roll | ✅ | Since Iteration 3 one square per 150 ms (6.7 squares/s; it was 20/s), drawn smoothly at 60 fps; `GameController.next` waits for the animation (piecesWalkAtFourToEightSquaresPerSecond) |
+| FR-4.6 | Moves animated at 4–8 squares per second, effects finish before next roll | ✅ | Since Iteration 3 one square per 150 ms (6.7 squares/s; it was 20/s), drawn smoothly at 60 fps (3D snakes: 6.6 squares/s, SnakeWorldTest); `GameController.next` waits for the animation (piecesWalkAtFourToEightSquaresPerSecond) |
 | NFR-03/09/10 | MVC, reproducible build, verifiable | ✅ | `build.bat` (replaces the JAR only after every test passes), 361 JUnit tests |
 
 ## Iteration 2 (Exercise 5: 16 Nov–6 Dec; SDP plan 23 Nov–13 Dec): full rules, questions, surprises, save/resume, history CSV, JUnit ≥ 80 % — ✅ delivered; the gaps were closed in Iteration 3

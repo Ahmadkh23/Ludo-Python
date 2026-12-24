@@ -95,6 +95,11 @@ seen to `build/rules-proof.txt`.
 - 50:50 help once per person and an optional question timer (`Model/QuestionHelp`, `QuestionHelpTest`, `BonusCheck`)
 - Sound effects calculated in code, with a mute button that is remembered (`View/Sounds`, `BonusViewTest`)
 - Podium and confetti on the results screen (`View/Celebration`, `BonusCheck`)
+- 3D board, dice, setup, question and winner scenes in day and night mode (`View/BoardScene`, `View/ScenePictures`, `SnakeWorldTest`)
+- Pieces are little snakes that glide over the squares (`View/SnakeWay`, `View/SnakePainter`, `SnakeWorldTest`)
+- The team's python: animated start page and a big python beside the board that moves and comments (`View/PythonFilm`,
+  `View/BoardPython`, `StartPageTest`, `SnakeWorldTest`)
+- A voice for every team and for the python, offline recordings (`View/SpeechAudio`, `View/SnakeLines`, `BonusViewTest`)
 - Windows `.exe` with bundled Java; crash log instead of silent failure
 
 ## Interpretations of unclear points (decided by the team)
